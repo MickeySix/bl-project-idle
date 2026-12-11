@@ -5137,3 +5137,8 @@ a.sb-acc.sb-dc:hover { background: rgba(88,101,242,.22); color: #fff; }
 .set-tut-r { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .set-tut-r small { color: var(--mute); }
 @media (max-width: 560px) { .aw-sum li { grid-template-columns: 1fr auto; } .aw-sum li span { grid-column: 1; } .aw-sum li .btn { grid-row: 1 / span 2; grid-column: 2; } }
+/* v718: Pacote Inicial (dourado, linha inteira na loja de Diamantes) */
+.dm-start { grid-column: 1 / -1; border-color: #ffc94a; background: linear-gradient(180deg, #4a3510, #2a1d08); }
+.dm-start .dm-rib { background: linear-gradient(180deg, #ffd96a, #f0a91e); color: #2a1a00; }
+.dm-start .dm-top small { color: #ffe9b0; font-size: 11px; text-transform: none; line-height: 1.4; }
+.dm-go:disabled { opacity: .5; cursor: not-allowed; }

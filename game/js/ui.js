@@ -951,7 +951,7 @@
   const expLoot = (d, m = 1) => [["👟", "Equipamento (chuteira, caneleira ou acessório)", Math.min(0.98, d.item * m)], [C.CONSUMABLES.agua.icon, C.CONSUMABLES.agua.name, Math.min(0.98, d.cons * m) * 0.7], [C.CONSUMABLES.gatorade.icon, C.CONSUMABLES.gatorade.name, Math.min(0.98, d.cons * m) * 0.3]]
     .map(([ico, name, ch]) => `<span class="ex-lt" title="${name}: ${Math.round(ch * 100)}%"><span>${ico}</span><small>${Math.round(ch * 100)}%</small></span>`).join("");
   function expLeft(end) { const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return `${h ? `${h}h ` : ""}${m}min ${String(sec).padStart(2, "0")}s`; }
-  const BETA_TAG = { "Líderes": "Beta · em teste", "Casa de Leilões": "Beta · em teste", "Comprar Diamantes": "Beta · Pix em breve" }; // v680: selo nas telas que ainda não são entre pessoas reais
+  const BETA_TAG = { "Líderes": "Beta · em teste", "Casa de Leilões": "Beta · em teste" }; // v718: "Comprar Diamantes" saiu (compra real ativa) · v680: selo nas telas que ainda não são entre pessoas reais
   function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
   function closeModal() { if (rouletteLock) return; if (currentModal === "Escolher quem treina") trUi.a = null; if (currentModal === "Pausa tática") G.resumePause(); if (currentModal === "Vestiário" && G.vest) { currentModal = null; G.vestEnd(); } faseHome(); $("modal").hidden = true; currentModal = null; swapIn = null; }
   let currentModal = null;
@@ -1042,7 +1042,7 @@
     if (cat === "todos") return DX_CATS.map(([k, n]) => [n, P.filter((p) => p.cat === k)]).filter(([, L]) => L.length).map(([n, L]) => sec(n, L)).join("") || `<p class="dx-empty">Nada encontrado com esse filtro.</p>`;
     return sec((DX_CATS.find(([k]) => k === cat) || [, ""])[1], P.filter((p) => p.cat === cat));
   }
-  const dmUi = { tab: "packs", pack: 0, qty: 10 }; // v289: estado da loja de Diamantes
+  const dmUi = { tab: "packs", pack: (C.STARTER_PACK && C.STARTER_PACK.id) || "d110", qty: 50 }; // v289: estado da loja de Diamantes
 
   // Baús do Boss: desenho, sorteio (só demonstração, nada é creditado) e a janela de abrir estilo Clash Royale
   const chestSvg = () => `<svg class="bo-chsvg" viewBox="0 0 64 56" aria-hidden="true"><rect x="6" y="24" width="52" height="28" rx="4" fill="#5a3412" stroke="var(--a)" stroke-width="3"/><path d="M6 26 Q32 2 58 26 Z" fill="#7a4818" stroke="var(--a)" stroke-width="3"/><rect x="27" y="20" width="10" height="14" rx="2" fill="var(--a)"/><path d="M6 36h52" stroke="var(--a)" stroke-width="2" opacity=".6"/></svg>`;
@@ -1852,26 +1852,30 @@
         <div class="dx-body"><nav class="dx-nav">${nav}</nav><main class="dx-main">${tools}<div id="dxList">${dxListHtml()}</div></main><aside class="dx-side">${side}</aside></div></div>`);
       const m = document.querySelector(".dx-main"); if (m && keep) m.scrollTop = keep;
     },
-    buyDiamonds() { // v289: loja de Diamantes nas 2 abas da ref do Mickey (vitrine, sem compra real)
-      const P = C.DIAMOND_PACKS, brl = (v) => "R$ " + v.toFixed(2).replace(".", ",");
+    buyDiamonds() { // v289: loja de Diamantes nas 2 abas da ref do Mickey · v718: compra real pela InfinitePay (Pix ou cartão)
+      const P = C.DIAMOND_PACKS, SP = C.STARTER_PACK, brl = (v) => "R$ " + v.toFixed(2).replace(".", ",");
       const gem = (c = "") => `<svg class="dm-gem ${c}" viewBox="0 0 24 18" aria-hidden="true"><path d="M0 7 6 1h12l6 6-12 10.5z" fill="#7fe0ff"/><path d="M6 1h12l-2 3.5H8z" fill="#fff"/><path d="M0 7h24L12 17.5z" fill="#3fb4ff"/><path d="M8 4.5h8L12 17.5z" fill="#c9f6ff"/></svg>`;
-      const card = (p, i) => p.club
-        ? `<button type="button" class="dm-pk dm-club ${dmUi.pack === i ? "on" : ""}" data-dm-pack="${i}"><span class="dm-rib">Clube Diamante</span><div class="dm-top"><span class="dm-crown">♛${gem()}</span><div><b>${p.n}</b><small>${p.now} na hora + ${p.daily} por dia · ${p.days} dias</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>por ${p.days} dias</small></div></div></button>`
-        : `<button type="button" class="dm-pk ${p.best ? "dm-best" : ""} ${dmUi.pack === i ? "on" : ""}" data-dm-pack="${i}">${p.best ? `<span class="dm-rib">Melhor valor</span>` : ""}<i class="dm-ok" aria-hidden="true">✓</i><div class="dm-top">${gem()}<div><b>${p.n}</b><small>Diamantes</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>${brl(p.price / p.n)} cada</small></div><span class="dm-off">-${p.off}%</span></div></button>`;
-      const q = dmUi.qty;
+      const starter = SP && !G.state.starterPack;
+      if (!starter && dmUi.pack === SP.id) dmUi.pack = "d110";
+      const card = (p) => p.club
+        ? `<button type="button" class="dm-pk dm-club ${dmUi.pack === p.id ? "on" : ""}" data-dm-pack="${p.id}"><span class="dm-rib">Clube Diamante</span><div class="dm-top"><span class="dm-crown">♛${gem()}</span><div><b>${p.n}</b><small>${p.now} na hora + ${p.daily} por dia · ${p.days} dias</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>por ${p.days} dias</small></div></div></button>`
+        : `<button type="button" class="dm-pk ${p.best ? "dm-best" : ""} ${dmUi.pack === p.id ? "on" : ""}" data-dm-pack="${p.id}">${p.best ? `<span class="dm-rib">Melhor valor</span>` : ""}<i class="dm-ok" aria-hidden="true">✓</i><div class="dm-top">${gem()}<div><b>${fmt(p.n)}</b><small>Diamantes</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>${brl(p.price / p.n)} cada</small></div><span class="dm-off">-${p.off}%</span></div></button>`;
+      const stCard = starter ? `<button type="button" class="dm-pk dm-club dm-start ${dmUi.pack === SP.id ? "on" : ""}" data-dm-pack="${SP.id}"><span class="dm-rib">Pacote Inicial · só 1 vez</span><div class="dm-top">${gem()}<div><b>${brl(SP.price)}</b><small>${SP.dia} Diamantes · Cápsula ${SP.wcSlot} do Wildcard · ${SP.vipDays} dias de VIP · ${SP.boosts.xp}h Boost de XP · ${SP.boosts.gold}h Boost de Gold · ${SP.cons["pr-basica"]} Propostas Básicas</small></div></div></button>` : "";
+      const q = Math.max(C.DIAMOND_EXACT_MIN || 1, dmUi.qty);
       const body = dmUi.tab === "packs"
-        ? `<div class="dm-grid">${P.map(card).join("")}</div>`
-        : `<div class="dm-ex"><div class="dm-exl">${gem("big")}<span class="dm-k">Compra avulsa</span><h3>Você escolhe a quantidade</h3><p>Digite qualquer número inteiro entre 1 e ${fmt(C.DIAMOND_EXACT_MAX)}. O preço oficial é ${brl(C.DIAMOND_UNIT_PRICE)} por diamante.</p></div>
-            <div class="dm-exr"><span class="dm-q">Quantos diamantes?</span><div class="dm-step"><button type="button" data-dm-step="-1">−</button><input id="dmQty" type="number" min="1" max="${C.DIAMOND_EXACT_MAX}" value="${q}" inputmode="numeric"><button type="button" data-dm-step="1">+</button></div>
-            <div class="dm-quick">${[1, 5, 10, 25, 50, 100].map((n) => `<button type="button" data-dm-q="${n}">${n}</button>`).join("")}</div>
+        ? `<div class="dm-grid">${stCard}${P.map(card).join("")}</div>`
+        : `<div class="dm-ex"><div class="dm-exl">${gem("big")}<span class="dm-k">Compra avulsa</span><h3>Você escolhe a quantidade</h3><p>Qualquer número inteiro entre ${fmt(C.DIAMOND_EXACT_MIN || 1)} e ${fmt(C.DIAMOND_EXACT_MAX)}. O preço é ${brl(C.DIAMOND_UNIT_PRICE)} por diamante; os pacotes saem mais baratos.</p></div>
+            <div class="dm-exr"><span class="dm-q">Quantos diamantes?</span><div class="dm-step"><button type="button" data-dm-step="-10">−</button><input id="dmQty" type="number" min="${C.DIAMOND_EXACT_MIN || 1}" max="${C.DIAMOND_EXACT_MAX}" value="${q}" inputmode="numeric"><button type="button" data-dm-step="10">+</button></div>
+            <div class="dm-quick">${[10, 30, 50, 100, 200, 500].map((n) => `<button type="button" data-dm-q="${n}">${n}</button>`).join("")}</div>
             <div class="dm-sum"><div><span>Você recebe</span><b id="dmGet">${fmt(q)} diamantes</b></div><div class="r"><span>Total</span><b id="dmTot">${brl(q * C.DIAMOND_UNIT_PRICE)}</b></div></div></div></div>`;
+      const live = !!(G.online && BL.Online);
       openModal("Comprar Diamantes", `<div class="dm">
-        <div class="dm-h"><span class="dm-hi">${gem()}</span><div class="dm-ht"><span class="dm-k">Loja segura</span><h2>Comprar Diamantes</h2><p>Escolha um pacote ou informe exatamente quanto quer.</p></div><div class="dm-bal">${gem()}<div><span>Seu saldo</span><b>${fmt(G.state.diamonds || 0)}</b></div></div><button type="button" class="dm-x" data-eq-close aria-label="Fechar">✕</button></div>
+        <div class="dm-h"><span class="dm-hi">${gem()}</span><div class="dm-ht"><span class="dm-k">Pagamento seguro · InfinitePay</span><h2>Comprar Diamantes</h2><p>${live ? "Pague com Pix ou cartão. Os Diamantes chegam na sua conta assim que o pagamento for aprovado." : "A compra só funciona no site oficial, entrando com a sua conta online."}</p></div><div class="dm-bal">${gem()}<div><span>Seu saldo</span><b>${fmt(G.state.diamonds || 0)}</b></div></div><button type="button" class="dm-x" data-eq-close aria-label="Fechar">✕</button></div>
         <div class="dm-tabs"><button type="button" class="${dmUi.tab === "packs" ? "on" : ""}" data-dm-tab="packs">Pacotes com desconto</button><button type="button" class="${dmUi.tab === "exact" ? "on" : ""}" data-dm-tab="exact">Quantidade exata</button></div>
         <div class="dm-body">${body}</div>
-        <div class="dm-f"><button type="button" class="dm-cancel" data-eq-close>Cancelar</button><button type="button" class="dm-go" data-dm-review>Revisar compra</button></div></div>`);
-      const qi = $("dmQty");
-      if (qi) qi.oninput = () => { const v = Math.max(1, Math.min(C.DIAMOND_EXACT_MAX, Math.floor(+qi.value) || 1)); dmUi.qty = v; $("dmGet").textContent = `${fmt(v)} diamantes`; $("dmTot").textContent = brl(v * C.DIAMOND_UNIT_PRICE); };
+        <div class="dm-f"><button type="button" class="dm-cancel" data-eq-close>Cancelar</button><button type="button" class="dm-go" data-dm-review ${live ? "" : "disabled"}>Ir para o pagamento</button></div></div>`);
+      const qi = $("dmQty"), mn = C.DIAMOND_EXACT_MIN || 1;
+      if (qi) qi.oninput = () => { const v = Math.max(mn, Math.min(C.DIAMOND_EXACT_MAX, Math.floor(+qi.value) || mn)); dmUi.qty = v; $("dmGet").textContent = `${fmt(v)} diamantes`; $("dmTot").textContent = brl(v * C.DIAMOND_UNIT_PRICE); };
       if (qi) qi.onchange = () => { qi.value = dmUi.qty; };
     },
     chests() {
@@ -3116,6 +3120,38 @@
     hub.flash = hub.fresh = hub.bump = null;
     hubUpdate();
   }
+  // v718 · compra real (InfinitePay). A função "loja" do servidor cria o link de pagamento com o preço oficial e,
+  // quando o pagamento é aprovado (aviso da InfinitePay ou conferência na volta), credita os Diamantes na conta.
+  async function shopBuy(btn) {
+    if (!G.online || !BL.Online) return toast("A compra só funciona no site oficial, entrando com a sua conta online.");
+    const exact = dmUi.tab === "exact", body = { acao: "criar", pacote: exact ? "exato" : dmUi.pack, qtd: exact ? dmUi.qty : 0, volta: location.origin + location.pathname };
+    btn.disabled = true; btn.textContent = "Abrindo pagamento…";
+    G.saveNow();
+    const r = await BL.Online.call("loja", body);
+    if (!r.ok || !r.url) { btn.disabled = false; btn.textContent = "Ir para o pagamento"; return toast(r.msg || "Não deu para abrir o pagamento agora. Tente de novo."); }
+    try { localStorage.setItem("blpi_pedido", JSON.stringify({ nsu: r.nsu, t: Date.now() })); } catch (e) {}
+    setTimeout(() => { location.href = r.url; }, 400); // dá tempo do save sair
+  }
+  let shopBusy = false;
+  async function shopCheck(tries) { // ao entrar (e na volta do pagamento): recebe Diamantes, Clube e extras dos pacotes
+    if (!G.online || !BL.Online || !G.state || shopBusy) return;
+    shopBusy = true;
+    const u = new URLSearchParams(location.search), back = u.get("order_nsu") ? { nsu: u.get("order_nsu"), transaction_nsu: u.get("transaction_nsu"), slug: u.get("slug") } : null;
+    let wait = null; try { wait = JSON.parse(localStorage.getItem("blpi_pedido")); } catch (e) {}
+    if (wait && Date.now() - wait.t > 864e5) wait = null;
+    const r = await BL.Online.call("loja", { acao: "status", volta: back || (wait ? { nsu: wait.nsu } : null) });
+    shopBusy = false;
+    if (!r.ok) return;
+    const add = G.diaSync(r.diamonds);
+    (r.entregas || []).forEach((e) => G.applyGrant(e.nsu, e.extras));
+    if (r.clube) toast(`Clube Diamante: +${r.clube} Diamantes de hoje.`, "gold");
+    if (r.pagos && r.pagos.length) { r.pagos.forEach((p) => toast(`Pagamento aprovado: ${p.nome}. Obrigado!`, "gold")); try { localStorage.removeItem("blpi_pedido"); } catch (e) {} renderTop(); }
+    else if (add > 0 && !r.clube) toast(`+${add} Diamantes na sua conta.`, "gold");
+    if (back) history.replaceState(null, "", location.pathname);
+    const pend = r.pendente || (wait && !(r.pagos || []).length);
+    if (pend && (tries || 0) < 24) setTimeout(() => shopCheck((tries || 0) + 1), 5000); // espera o pagamento ser aprovado (até 2 min)
+  }
+  BL.shopCheck = shopCheck;
   function hubCapsHtml() {
     const w = G.wc(), un = G.wcUnlocked(), n = G.wcPlayers().length, free = w.slots.some((u, i) => i < un && !u), per = G.wcRate(n);
     const bay = (u, i) => {
@@ -3125,7 +3161,7 @@
     };
     const info = (u, i) => {
       const p = u && G.player(u);
-      if (i >= un) return `<div class="wcs-info locked" data-info="${i}"><b>Bloqueada</b><small>💎 Libera com Diamantes</small></div>`;
+      if (i >= un) return `<div class="wcs-info locked" data-info="${i}"><b>Bloqueada</b>${i === un && !G.dev && G.wcSlotCost() ? `<button type="button" class="btn btn-hot" data-hub-slot="1">Liberar · ${fmt(G.wcSlotCost())} ◆</button>` : `<small>💎 Libere a anterior primeiro</small>`}</div>`; // v718
       if (!p) return `<div class="wcs-info" data-info="${i}"><b>Livre</b><small>Escolha alguém abaixo</small></div>`;
       const r = rar(p.rarity), max = p.level >= C.PLAYER_MAX_LEVEL;
       return `<div class="wcs-info on" data-info="${i}"><b style="color:${r.color}">${esc(p.short || p.name)}</b><small><span data-hub-lv>Nv ${p.level}</span> · ${posName(p.position)}</small>
@@ -3274,6 +3310,7 @@
     if (d.hub) return hubGo(d.hub);
     if (d.hubAdd) return hubEnter(d.hubAdd, t.closest(".wcs-card"));
     if (d.hubDel) return hubLeave(+d.hubDel);
+    if (d.hubSlot) { const r = G.wcBuySlot(); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) renderTop(); return hubRender(true); } // v718
     if (d.hubPlot) { hub.plot = +d.hubPlot; return hubRender(true); }
     if (d.hubPickx) { hub.plot = null; return hubRender(true); }
     if (d.hubPlant) return hubPlant(hub.plot, d.hubPlant);
@@ -3456,9 +3493,9 @@
     if (t.dataset.dxFit) { dxUi.fit = !dxUi.fit; t.classList.toggle("on", dxUi.fit); const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); return; } // v503
     if (t.dataset.dxBuy) { const r = G.buyDia(t.dataset.dxBuy); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) { renderTop(); renderChests(); } return MODALS.diamantes(); }
     if (t.dataset.dmTab) { dmUi.tab = t.dataset.dmTab; return MODALS.buyDiamonds(); }
-    if (t.dataset.dmPack) { dmUi.pack = +t.dataset.dmPack; document.querySelectorAll(".dm-pk").forEach((b) => b.classList.toggle("on", b === t)); return; }
+    if (t.dataset.dmPack) { dmUi.pack = t.dataset.dmPack; document.querySelectorAll(".dm-pk").forEach((b) => b.classList.toggle("on", b === t)); return; }
     if (t.dataset.dmStep || t.dataset.dmQ) { const qi = $("dmQty"); qi.value = t.dataset.dmQ ? +t.dataset.dmQ : (dmUi.qty + +t.dataset.dmStep); qi.oninput(); qi.value = dmUi.qty; return; }
-    if ("dmReview" in t.dataset) return toast("A compra de Diamantes ainda não está ativa nesta versão.");
+    if ("dmReview" in t.dataset) return shopBuy(t); // v718: compra real pela InfinitePay
     if ("openEq" in t.dataset) return MODALS.equipe();
     if (t.dataset.benchSlot) return MODALS.bench(+t.dataset.benchSlot);
     if (t.dataset.benchSet) { const [i, u] = t.dataset.benchSet.split("|"); G.setBench(+i, u || null); return closeModal(); }
@@ -3706,6 +3743,7 @@
     await ljWait(350);
     enterNow(user);
     $("ldLoad").classList.add("out"); await ljWait(400); $("ldLoad").hidden = true; ljBusy = false;
+    if (G.online && G.state) setTimeout(() => shopCheck(0), 1500); // v718: Diamantes comprados, Clube Diamante e extras de pacotes
   }
   function enterNow(user) {
     stopLoop(); clearTimeout(G.nextT);
