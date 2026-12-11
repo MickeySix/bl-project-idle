@@ -1542,6 +1542,27 @@ window.BL = window.BL || {};
       const low = m.list.filter((l) => l.status === "open" && l.key === key && l.cur === cur && l.mode === "fixo").map((l) => Math.round(l.price / (l.qty || 1))).sort((a, b) => a - b)[0];
       return { med: w.length ? w[Math.floor(w.length / 2)] : null, last: xs.length ? xs[xs.length - 1].amt : null, low: low ?? null }; },
     // v502 · Loja de Diamantes: boosts por tempo real, oferta do dia, VIP por dias, histórico
+    // v718 · compras com dinheiro (InfinitePay): o servidor credita os Diamantes; os extras do pacote (ex.: Pacote Inicial) entram aqui uma vez por pedido (state.pedidosOk)
+    applyGrant(nsu, g) {
+      const s = this.state; if (!s || !g) return false; s.pedidosOk = s.pedidosOk || []; if (s.pedidosOk.includes(nsu)) return false;
+      if (g.wcSlot) { const w = this.wc(); w.unlocked = Math.max(w.unlocked, Math.min(C.WILDCARD_SLOTS, g.wcSlot)); }
+      if (g.vipDays) { s.vipUntil = Math.max(Date.now(), s.vipUntil || 0) + g.vipDays * 864e5; s.vip = true; }
+      if (g.boosts) { s.boosts = s.boosts || {}; for (const [k, h] of Object.entries(g.boosts)) s.boosts[k] = Math.max(Date.now(), s.boosts[k] || 0) + h * 3600e3; }
+      if (g.cons) { const c = this.cons(); for (const [k, n] of Object.entries(g.cons)) c[k] = (c[k] || 0) + n; }
+      if (g.starter) s.starterPack = true;
+      s.pedidosOk.push(nsu); s.pedidosOk = s.pedidosOk.slice(-50);
+      this.saveNow(); this.emit("resources"); this.emit("cons"); this.emit("roster");
+      return true;
+    },
+    // Diamantes que o servidor confirmou (compra ou Clube): soma a diferença no saldo da tela
+    diaSync(d) { if (typeof d !== "number" || !this.state) return 0; const add = d - this.diaBase; if (add) { this.diaBase = d; this.state.diamonds = Math.max(0, (this.state.diamonds || 0) + add); this.emit("resources"); } return add; },
+    wcSlotCost() { const un = this.wc().unlocked; return un < C.WILDCARD_SLOTS ? (C.WILDCARD_SLOT_DIA || [])[un] || 0 : 0; },
+    wcBuySlot() { // v718: libera a próxima cápsula do Wildcard com Diamantes
+      const s = this.state, w = this.wc(), cost = this.wcSlotCost(); if (!cost) return { ok: false, msg: "Todas as cápsulas já estão liberadas." };
+      if ((s.diamonds || 0) < cost) return { ok: false, msg: `Faltam ${cost - (s.diamonds || 0)} Diamantes.` };
+      s.diamonds -= cost; w.unlocked++; s.diaLog = [{ id: "wc-slot", name: `Cápsula ${w.unlocked} do Wildcard`, n: cost, t: Date.now() }].concat(s.diaLog || []).slice(0, 20);
+      this.save(); this.emit("resources"); return { ok: true, msg: `Cápsula ${w.unlocked} liberada!` };
+    },
     boostLeft(k) { const b = (this.state.boosts || {})[k] || 0; return Math.max(0, b - Date.now()); },
     diaProd(id) { const p = C.DIA_PRODUCTS.find((x) => x.id === id); if (!p) return null; const q = p.sup ? C.SUPPLIES[p.sup] : p.item ? BL.anyItem(p.item) : null;
       return { ...p, name: p.name || (q && q.name), desc: p.desc || (q && (q.fx ? `Item do treinador: ${Object.entries(q.fx).map(([k, v]) => BL.mgrFxTxt(k, v)).join(", ")}.` : q.desc)), lore: q && q.fx ? q.desc : q && q.lore, dia: p.dia || (q && q.dia) || 0, rarity: q && q.rarity }; },

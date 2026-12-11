@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "717";
+BL.BUILD = "718";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1321,22 +1321,23 @@ BL.CONFIG = {
   DIA_BOOST: { xp: 0.5, gold: 0.5, steal: 5, shiny: 3 }, // boosts: +50% XP, +50% Gold, +5 pontos na chance de roubo (só partidas, fora do treino); v503: shiny = chance de inimigo shiny ×3
   DIA_OFFER_OFF: 0.2,        // oferta do dia: 1 boost por dia com 20% de desconto, 1 compra por conta
   DIA_PRODUCTS: [
-    { id: "bx-1h", cat: "boosts", name: "Boost de Experiência — 1h", boost: "xp", h: 1, dia: 3, desc: "+50% de XP nas partidas por 1 hora." }, // v504 (Mickey): boosts de 1h, 2h e 3h (v507: 24h saiu, 3h é o máximo)
-    { id: "bx-2h", cat: "boosts", name: "Boost de Experiência — 2h", boost: "xp", h: 2, dia: 5, desc: "+50% de XP nas partidas por 2 horas." },
-    { id: "bx-3h", cat: "boosts", name: "Boost de Experiência — 3h", boost: "xp", h: 3, dia: 7, desc: "+50% de XP nas partidas por 3 horas." },
-    { id: "bg-1h", cat: "boosts", name: "Boost de Gold — 1h", boost: "gold", h: 1, dia: 3, desc: "+50% de Gold nas partidas por 1 hora." },
-    { id: "bg-2h", cat: "boosts", name: "Boost de Gold — 2h", boost: "gold", h: 2, dia: 5, desc: "+50% de Gold nas partidas por 2 horas." },
-    { id: "bg-3h", cat: "boosts", name: "Boost de Gold — 3h", boost: "gold", h: 3, dia: 7, desc: "+50% de Gold nas partidas por 3 horas." },
-    { id: "bs-1h", cat: "boosts", name: "Boost de Roubo — 1h", boost: "steal", h: 1, dia: 4, desc: "+5 pontos na chance de roubo por 1 hora." },
-    { id: "bs-2h", cat: "boosts", name: "Boost de Roubo — 2h", boost: "steal", h: 2, dia: 7, desc: "+5 pontos na chance de roubo por 2 horas." },
-    { id: "bs-3h", cat: "boosts", name: "Boost de Roubo — 3h", boost: "steal", h: 3, dia: 10, desc: "+5 pontos na chance de roubo por 3 horas." },
-    { id: "bsh-1h", cat: "boosts", name: "Boost de Caçada Shiny — 1h", boost: "shiny", h: 1, dia: 5, desc: "Chance de aparecer inimigo shiny ×3 por 1 hora." },
-    { id: "bsh-2h", cat: "boosts", name: "Boost de Caçada Shiny — 2h", boost: "shiny", h: 2, dia: 9, desc: "Chance de aparecer inimigo shiny ×3 por 2 horas." },
-    { id: "bsh-3h", cat: "boosts", name: "Boost de Caçada Shiny — 3h", boost: "shiny", h: 3, dia: 12, desc: "Chance de aparecer inimigo shiny ×3 por 3 horas." },
+    { id: "bx-1h", cat: "boosts", name: "Boost de Experiência — 1h", boost: "xp", h: 1, dia: 10, desc: "+50% de XP nas partidas por 1 hora." }, // v504 (Mickey): boosts de 1h, 2h e 3h (v507: 24h saiu, 3h é o máximo)
+    { id: "bx-2h", cat: "boosts", name: "Boost de Experiência — 2h", boost: "xp", h: 2, dia: 18, desc: "+50% de XP nas partidas por 2 horas." },
+    { id: "bx-3h", cat: "boosts", name: "Boost de Experiência — 3h", boost: "xp", h: 3, dia: 25, desc: "+50% de XP nas partidas por 3 horas." },
+    { id: "bg-1h", cat: "boosts", name: "Boost de Gold — 1h", boost: "gold", h: 1, dia: 10, desc: "+50% de Gold nas partidas por 1 hora." },
+    { id: "bg-2h", cat: "boosts", name: "Boost de Gold — 2h", boost: "gold", h: 2, dia: 18, desc: "+50% de Gold nas partidas por 2 horas." },
+    { id: "bg-3h", cat: "boosts", name: "Boost de Gold — 3h", boost: "gold", h: 3, dia: 25, desc: "+50% de Gold nas partidas por 3 horas." },
+    { id: "bs-1h", cat: "boosts", name: "Boost de Roubo — 1h", boost: "steal", h: 1, dia: 12, desc: "+5 pontos na chance de roubo por 1 hora." },
+    { id: "bs-2h", cat: "boosts", name: "Boost de Roubo — 2h", boost: "steal", h: 2, dia: 22, desc: "+5 pontos na chance de roubo por 2 horas." },
+    { id: "bs-3h", cat: "boosts", name: "Boost de Roubo — 3h", boost: "steal", h: 3, dia: 30, desc: "+5 pontos na chance de roubo por 3 horas." },
+    { id: "bsh-1h", cat: "boosts", name: "Boost de Caçada Shiny — 1h", boost: "shiny", h: 1, dia: 15, desc: "Chance de aparecer inimigo shiny ×3 por 1 hora." },
+    { id: "bsh-2h", cat: "boosts", name: "Boost de Caçada Shiny — 2h", boost: "shiny", h: 2, dia: 27, desc: "Chance de aparecer inimigo shiny ×3 por 2 horas." },
+    { id: "bsh-3h", cat: "boosts", name: "Boost de Caçada Shiny — 3h", boost: "shiny", h: 3, dia: 36, desc: "Chance de aparecer inimigo shiny ×3 por 3 horas." },
     // v533 (Mickey): Master Contract (ex-Contrato Blue Lock) saiu da Loja de Diamantes
     // v511 (Mickey): itens do treinador saíram da Loja de Diamantes (seguem nos baús)
     // v510 (Mickey): itens de XP (Vídeo, Treino extra, Camp) saíram da Loja de Diamantes
     { id: "mod-cura", cat: "permanentes", name: "Módulo de Descanso", perm: "healModule", ban: "img/loja/modulo-descanso-banner.jpg", tier: "epico", stars: 3, dia: 250, desc: "Permanente: energia cheia em todo intervalo." }, // v509 (Mickey) · v521: card no estilo da arte do Mickey (Épico, 3 estrelas, ∞) · v711: arte nova do Mickey em alta (banco com lua)
+    { id: "vip-30", cat: "vip", name: "VIP · Cura automática — 30 dias", vip: 30, dia: 100, desc: "30 dias de Cura automática: usa Água ou Gatorade sozinho quando a energia cai abaixo de 50%. Comprar de novo soma mais 30 dias." }, // v718 (Mickey): VIP volta à loja
     { id: "gamepass", cat: "vip", name: "Game Pass", gp: true, icon: "img/loja/gamepass.jpg", dia: 100, desc: "Trilha Premium da temporada: prêmios melhores em todos os 200 níveis e as auras exclusivas dos níveis 100 e 200." } /* v628: abre a tela do Game Pass (js/gamepass.js); dia = C.GAMEPASS.price */, // v513 (Mickey): VIP 30 dias saiu; aqui só o Game Pass, que ainda será feito
   ],
   GYMS: { key: "blpi_gyms", wait: 15, list: [ // v622 (Mickey): Líderes · v623: wait = minutos de espera de quem perdeu um desafio (quem vence fica com o ginásio, sem timer); npcLv/npcRar = time do líder NPC inicial
@@ -1447,16 +1448,19 @@ BL.CONFIG = {
   // v290: Correio. Mensagens do sistema entregues a toda conta (novas ids entram nos saves antigos). gift = anexo para resgatar (valores provisórios)
   MAIL_SYSTEM: [
     { id: "boas-vindas", title: "Bem-vindo ao BL PROJECT IDLE", text: "Seu time acabou de entrar no BL PROJECT. Aqui chegam avisos do sistema e presentes. Resgate o anexo deste correio para começar com um reforço.", gift: { gold: 1000, items: { "pr-basica": 200, agua: 10 } } }, // v690 (Mickey): kit do começo; items = Mochila (C.SUPPLIES ou C.CONSUMABLES)
-    { id: "loja-diamantes", title: "Nova loja de Diamantes", text: "A janela Comprar Diamantes ganhou pacotes com desconto, o Clube Diamante e a compra de quantidade exata. A compra real ainda não está ativa nesta versão.", gift: null },
+    { id: "loja-diamantes", title: "Nova loja de Diamantes", text: "A janela Comprar Diamantes ganhou pacotes com desconto, o Clube Diamante e a compra de quantidade exata. Agora a compra é de verdade, com Pix ou cartão pela InfinitePay.", gift: null },
   ],
-  // v289: loja de Diamantes (vitrine; compra real ainda não ativa). Preço avulso por diamante e pacotes com desconto (ref do Mickey)
-  DIAMOND_UNIT_PRICE: 0.5, DIAMOND_EXACT_MAX: 10000,
+  // v289: loja de Diamantes. v718 (Mickey 2026-12-11): compra real pela InfinitePay (Pix ou cartão), R$ 1 ≈ 10 Diamantes.
+  // id = pacote no servidor: os preços que valem estão na função "loja" do Supabase (server/supabase/functions/loja); mudar aqui é só a vitrine.
+  DIAMOND_UNIT_PRICE: 0.1, DIAMOND_EXACT_MAX: 10000, DIAMOND_EXACT_MIN: 10,
   DIAMOND_PACKS: [
-    { n: 10, price: 4.80, off: 4 }, { n: 25, price: 11.75, off: 6 }, { n: 50, price: 23.00, off: 8 },
-    { n: 100, price: 45.00, off: 10 }, { n: 250, price: 110.00, off: 12, best: true },
-    { n: 120, price: 24.90, club: true, now: 30, daily: 3, days: 30 }, // Clube Diamante: 30 na hora + 3 por dia por 30 dias
+    { id: "d50", n: 50, price: 4.90, off: 2 }, { id: "d110", n: 110, price: 9.90, off: 10 }, { id: "d240", n: 240, price: 19.90, off: 17 },
+    { id: "d650", n: 650, price: 49.90, off: 23 }, { id: "d1400", n: 1400, price: 99.90, off: 29, best: true },
+    { id: "clube", n: 330, price: 9.90, club: true, now: 30, daily: 10, days: 30 }, // Clube Diamante: 30 na hora + 10 por dia por 30 dias (o servidor credita 1 vez por dia ao entrar)
   ],
-  TEAM_RENAME_DIAMONDS: 100,  // preço em Diamantes de cada troca (nome e/ou Tag) depois da grátis (valor provisório)
+  // v718 (Mickey): Pacote Inicial, 1 vez por conta. Conteúdo igual ao da função "loja" do servidor (quem entrega é o servidor)
+  STARTER_PACK: { id: "inicial", price: 7.90, dia: 50, wcSlot: 2, vipDays: 7, boosts: { xp: 6, gold: 6 }, cons: { "pr-basica": 100 } },
+  TEAM_RENAME_DIAMONDS: 50,  // preço em Diamantes de cada troca (nome e/ou Tag) depois da grátis (valor provisório)
 
   // ---------- Mapas ----------
   MAPS: [
@@ -1577,8 +1581,8 @@ BL.CONFIG = {
   // fx: mods = multiplicador de status do seu time; foeMods = do time inimigo; slow = inimigos correm menos; jitter = px de
   // movimento imprevisível sem a bola; gold = ouro a mais em tudo; read = leitura clara da formação; offense = bônus extra na Blitz.
   COACH_DEFAULT: "kyouya-kurogane",
-  COACH_PRICE: 1000, // v418 (Mickey): Diamantes para contratar; o técnico chega Comum
-  COACH_UPGRADE: [1000, 1250, 1500, 2000, 3000], // Diamantes para subir Comum→Incomum→Raro→Épico→Lendário→Despertado (mesma ordem de RARITIES)
+  COACH_PRICE: 500, // v418 (Mickey): Diamantes para contratar; o técnico chega Comum
+  COACH_UPGRADE: [500, 625, 750, 1000, 1500], // Diamantes para subir Comum→Incomum→Raro→Épico→Lendário→Despertado (mesma ordem de RARITIES)
   COACH_UP_STEP: 0.02, // cada raridade acima de Comum soma +2% na especialidade (10% Comum ... 20% Despertado)
   COACHES: [
     ["kyouya-kurogane", "Kyouya Kurogane", "JPN", "Técnico padrão do jogo.", "Sem passiva: não dá atributo nem habilidade a mais.", {}],
@@ -1608,6 +1612,7 @@ BL.CONFIG = {
   // Jogadores fora da escalação treinam e ganham XP por minuto (também com o jogo fechado, até WILDCARD_OFFLINE_MAX_MIN).
   // A cada minuto de treino há WILDCARD_DROP_PER_MIN de chance de cair um item aleatório. Sempre 4 slots; começam WILDCARD_SLOTS_START liberados.
   WILDCARD_SLOTS: 4, WILDCARD_SLOTS_START: 1,
+  WILDCARD_SLOT_DIA: [0, 50, 100, 150], // v718 (Mickey): cápsulas 2, 3 e 4 do Wildcard compradas com Diamantes (a 2 também vem no Pacote Inicial)
   WILDCARD_XP_PER_MIN: 6,
   WILDCARD_DROP_PER_MIN: 0.02,
   WILDCARD_OFFLINE_MAX_MIN: 480,
