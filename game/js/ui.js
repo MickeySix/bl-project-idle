@@ -3130,7 +3130,10 @@
     const r = await BL.Online.call("loja", body);
     if (!r.ok || !r.url) { btn.disabled = false; btn.textContent = "Ir para o pagamento"; return toast(r.msg || "Não deu para abrir o pagamento agora. Tente de novo."); }
     try { localStorage.setItem("blpi_pedido", JSON.stringify({ nsu: r.nsu, t: Date.now() })); } catch (e) {}
-    setTimeout(() => { location.href = r.url; }, 400); // dá tempo do save sair
+    // v719: o link abre numa aba nova por um clique do jogador (redirecionar sozinho falhava em alguns navegadores); esta aba fica esperando o pagamento
+    const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.className = btn.className; a.textContent = "Pagar agora (Pix ou cartão) ↗";
+    a.onclick = () => { setTimeout(() => { a.textContent = "Esperando o pagamento…"; shopCheck(0); }, 300); };
+    btn.replaceWith(a);
   }
   let shopBusy = false;
   async function shopCheck(tries) { // ao entrar (e na volta do pagamento): recebe Diamantes, Clube e extras dos pacotes
@@ -3149,7 +3152,7 @@
     else if (add > 0 && !r.clube) toast(`+${add} Diamantes na sua conta.`, "gold");
     if (back) history.replaceState(null, "", location.pathname);
     const pend = r.pendente || (wait && !(r.pagos || []).length);
-    if (pend && (tries || 0) < 24) setTimeout(() => shopCheck((tries || 0) + 1), 5000); // espera o pagamento ser aprovado (até 2 min)
+    if (pend && (tries || 0) < 72) setTimeout(() => shopCheck((tries || 0) + 1), 5000); // espera o pagamento ser aprovado (até 6 min)
   }
   BL.shopCheck = shopCheck;
   function hubCapsHtml() {

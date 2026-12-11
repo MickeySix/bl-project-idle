@@ -5142,3 +5142,4 @@ a.sb-acc.sb-dc:hover { background: rgba(88,101,242,.22); color: #fff; }
 .dm-start .dm-rib { background: linear-gradient(180deg, #ffd96a, #f0a91e); color: #2a1a00; }
 .dm-start .dm-top small { color: #ffe9b0; font-size: 11px; text-transform: none; line-height: 1.4; }
 .dm-go:disabled { opacity: .5; cursor: not-allowed; }
+a.dm-go { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; } /* v719: link do pagamento */
