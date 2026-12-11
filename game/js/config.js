@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "719";
+BL.BUILD = "720";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1198,6 +1198,7 @@ BL.CONFIG = {
   CHEST_LEG_ON_WIN: 0.015,   // v380: chance de baú lendário ao vencer
   // v381 (Mickey): categorias da Mochila (abas). "roubo" e "xp" ainda não têm itens no jogo
   BAG_CATS: [
+    { id: "ativos", name: "Ativos", icon: "✅" }, // v720 (Mickey): o que está valendo agora (proposta equipada, energia, VIP, boosts, equipamentos do time)
     { id: "todos", name: "Todos", icon: "🎒" },
     { id: "forja", name: "Forja", icon: "🔨" }, // v531 (Mickey): aba de criação: fichas da Expedição → equipamento aleatório
     { id: "chuteira", name: "Chuteiras", icon: "👟" },
