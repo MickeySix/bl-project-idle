@@ -663,7 +663,7 @@
   }
   // v381 (Mickey): Mochila no layout da ref (abas por categoria, grade, item escolhido em destaque à esquerda)
   const shopUi = { mode: "comprar", cat: "todos", sel: null, owned: false, q: "", qty: 1 }; const coachUi = { all: false }; // v424: caixinhas "Exibir habilitados" / "Exibir não habilitados" // v419: Loja (v420 sem aba Todos)
-  const bagUi = { cat: "ativos", q: "", rar: "", ord: "raridade", sel: null, who: null };
+  const bagUi = { mode: "ativos", cat: "todos", q: "", rar: "", ord: "raridade", sel: null, who: null, eqp: null, slot: null }; // v721 (Mickey): Todos | Ativos; Ativos = bonecos + espaços estilo Archero
   // v475 (Mickey): Loja nova. Entradas de compra (energia, roubo, XP, equipamentos, treinador, técnicos) ou de venda (o que está na Mochila)
   const CONS_RAR = { agua: "comum", isotonico: "incomum", gatorade: "raro", suco: "comum", coco: "incomum", vitamina: "raro" };
   const SHOP_ART = ["agua", "isotonico", "gatorade", "suco", "coco", "vitamina", "pr-basica", "pr-forte", "pr-elite", "pr-bluelock", "cb-passe", "cb-chute", "cb-fisico", "cb-velocidade", "cb-defesa", "cb-drible"]; // v481 (Mickey): desenhos pixel art em img/loja
@@ -736,6 +736,7 @@
   }
   // v720 (Mickey): aba Ativos da Mochila: tudo que está valendo agora, num lugar só
   function bagActiveCount() { const s = G.state, c = G.cons(); let n = G.stealArmed() ? 1 : 0; ["xp", "gold", "steal", "shiny"].forEach((k) => { if (G.boostLeft(k)) n++; }); if (s.vip) n++; if (s.healModule) n++; n += G.mgrEq().filter(Boolean).length; G.activePlayers().forEach((p) => { n += Object.values(p.items || {}).filter(Boolean).length; }); return n; }
+  function bagAtivosHtml() { return `<div class="bg-ativ"><div class="bg-ativ-eq"><h4 class="bg-ativ-h">Equipamentos</h4>${bagEqHtml()}</div><div class="bg-ativ-ot"><h4 class="bg-ativ-h">Outros ativos</h4>${activeHtml()}</div></div>`; }
   function activeHtml() {
     const s = G.state, c = G.cons(), hm = (ms) => { const m = Math.ceil(ms / 60000); return m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h` : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}min` : `${m} min`; };
     const sec = (t, sub, body) => `<div class="bg-act"><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}<div class="bg-act-l">${body}</div></div>`;
@@ -749,8 +750,38 @@
     const BN = { xp: "Boost de XP", gold: "Boost de Gold", steal: "Boost de Roubo", shiny: "Boost de Caçada Shiny" };
     const bo = Object.keys(BN).map((k) => { const l = G.boostLeft(k); return row("⚡", BN[k], l ? `Ativo · acaba em ${hm(l)}` : "Desligado", !!l); }).join("");
     const mg = G.mgrEq().map((id, i) => { const it = id && BL.MGR_BY_ID[id]; return it ? row(shopArt(id, BL.itemSvg(it) || "🧢"), it.name, `Espaço ${i + 1} do treinador · ${esc(Object.entries(it.fx).map(([k, v]) => BL.mgrFxTxt(k, v)).join(", "))}`, true) : row("🧢", `Espaço ${i + 1} do treinador`, "Vazio", false); }).join("");
-    const SL = BL.ITEM_SLOTS || {}, eq = G.activePlayers().map((p) => { const its = Object.entries(p.items || {}); return row("👤", p.short || p.name, its.map(([k, id]) => `${SL[k] || k}: ${id && BL.ITEM_BY_ID[id] ? `<b style="color:${rar(BL.ITEM_BY_ID[id].rarity).color}">${esc(BL.ITEM_BY_ID[id].name)}</b>` : "—"}`).join(" · "), its.some(([, id]) => id)); }).join("");
-    return sec("Proposta de roubo", "A proposta equipada é gasta no roubo de cada vitória.", steal) + sec("Energia", "", en) + sec("Boosts", "", bo) + sec("Itens do treinador", "", mg) + sec("Equipamentos do time em campo", "Camisa, chuteira e caneleira de quem está jogando.", eq);
+    const SL = BL.ITEM_SLOTS || {}, eq = false && G.activePlayers().map((p) => { const its = Object.entries(p.items || {}); return row("👤", p.short || p.name, its.map(([k, id]) => `${SL[k] || k}: ${id && BL.ITEM_BY_ID[id] ? `<b style="color:${rar(BL.ITEM_BY_ID[id].rarity).color}">${esc(BL.ITEM_BY_ID[id].name)}</b>` : "—"}`).join(" · "), its.some(([, id]) => id)); }).join("");
+    return sec("Proposta de roubo", "A proposta equipada é gasta no roubo de cada vitória.", steal) + sec("Energia", "", en) + sec("Boosts", "", bo) + sec("Itens do treinador", "", mg);
+  }
+  function bagEqPlayers() { const act = G.activePlayers(), rest = G.state.roster.filter((p) => !act.includes(p)).sort((a, b) => BL.power(b) - BL.power(a)); return act.concat(rest); }
+  function bagEqHtml() { // v721 (Mickey): escolhe o boneco, clica no espaço, abre a lista daquele tipo; arrastar o item para o boneco também equipa
+    const ros = bagEqPlayers(), act = G.activePlayers(); if (!ros.some((p) => p.uid === bagUi.eqp)) bagUi.eqp = (ros[0] || {}).uid || null;
+    const p = G.player(bagUi.eqp); if (!p) return `<p class="bg-empty">Nenhum jogador no time.</p>`;
+    const inv = G.state.inventory, has = (q) => Object.values(q.items || {}).some(Boolean);
+    const okFor = (it, k) => it && !it.mgr && it.slot === k && (!it.ci || BL.charItemOk(p, it));
+    const keys = ["camisa", "caneleira", "chuteira"].filter((k) => k in BL.ITEM_SLOTS); if (p.items.personagem || inv.some((id) => okFor(BL.ITEM_BY_ID[id], "personagem"))) keys.push("personagem");
+    const SLN = Object.assign({ personagem: "Personagem" }, BL.ITEM_SLOTS), SLI = { camisa: "👕", chuteira: "👟", caneleira: "🛡️", personagem: "⭐" };
+    if (bagUi.slot && !keys.includes(bagUi.slot)) bagUi.slot = null;
+    const pls = ros.map((q) => `<button type="button" class="bge-pl${q.uid === p.uid ? " on" : ""}" data-bag-eqp="${q.uid}" data-bag-drop="" title="${esc(q.name)} · Nv ${q.level}">${tok(q.charId, q.initials, rar(q.rarity).color)}${has(q) ? `<i class="eq-dot" aria-label="Tem item equipado"></i>` : ""}<small>${esc(q.short || q.name)}</small>${act.includes(q) ? `<em>Em campo</em>` : ""}</button>`).join("");
+    const slot = (k) => { const id = p.items[k], it = id && BL.ITEM_BY_ID[id], n = inv.filter((x) => okFor(BL.ITEM_BY_ID[x], k)).length;
+      return `<button type="button" class="bge-slot${it ? " full" : ""}${bagUi.slot === k ? " on" : ""}" data-bag-slot="${k}" data-bag-drop="${k}" style="--rc:${it ? rar(it.rarity).color : "rgba(160,190,255,.35)"}"><span class="bge-art">${it ? shopArt(it.id, BL.itemSvg(it)) : SLI[k]}</span><span class="bge-t"><small>${SLN[k]}</small><b>${it ? esc(it.name) : "Vazio"}</b>${it ? `<i>${esc(itFx(it))}</i>` : `<i>${n ? `${n} na mochila` : "nenhum na mochila"}</i>`}</span></button>`; };
+    const half = Math.ceil(keys.length / 2);
+    let pick = "";
+    if (bagUi.slot) { const k = bagUi.slot, cnt = {}; inv.forEach((id) => { if (okFor(BL.ITEM_BY_ID[id], k)) cnt[id] = (cnt[id] || 0) + 1; });
+      const ids = Object.keys(cnt).sort((a, b) => C.RARITIES.findIndex((r) => r.id === BL.ITEM_BY_ID[b].rarity) - C.RARITIES.findIndex((r) => r.id === BL.ITEM_BY_ID[a].rarity));
+      const cur = p.items[k];
+      pick = `<div class="bge-pick"><div class="bge-ph"><b>${SLI[k]} ${SLN[k]} · ${esc(p.short || p.name)}</b><small>Clique no item ou arraste até o boneco.</small>${cur ? `<button type="button" class="btn" data-bag-unq="${p.uid}|${k}">Retirar</button>` : ""}<button type="button" class="eq-x" data-bag-slot="" aria-label="Fechar">✕</button></div>
+        <div class="bge-list">${ids.length ? ids.map((id) => { const it = BL.ITEM_BY_ID[id], r = rar(it.rarity); return `<button type="button" class="bge-it" draggable="true" data-bag-put="${id}" style="--rc:${r.color}"><span class="bge-art">${shopArt(id, BL.itemSvg(it))}</span><b>${esc(it.name)}</b><small>${r.name}${cnt[id] > 1 ? ` · × ${cnt[id]}` : ""}</small><i>${esc(itFx(it))}</i></button>`; }).join("") : `<p class="bg-empty">Nenhum${k === "camisa" ? "a" : ""} ${SLN[k].toLowerCase()} na mochila. Abra baús no Espólios ou compre na Loja.</p>`}</div></div>`; }
+    return `<div class="bge"><div class="bge-pls">${pls}</div>
+      <div class="bge-stage"><div class="bge-col">${keys.slice(0, half).map(slot).join("")}</div>
+        <div class="bge-hero" data-bag-drop=""><span class="bge-big">${tok(p.charId, p.initials, rar(p.rarity).color)}</span><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level}</small></div>
+        <div class="bge-col">${keys.slice(half).map(slot).join("")}</div></div>${pick}</div>`;
+  }
+  function bagEqPut(id, k) { // equipa no boneco escolhido; k vazio = o espaço do próprio item
+    const p = G.player(bagUi.eqp), it = BL.ITEM_BY_ID[id], i = G.state.inventory.indexOf(id); if (!p || !it || i < 0) return;
+    if (k && it.slot !== k) { toast(`Esse item vai no espaço ${(BL.ITEM_SLOTS[it.slot] || "Personagem").toLowerCase()}`); return; }
+    if (it.ci && !BL.charItemOk(p, it)) { toast("Esse item é só do próprio personagem, Épico ou acima"); return; }
+    G.equip(i, p.uid); toast(`${it.name} equipado em ${p.short || p.name}`); bagUi.slot = null; MODALS.mochila();
   }
   function bagGridHtml(all) {
     if (bagUi.cat === "ativos") return activeHtml();
@@ -1586,16 +1617,18 @@
       if (!all.some((e) => e.key === bagUi.sel)) bagUi.sel = (bagList(all)[0] || all[0] || {}).key || null;
       const sel = all.find((e) => e.key === bagUi.sel);
       const opt = (k, label, opts) => `<label class="pc-sel"><small>${label}</small><select data-bag-f="${k}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${v}" ${bagUi[k] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
-      const tabs = C.BAG_CATS.map((c) => { const n = c.id === "ativos" ? bagActiveCount() : all.filter((e) => c.id === "todos" || e.cat === c.id || (c.id === "forja" && e.cat === "ficha")).reduce((a, e) => a + e.n, 0);
+      const tabs = C.BAG_CATS.filter((c) => c.id !== "ativos").map((c) => { const n = all.filter((e) => c.id === "todos" || e.cat === c.id || (c.id === "forja" && e.cat === "ficha")).reduce((a, e) => a + e.n, 0);
         return `<button type="button" class="bg-tab ${bagUi.cat === c.id ? "on" : ""}" data-bag-cat="${c.id}"><i>${c.icon}</i>${c.name}<span>${fmt(n)}</span></button>`; }).join("");
+      const tot = all.reduce((a, e) => a + e.n, 0), ativ = bagUi.mode === "ativos";
+      const modes = `<div class="bg-modes"><button type="button" class="bg-mode${ativ ? "" : " on"}" data-bag-mode="todos"><i>🎒</i>Todos<span>${fmt(tot)}</span></button><button type="button" class="bg-mode${ativ ? " on" : ""}" data-bag-mode="ativos"><i>✅</i>Ativos<span>${fmt(bagActiveCount())}</span></button></div>`;
       openModal("Mochila", `<div class="pc bg">
         <div class="pct-h bg-h"><span class="bg-ico">🎒</span><div><small class="bg-k">Inventário</small><h3>Mochila</h3><p>Equipamentos, energia e itens do treinador.</p></div>
           <button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>
-        <div class="bg-bar"><label class="pc-q bg-q"><span aria-hidden="true">⌕</span><input type="search" data-bag-q placeholder="Buscar na mochila" value="${esc(bagUi.q)}" aria-label="Buscar na mochila"></label>
+        ${modes}${ativ ? `<div class="bg-ativ-w">${bagAtivosHtml()}</div>` : `<div class="bg-bar"><label class="pc-q bg-q"><span aria-hidden="true">⌕</span><input type="search" data-bag-q placeholder="Buscar na mochila" value="${esc(bagUi.q)}" aria-label="Buscar na mochila"></label>
           ${opt("rar", "Exibir", [["", "Todas as raridades"], ...C.RARITIES.filter((r) => r.id !== "despertado").map((r) => [r.id, r.name])])}
           ${opt("ord", "Ordenar", [["raridade", "Raridade"], ["nome", "Nome"], ["qtd", "Quantidade"]])}</div>
         <div class="bg-main"><div class="bg-left" id="bagLeft">${bagLeftHtml(sel)}</div>
-          <div class="bg-right"><div class="bg-tabs">${tabs}</div><div class="bg-grid" id="bagGrid">${bagGridHtml(all)}</div></div></div>
+          <div class="bg-right"><div class="bg-tabs">${tabs}</div><div class="bg-grid" id="bagGrid">${bagGridHtml(all)}</div></div></div>`}
       </div>`);
     },
     pitches() { // v312: Seus mapas (campos com efeito na partida). Fora do dev só o Estádio está liberado
@@ -2277,7 +2310,7 @@
       { at: () => $("railBag").closest(".rail-btn"), t: "O técnico também usa <b>itens de treinador</b>: são 3 espaços que dão mais XP, Gold, baús e outros bônus. Atenção: cada item vale por <b>1 partida</b>. Jogou, gastou, e para usar de novo precisa ter outro. Eles vêm da Loja e dos baús, e você equipa pela <b>Mochila</b>.", ok: "Entendi" }] },
     { id: "fichas", when: (t) => t.n >= 2 && tutFichas() > 0, steps: [ // v695 (Mickey): primeira ficha de cor da Expedição
       { at: () => $("railBag").closest(".rail-btn"), t: () => `A Expedição trouxe <b>fichas</b>! Cada cor de ficha é uma <b>raridade</b> de item. Juntando o bastante da mesma cor, você <b>forja</b> um equipamento dessa raridade. Clique na <b>Mochila</b>.`, until: () => currentModal === "Mochila" },
-      { at: () => document.querySelector('#modalBody [data-bag-cat="forja"]'), allow: () => $("modal"), t: "As fichas ficam na aba <b>Forja</b>. Clique nela.", until: () => bagUi.cat === "forja" },
+      { at: () => document.querySelector('#modalBody [data-bag-cat="forja"]') || document.querySelector('#modalBody [data-bag-mode="todos"]'), allow: () => $("modal"), t: "As fichas ficam na aba <b>Forja</b>, dentro de <b>Todos</b>. Clique nela.", until: () => bagUi.cat === "forja" },
       { allow: () => $("modal"), t: () => `Cada barra é uma cor: ${Object.values(C.FICHAS).map((F) => `<b style="color:${rar(F.rarity).color}">${rar(F.rarity).name}</b> pede ${F.n}`).join(", ")}. Encheu a barra, o botão vira <b>Forjar</b> e você ganha 1 chuteira, caneleira ou camisa aleatória daquela raridade.`, ok: "Entendi" },
       { allow: () => $("modal"), t: "Para juntar mais rápido: expedições <b>mais longas</b> trazem mais fichas, e as regiões mais avançadas trazem fichas de cores melhores. Depois é só equipar o item no seu jogador aqui mesmo na Mochila.", ok: "Bora" }] },
     { id: "soneca", when: (t) => t.n >= 5 && !G.state.training && (G.state.progress.map > 0 || G.state.progress.stage >= 7), steps: [ // v693 (Mickey): depois de passar 6 fases do 1×1
@@ -3477,7 +3510,11 @@
     if (t.dataset.espCat) { espUi.cat = t.dataset.espCat; espUi.sel = null; return MODALS.espolios(); } // v382
     if (t.dataset.espPick) { espUi.sel = t.dataset.espPick; return MODALS.espolios(); }
     if (t.dataset.espOpen) { const c = G.state.chests.find((x) => (x.kind || "azul") === t.dataset.espOpen); if (c) { const o = G.openChest(c.id); chestBoom([o]); lootNotes([o]); renderChests(); } return MODALS.espolios(); }
-    if (t.dataset.bagCat) { bagUi.cat = t.dataset.bagCat; bagUi.sel = null; return MODALS.mochila(); } // v381
+    if (t.dataset.bagCat) { bagUi.mode = "todos"; bagUi.cat = t.dataset.bagCat === "ativos" ? "todos" : t.dataset.bagCat; bagUi.sel = null; return MODALS.mochila(); } // v381
+    if (t.dataset.bagMode) { bagUi.mode = t.dataset.bagMode; bagUi.slot = null; return MODALS.mochila(); } // v721
+    if (t.dataset.bagEqp) { bagUi.eqp = t.dataset.bagEqp; return MODALS.mochila(); }
+    if (t.dataset.bagSlot !== undefined) { bagUi.slot = t.dataset.bagSlot && bagUi.slot !== t.dataset.bagSlot ? t.dataset.bagSlot : null; return MODALS.mochila(); }
+    if (t.dataset.bagPut) return bagEqPut(t.dataset.bagPut, "");
     if (t.dataset.bagPick) { bagUi.sel = t.dataset.bagPick; document.querySelectorAll(".bg-card.on").forEach((c) => c.classList.remove("on")); t.classList.add("on"); const l = $("bagLeft"); if (l) l.innerHTML = bagLeftHtml(bagEntries().find((e) => e.key === bagUi.sel)); return; }
     if (t.dataset.bagWhob) { bagUi.who = t.dataset.bagWhob; return MODALS.mochila(); } // v694
     if (t.dataset.bagUnq) { const [u, k] = t.dataset.bagUnq.split("|"), p = G.player(u), id = p && p.items[k]; if (id) { G.unequip(u, k); toast(`${BL.ITEM_BY_ID[id].name} voltou para a Mochila`); } return MODALS.mochila(); }
@@ -3686,6 +3723,11 @@
   document.addEventListener("change", (ev) => { if (ev.target.matches("[data-sk-eq]") && evUid) { if (G.skillEquip(evUid, +ev.target.dataset.skEq, ev.target.value || null)) { MODALS.ev(evUid); renderSkills.key = null; renderSkills(); } } }); // v623: equipar habilidade
   document.addEventListener("change", (ev) => { if (ev.target.matches("[data-mk-sort]")) { mkUi.sort = ev.target.value; mkOpen(); } });
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-pc-q]")) { pcUi.q = ev.target.value; pcRegrid(); } });
+  let dragBag = null; // v721: arrastar item da lista até o boneco ou espaço
+  document.addEventListener("dragstart", (ev) => { const b = ev.target.closest?.("[data-bag-put]"); if (!b) return; dragBag = b.dataset.bagPut; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", dragBag); document.body.classList.add("bag-dragging"); });
+  document.addEventListener("dragend", () => { dragBag = null; document.body.classList.remove("bag-dragging"); document.querySelectorAll(".bge-drop").forEach((c) => c.classList.remove("bge-drop")); });
+  document.addEventListener("dragover", (ev) => { if (!dragBag) return; const c = ev.target.closest?.("[data-bag-drop]"); document.querySelectorAll(".bge-drop").forEach((x) => { if (x !== c) x.classList.remove("bge-drop"); }); if (!c) return; ev.preventDefault(); c.classList.add("bge-drop"); });
+  document.addEventListener("drop", (ev) => { if (!dragBag) return; const c = ev.target.closest?.("[data-bag-drop]"); if (!c) return; ev.preventDefault(); const id = dragBag; dragBag = null; document.body.classList.remove("bag-dragging"); if (c.dataset.bagEqp) bagUi.eqp = c.dataset.bagEqp; bagEqPut(id, c.dataset.bagDrop || ""); });
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-bag-q]")) { bagUi.q = ev.target.value; bagRegrid(); } }); // v381
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-dx-q]")) { dxUi.q = ev.target.value; const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); } }); // v503
   document.addEventListener("change", (ev) => { if (ev.target.matches("[data-dx-sort]")) { dxUi.sort = ev.target.value; const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); } }); // v503
