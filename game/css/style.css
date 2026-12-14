@@ -5240,3 +5240,16 @@ a.dm-go { display: inline-flex; align-items: center; justify-content: center; te
 .rp-band span { font: italic 900 22px var(--f-display); letter-spacing: .03em; }
 .rp-chip { position: absolute; left: 12px; bottom: 12px; z-index: 5; }
 .rp-chip .btn { padding: 6px 12px; font-size: 12px; }
+
+/* v724 (Mickey): meta pessoal, história do jogador, vitrine */
+.ms-goal .ms-gsel { display: block; margin-top: 6px; max-width: 320px; }
+.ms-goal .ms-rws small { display: block; font: 700 11px var(--f-body); color: #ffd24a; margin-bottom: 4px; }
+.pc-story p { margin: 4px 0 0; font: 600 12px/1.45 var(--f-body); color: #c9d6f5; }
+.pc-story .pc-fr { font: italic 800 13px/1.4 var(--f-body); color: #fff; }
+.pf-vits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pf-vi { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--rc); background: #0a1430; text-align: center; }
+.pf-vi b { font: italic 900 15px var(--f-display); color: #fff; }
+.pf-vi small { font: 700 11px var(--f-body); color: #9fb4e6; }
+.pf-vi .pc-sel { width: 100%; }
+.pf-vi0 { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 12px; border: 2px dashed rgba(160,190,255,.35); color: #8fa6d8; font-size: 26px; }
+.pf-vi .pc-fig { width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; } .pf-vi .pc-fig img { max-width: 72px; max-height: 72px; object-fit: contain; }

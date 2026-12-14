@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "723";
+BL.BUILD = "724";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1190,7 +1190,12 @@ BL.CONFIG = {
     { id: "goals", text: "Marque 150 gols", n: 150, rw: [{ k: "gold", n: 1500 }, { k: "sup", id: "pr-forte", n: 2 }] },
     { id: "steal", text: "Roube 5 jogadores", n: 5, rw: [{ k: "sup", id: "pr-elite", n: 1 }, { k: "gold", n: 1000 }] },
     { id: "chest", text: "Abra 20 baús", n: 20, rw: [{ k: "chest", id: "epico", n: 1 }] },
+    { id: "lvl", text: "Suba 60 níveis somando o time", n: 60, rw: [{ k: "gold", n: 2000 }, { k: "sup", id: "pr-forte", n: 3 }] }, // v724 (Mickey): semanais de progressão, nada impossível e nada fácil
+    { id: "fase", text: "Avance 10 fases no mapa", n: 10, rw: [{ k: "chest", id: "azul", n: 1 }, { k: "gold", n: 1500 }] },
+    { id: "boss", text: "Vença 3 Boss", n: 3, rw: [{ k: "chest", id: "epico", n: 1 }] },
   ],
+  // v724 (Mickey): meta pessoal da semana: o jogador escolhe quem quer subir; o alvo depende do nível atual (mais alto = menos níveis)
+  WEEKLY_GOAL: { delta: [[100, 60], [300, 35], [1000, 15]], rw: [{ k: "chest", id: "epico", n: 1 }, { k: "gold", n: 2000 }] },
   TITLES: [ // v708 (Mickey: "alguns títulos que podem ser o nome inteiro do time; não crie muitos"): conquistas no Perfil; liberado, vira o nome do time com 1 clique (grátis). k: steals/goals/wins (carreira), boss (vitórias em Boss), dex (personagens na Coleção)
     { id: "ladroes", name: "Ladrões do Blue Lock", k: "steals", n: 25, desc: "Roube 25 jogadores" },
     { id: "maquina", name: "Máquina de Gols", k: "goals", n: 1000, desc: "Marque 1.000 gols" },
