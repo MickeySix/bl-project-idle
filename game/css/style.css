@@ -5253,3 +5253,22 @@ a.dm-go { display: inline-flex; align-items: center; justify-content: center; te
 .pf-vi .pc-sel { width: 100%; }
 .pf-vi0 { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 12px; border: 2px dashed rgba(160,190,255,.35); color: #8fa6d8; font-size: 26px; }
 .pf-vi .pc-fig { width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; } .pf-vi .pc-fig img { max-width: 72px; max-height: 72px; object-fit: contain; }
+
+/* v725 (Mickey): Perfil com abas, Gols salvos e mapa de calor */
+.pf-tabs { display: flex; gap: 6px; margin-left: 16px; flex: 1; }
+.pf-tab { height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(160,190,255,.25); background: #0a1430; color: #c9d6f5; font: italic 900 13px var(--f-display); text-transform: uppercase; cursor: pointer; }
+.pf-tab.on { background: linear-gradient(180deg, #2b7bff, #146CFF); border-color: #26D9FF; color: #fff; }
+.pf-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 10px 0; }
+.pf-clip { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid rgba(160,190,255,.22); background: #0a1430; }
+.pf-clip video { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 1079 / 560; }
+.pf-clip b { font: italic 900 15px var(--f-display); color: #fff; }
+.pf-clip small { display: block; font: 600 11px var(--f-body); color: #9fb4e6; }
+.pf-clip .btn { align-self: flex-start; padding: 4px 10px; font-size: 11px; }
+.pf-st .pf-jh { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.pf-heat { margin: 12px 0; }
+.pf-pitch { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1079 / 560; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255,255,255,.35); background: repeating-linear-gradient(90deg, #1f7a3a 0 8.33%, #23863f 8.33% 16.66%); }
+.pf-pitch::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(255,255,255,.35); }
+.pf-pitch::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.35); border-radius: 50%; }
+.pf-pitch i { background: rgba(255, 70, 40, var(--a)); mix-blend-mode: screen; }
+.pf-arrow { position: absolute; right: 8px; bottom: 6px; font: italic 900 12px var(--f-display); color: #fff; text-shadow: 0 1px 3px #000; }
+.rp-chip { display: flex; gap: 6px; }

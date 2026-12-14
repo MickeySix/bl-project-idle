@@ -1237,6 +1237,40 @@
       ${pcStory(p)}
       <div class="pc-acts">${act}<button type="button" class="pc-btn wide pc-ev" data-ev-open="${p.uid}">EV e status${BL.evTotal(p) ? ` · ${BL.evTotal(p)}` : ""}</button></div>`;
   }
+  // v725 (Mickey): Perfil com abas: Gols salvos (clipes de 5 s guardados no aparelho, IndexedDB) e Estatísticas (mapa de calor por tática, opcional)
+  const pfUi = { tab: "perfil", heat: null };
+  const pfTabs = () => `<div class="pf-tabs">${[["perfil", "Perfil"], ["gols", "Gols salvos"], ["stats", "Estatísticas"]].map(([k, n]) => `<button type="button" class="pf-tab${pfUi.tab === k ? " on" : ""}" data-pf-tab="${k}">${n}</button>`).join("")}</div>`;
+  const pfHead = () => `<div class="pf-h"><h2><i aria-hidden="true"></i>Perfil</h2>${pfTabs()}<button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>`;
+  let clipDbP = null; const clipUrls = [];
+  function clipDb() { if (!clipDbP) clipDbP = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("sem IndexedDB")); const q = indexedDB.open("blpi_clips", 1); q.onupgradeneeded = () => q.result.createObjectStore("clips", { keyPath: "id" }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); return clipDbP; }
+  function clipList() { return clipDb().then((db) => new Promise((res) => { const out = [], own = G.saveKey(), rq = db.transaction("clips").objectStore("clips").openCursor(); rq.onsuccess = () => { const c = rq.result; if (!c) return res(out.sort((a, b) => b.at - a.at)); if (c.value.owner === own) out.push(c.value); c.continue(); }; rq.onerror = () => res(out); })).catch(() => []); }
+  function clipDel(id) { return clipDb().then((db) => new Promise((res) => { const tx = db.transaction("clips", "readwrite"); tx.objectStore("clips").delete(id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); })); }
+  function clipSave(g) { return new Promise((res) => {
+    const fr = g && g.frames.slice(-RP.fps * 5); if (!fr || !fr.length || !window.MediaRecorder) return res(false);
+    const mt = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t)); if (!mt) return res(false);
+    const cv = document.createElement("canvas"); cv.width = fr[0].width; cv.height = fr[0].height; const cx = cv.getContext("2d"); cx.drawImage(fr[0], 0, 0);
+    let rec; try { rec = new MediaRecorder(cv.captureStream(RP.fps), { mimeType: mt, videoBitsPerSecond: 1500000 }); } catch (e) { return res(false); } const ch = []; RP.saving = g;
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) ch.push(e.data); };
+    rec.onstop = () => { RP.saving = null; const blob = new Blob(ch, { type: mt.split(";")[0] }), own = G.saveKey(), s = G.state;
+      clipDb().then((db) => { const tx = db.transaction("clips", "readwrite"); tx.objectStore("clips").put({ id: String(Date.now()), owner: own, at: Date.now(), name: g.name, score: g.score, min: g.min, where: s && G.map ? `${G.map.name} · ${G.stageLabel()}` : "", team: s ? G.teamName() : "", blob });
+        tx.oncomplete = () => { clipList().then((l) => { l.slice(30).forEach((c) => clipDel(c.id)); res(true); }); }; tx.onerror = () => res(false); }).catch(() => res(false)); };
+    rec.start(); let i = 0; const tk = setInterval(() => { if (i >= fr.length) { clearInterval(tk); setTimeout(() => rec.stop(), 120); return; } cx.drawImage(fr[i++], 0, 0); }, 1000 / RP.fps);
+  }); }
+  function pfGols() {
+    clipUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+    openModal("Perfil", `<div class="pf">${pfHead()}<div class="pf-card"><div class="pf-jh"><div><span class="pf-lbl">Gols salvos</span><h3>Seus melhores gols</h3></div></div><div class="pf-clips" id="pfClips"><p class="pf-note">Carregando…</p></div><p class="pf-note">Depois de um gol do seu time, toque em <b>Salvar gol</b>. Os clipes têm 5 segundos e ficam guardados neste aparelho (até 30).</p></div></div>`);
+    clipList().then((l) => { const el = $("pfClips"); if (!el) return; if (!l.length) { el.innerHTML = `<p class="pf-note">Nenhum gol salvo ainda.</p>`; return; }
+      el.innerHTML = l.map((c) => { const u = URL.createObjectURL(c.blob); clipUrls.push(u); const d = new Date(c.at);
+        return `<div class="pf-clip"><video src="${u}" controls playsinline preload="metadata"></video><div><b>Gol de ${esc(c.name || "?")}</b><small>${c.score ? `${c.score[0]} × ${c.score[1]} · ` : ""}${esc(c.where || "")} · ${d.toLocaleDateString("pt-BR")}</small></div><button type="button" class="btn" data-clip-del="${c.id}">Apagar</button></div>`; }).join(""); });
+  }
+  function pfStats() {
+    const s = G.state, H = s.heat || {}, keys = Object.keys(H).sort((a, b) => H[b].m - H[a].m); if (!keys.includes(pfUi.heat)) pfUi.heat = keys[0] || null; const h = pfUi.heat && H[pfUi.heat];
+    const mx = h ? Math.max(1, ...h.g) : 1, cells = h ? h.g.map((v) => `<i style="--a:${(v / mx).toFixed(2)}"></i>`).join("") : "", per = (k) => (h && h.m ? (h[k] / h.m).toFixed(1).replace(".", ",") : "0");
+    openModal("Perfil", `<div class="pf">${pfHead()}<div class="pf-card pf-st"><div class="pf-jh"><div><span class="pf-lbl">Estatísticas</span><h3>Como o seu time joga</h3></div>${keys.length ? `<label class="pc-sel"><select data-pf-heat>${keys.map((k) => `<option value="${esc(k)}" ${k === pfUi.heat ? "selected" : ""}>${esc(k)} · ${H[k].m} partida${H[k].m > 1 ? "s" : ""}</option>`).join("")}</select></label>` : ""}</div>
+      ${h ? `<div class="pf-heat"><div class="pf-pitch">${cells}<span class="pf-arrow">Ataque →</span></div></div>
+      <div class="pf-grid">${[["Vitórias", `${Math.round((h.w / h.m) * 100)}%`], ["Gols por partida", per("gf")], ["Gols sofridos", per("ga")], ["Chutes por partida", per("sh")], ["Passes por partida", per("ps")], ["Roubadas por partida", per("st")]].map(([t, n]) => `<div class="pf-tile"><div><b>${n}</b><span>${t}</span></div></div>`).join("")}</div>
+      <p class="pf-note">O mapa mostra onde os seus jogadores de linha mais ficaram, sempre atacando para a direita. Troque a tática no seletor para comparar.</p>` : `<p class="pf-note">Jogue algumas partidas e aqui aparece o mapa de calor e os números de cada tática.</p>`}</div></div>`);
+  }
   // v724 (Mickey): meta pessoal da semana (escolhe quem vai subir)
   function wkGoalHtml(W) {
     if (!C.WEEKLY_GOAL) return ""; const g = W.goal, rw = esc(G.rwText(C.WEEKLY_GOAL.rw));
@@ -1828,11 +1862,12 @@
         <div class="dev-row"><button type="button" class="btn btn-hot" data-dev-all="1">Liberar tudo</button><button type="button" class="btn" data-dev-restart="1">Reiniciar partida</button><button type="button" class="btn" data-dev-chem="react">Testar Reação Química</button><button type="button" class="btn" data-dev-chem="ego">Testar Ego em Colisão</button><button type="button" class="btn" data-dev-late="gold">Próxima: Time Dourado</button><button type="button" class="btn" data-dev-late="legend">Próxima: jogada lendária</button><button type="button" class="btn" data-dev-off="1">Desligar modo dev</button></div>`;
     },
     profile() {
+      if (pfUi.tab === "gols") return pfGols(); if (pfUi.tab === "stats") return pfStats(); // v725 (Mickey): abas Gols salvos e Estatísticas
       const s = G.state, ca = s.career || { wins: 0, goals: 0, steals: 0 }, act = G.activePlayers().length;
       const atos = C.MAPS.filter((_, i) => (s.progress.cleared || {})[i]).length;
       const tile = (ic, n, t) => `<div class="pf-tile"><i class="pf-ic" aria-hidden="true">${ic}</i><div><b>${n}</b><span>${t}</span></div></div>`;
       openModal("Perfil", `<div class="pf">
-        <div class="pf-h"><h2><i aria-hidden="true"></i>Perfil</h2><button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>
+        <div class="pf-h"><h2><i aria-hidden="true"></i>Perfil</h2>${pfTabs()}<button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>
         <div class="pf-card">
           <div class="pf-id"><div class="pf-av-w"><div class="pf-av" id="pfAv"></div><button type="button" class="pf-btn pf-avbtn" id="avOpen">Editar aparência</button></div><div><div class="pf-name">${esc(s.name)}</div><div class="pf-meta"><span>Conta Nv. ${s.account.level}</span>${s.vip ? `<span class="pf-vip">♛ VIP</span>` : `<span class="pf-novip">Sem VIP</span>`}</div></div></div>
           <div class="pf-team"><div><span class="pf-lbl">Nome do time</span><div class="pf-tn"><span class="pf-tag">${esc(G.teamTag())}</span><b>${esc(G.teamName())}</b></div></div><button type="button" class="pf-btn" id="teamEdit">${G.renameCost() ? `Alterar nome/Tag · ${G.renameCost()} ◆` : "Alterar nome/Tag (grátis)"}</button></div>
@@ -2948,7 +2983,7 @@
       BL.CAM = (G.state && G.state.settings && G.state.settings.camera) || "inteiro"; // v220: câmera; v222: com o estádio inclinado a câmera é sempre parada e a aba Tela saiu
       m.update(dt);
       m.draw(ctx, canvas.width, canvas.height);
-      if (!m.training) rpCapture(dt); // v723: replay do gol
+      if (!m.training) { rpCapture(dt); heatSample(m, dt); } // v723: replay do gol · v725: mapa de calor
       uiT -= dt;
       if (uiT <= 0) { uiT = 0.25; renderScore(); }
       dockT -= dt;
@@ -3470,11 +3505,17 @@
     RP.t -= dt; if (RP.t > 0 || RP.busy || document.hidden || !window.createImageBitmap) return; RP.t = 1 / RP.fps; RP.busy = true;
     createImageBitmap(canvas, { resizeWidth: RP.w, resizeHeight: Math.round(RP.w * canvas.height / canvas.width), resizeQuality: "low" }).then((bm) => { RP.busy = false; RP.buf.push(bm); while (RP.buf.length > RP.keep) { const o = RP.buf.shift(); if (!RP.last || !RP.last.frames.includes(o)) o.close(); } }).catch(() => { RP.busy = false; });
   }
+  let heatT = 0;
+  function heatSample(m, dt) { heatT -= dt; if (heatT > 0 || m.state === "ended" || !m.ents || !m.dir) return; heatT = 0.5; const g = m._heat || (m._heat = new Array(96).fill(0)), d = m.dir(0);
+    m.ents.forEach((e) => { if (!e || e.team !== 0 || e.gk) return; let nx = e.x / 1079; if (d < 0) nx = 1 - nx; const cx = Math.max(0, Math.min(11, Math.floor(nx * 12))), cy = Math.max(0, Math.min(7, Math.floor((e.y / 560) * 8))); g[cy * 12 + cx]++; }); }
+  function heatSave(r) { const s = G.state, m = G.match; if (!s || !m || m.training || G.pvpFight || G.clanFight || G.gymFight) return; const t = G.tactic ? G.tactic() : null, k = `${G.map.size}×${G.map.size} · ${t ? t.name : "Padrão"}`;
+    const H = s.heat || (s.heat = {}), h = H[k] || (H[k] = { m: 0, w: 0, gf: 0, ga: 0, sh: 0, ps: 0, st: 0, g: new Array(96).fill(0) }); h.m++; if (r.win) h.w++; h.gf += r.score[0]; h.ga += r.score[1]; h.sh += (r.shots || [])[0] || 0; h.ps += (r.passes || [])[0] || 0; h.st += (m.steals || [])[0] || 0;
+    if (m._heat) { const tot = m._heat.reduce((a, b) => a + b, 0) || 1; m._heat.forEach((v, i) => { h.g[i] = Math.round((h.g[i] + (v / tot) * 1000) * 10) / 10; }); } }
   function rpGoal(d) {
     setTimeout(() => { // espera a bola entrar e a comemoração começar
-      if (RP.last) RP.last.frames.forEach((f) => { if (!RP.buf.includes(f)) f.close(); });
+      if (RP.last && RP.last !== RP.saving) RP.last.frames.forEach((f) => { if (!RP.buf.includes(f)) f.close(); });
       RP.last = { frames: RP.buf.slice(-RP.fps * 5), name: d.name || "", min: d.minute, score: d.score }; const s = G.state;
-      if (s && !s.fx1goal && !G.dev) { s.fx1goal = 1; rpPlay(RP.last, 3); } else rpChip();
+      if (s && !s.fx1goal && !G.dev) { s.fx1goal = 1; rpPlay(RP.last, 3); } rpChip();
     }, 1200);
   }
   function rpPlay(g, secs) {
@@ -3487,13 +3528,15 @@
   }
   function rpChip() {
     const old = $("rpChip"); if (old) old.remove(); const c = document.createElement("div"); c.id = "rpChip"; c.className = "rp-chip";
-    c.innerHTML = `<button type="button" class="btn">▶ Ver de novo</button>`; c.querySelector("button").onclick = () => { c.remove(); rpPlay(RP.last, 5); };
-    $("pitchWrap").appendChild(c); setTimeout(() => c.remove(), 9000);
+    const g = RP.last; c.innerHTML = `<button type="button" class="btn" data-rp="v">▶ Ver de novo</button><button type="button" class="btn" data-rp="s">💾 Salvar gol</button>`;
+    c.querySelector('[data-rp="v"]').onclick = () => rpPlay(g, 5);
+    c.querySelector('[data-rp="s"]').onclick = (ev) => { const b = ev.currentTarget; b.disabled = true; b.textContent = "Salvando…"; clipSave(g).then((ok) => { toast(ok ? "Gol salvo! Veja em Perfil > Gols salvos." : "Não deu para salvar o gol neste navegador.", ok ? "gold" : undefined); c.remove(); }); };
+    $("pitchWrap").appendChild(c); setTimeout(() => { if (!RP.saving || RP.saving !== g) c.remove(); }, 10000);
   }
   G.on("goalFx", (d) => { if (d && d.team === 0) rpGoal(d); });
   G.on("matchEnd", (r) => {
     if (r.reason === "mercy" && !tutSt().done.misericordia) { tutSt().mercy = r.win ? 1 : 2; } // v693: o Mickey explica na partida seguinte
-    renderAll(); rateCard(r);
+    renderAll(); rateCard(r); try { heatSave(r); } catch (e) { /* só estatística */ }
     r.ups.forEach((u) => toast(u));
     if (r.prologue && r.stolen) prologueRoulette(r); // v558: Prólogo
     else if (r.target >= 0) stealRoulette(r);
@@ -3702,6 +3745,8 @@
     if (t.dataset.misClaim) { const r = G.misClaim(); toast(r.ok ? (r.last ? `Capítulo concluído: ${r.ch.title}! Prêmios entregues.` : `Missão concluída: ${r.q.goal}. Prêmio entregue!`) : r.msg, r.ok ? "gold" : undefined); misBadge(); renderChests(); return MODALS.missoes(); } // v534
     if (t.dataset.dailyClaim) { const r = G.dailyClaim(); if (r) { const R = C.DAILY_REWARDS[r.day - 1]; toast(`Dia ${r.day} resgatado: ${R.k === "boneco" ? `${r.name} (${rar(R.rarity).name})` : `${fmt(R.n)} ${R.k === "gold" ? "Gold" : R.k === "diamantes" ? "Diamantes" : R.k === "xp" ? "XP" : R.k === "chest" ? C.CHEST_KINDS[R.id].name : R.k === "sup" ? C.SUPPLIES[R.id].name : C.CONSUMABLES[R.k].name}`}${r.bonus ? ` + ${fmt(r.bonus)} Gold da sequência` : ""}`, "gold"); } return MODALS.diaria(); }
     if (t.dataset.titleUse) { if (G.useTitle(t.dataset.titleUse)) toast("Título agora é o nome do seu time!", "gold"); return MODALS.profile(); } // v708
+    if (t.dataset.pfTab) { pfUi.tab = t.dataset.pfTab; return MODALS.profile(); } // v725
+    if (t.dataset.clipDel) { clipDel(t.dataset.clipDel).then(() => MODALS.profile()); return; }
     if ("wkgSet" in t.dataset) { const sel = document.querySelector("[data-wkg-sel]"); if (sel && G.wkGoalSet(sel.value)) toast("Meta da semana definida!", "gold"); return MODALS.missoes(); } // v724
     if ("wkgClaim" in t.dataset) { const r = G.wkGoalClaim(); if (r) toast(`Meta da semana: ${r}`, "gold"); return MODALS.missoes(); }
     if (t.dataset.wkClaim) { if (G.wkClaim(t.dataset.wkClaim)) toast("Missão semanal resgatada!", "gold"); return MODALS.missoes(); } // v708
@@ -3813,6 +3858,7 @@
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-dx-q]")) { dxUi.q = ev.target.value; const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); } }); // v503
   document.addEventListener("change", (ev) => { if (ev.target.matches("[data-dx-sort]")) { dxUi.sort = ev.target.value; const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); } }); // v503
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-shop-q]")) { shopUi.q = ev.target.value; const g = $("shGrid"); if (g) g.innerHTML = shopGridHtml(shopList(shopEntries())); } }); // v475
+  document.addEventListener("change", (ev) => { if (ev.target.dataset && "pfHeat" in ev.target.dataset) { pfUi.heat = ev.target.value; MODALS.profile(); } }); // v725
   document.addEventListener("change", (ev) => { const v = ev.target.dataset && ev.target.dataset.vit; if (v == null || !G.state) return; const s = G.state, V = (s.vitrine || []).slice(0, 3); while (V.length < 3) V.push(null); const u = ev.target.value || null; for (let i = 0; i < 3; i++) if (V[i] === u) V[i] = null; V[+v] = u; s.vitrine = V; G.save(); MODALS.profile(); }); // v724: vitrine
   document.addEventListener("change", (ev) => { const d = ev.target.dataset || {}; if (d.bagF) { bagUi[d.bagF] = ev.target.value; bagRegrid(); } else if ("bagWho" in d) { bagUi.who = ev.target.value; const l = $("bagLeft"); if (l) l.innerHTML = bagLeftHtml(bagEntries().find((e) => e.key === bagUi.sel)); } });
   document.addEventListener("input", (ev) => { if (!ev.target.matches("[data-hub-q]")) return; const q = ev.target.value.trim().toLowerCase(); let any = false;
