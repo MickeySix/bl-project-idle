@@ -923,6 +923,9 @@ window.BL = window.BL || {};
       }
       s.luxoNext = false;
       this.dexCheck(); this.msCheck(); // v722
+      if (r.rates && !this.state.training) { const best = r.rates.reduce((a, b) => (b.n > a.n ? b : a), r.rates[0]); r.rates.filter((x) => x.team === 0).forEach((x) => { const p = this.player(x.uid); if (!p) return; // v724 (Mickey): ficha do jogador (página do personagem)
+        const c = p.rec || (p.rec = { m: 0, g: 0, a: 0, st: 0, mvp: 0, vs: {} }); c.m++; c.g += x.t.goal || 0; c.a += x.t.ast || 0; c.st += x.t.steal || 0; if (x === best) c.mvp++;
+        this.enemies.forEach((e) => { if (e && e.charId) c.vs[e.charId] = (c.vs[e.charId] || 0) + 1; }); const k = Object.keys(c.vs); if (k.length > 40) { k.sort((a, b) => c.vs[a] - c.vs[b]).slice(0, k.length - 40).forEach((id) => delete c.vs[id]); } }); }
       if (!r.win && this.enemies.length) { const b = s.beatenBy || (s.beatenBy = []); this.enemies.forEach((e) => { if (!b.includes(e.charId)) b.push(e.charId); }); if (b.length > 60) b.splice(0, b.length - 60); } // v525: Contrato de Revanche
       if (r.win && boss) this.dropSub("boss"); // v525
       if (r.win && boss && C.SKILL_BOOK && Math.random() < C.SKILL_BOOK.boss) this.skBook(this.skRoll(C.SKILL_BOOK.wBoss)); // v623: Boss sempre dá um livro de habilidade: sub-item raro na vitória contra o Boss
@@ -954,7 +957,7 @@ window.BL = window.BL || {};
         if (unlockDiff) note += ` Dificuldade ${unlockDiff} liberada na janela Mapa!`;
         pr.stage = 1; pr.reach = 1; pr.runSteals = 0; pr.runs++;
       } else if (r.win && !pr.repeat) {
-        pr.stage++; pr.reach = Math.max(pr.reach || 1, pr.stage);
+        pr.stage++; pr.reach = Math.max(pr.reach || 1, pr.stage); this.misEv("fase"); // v724
       }
 
       const res = { ...r, prologue, xp, gold, ev, stolen, arm: !prologue && chance > 0 ? this._arm : null, /* v690: contrato usado, para o suspense */ chance: Math.round(chance * 10) / 10, roll: Math.round(roll * 10) / 10, pity: s.stealPity || 0, pity0: this._pity0 || 0, target, ups, note, boss, enemy: this.enemy, stage };
@@ -991,6 +994,7 @@ window.BL = window.BL || {};
         p.xp += p.luxo > 0 && !noAcc ? Math.round(g * 1.2) : g; if (p.luxo > 0 && !noAcc) p.luxo--; // v525: Contrato de Luxo
         if (ref && ref.fastTo) { let need = -p.xp; for (let l = p.level; l < Math.min(ref.fastTo, top, C.PLAYER_MAX_LEVEL); l++) need += C.playerXpToNext(l); if (need > 0) p.xp += need; } // v688 (Mickey): começo rápido, vencer a fase leva ao nível da próxima
         const lv0 = p.level; while (p.level < C.PLAYER_MAX_LEVEL && p.level < top && p.xp >= C.playerXpToNext(p.level)) { p.xp -= C.playerXpToNext(p.level); p.level++; }
+        if (p.level > lv0 && ref) this.misEv("lvl", p.level - lv0); // v724: semanal de níveis
         if (p.level > lv0) ups.push(`${p.short} subiu para o Nv ${p.level}${p.level - lv0 > 1 ? ` (+${p.level - lv0})` : ""}`); // v688: uma linha por jogador
         if (p.level >= top) p.xp = Math.min(p.xp, C.playerXpToNext(p.level) - 1); // v585: no máximo maxLevels níveis por partida
       });
@@ -1674,6 +1678,10 @@ window.BL = window.BL || {};
     // marcos do 4×4: maior nível do elenco a partir de MILESTONES_4X4.from, um marco por chamada
     msNext() { const M = C.MILESTONES_4X4, s = this.state; if (!M || !s) return null; const last = s.ms4 || M.from; return { lv: last + M.every, big: (last + M.every) % M.bigEvery === 0, rw: (last + M.every) % M.bigEvery === 0 ? M.big : M.rw, top: Math.max(0, ...s.roster.map((p) => p.level)) }; },
     msCheck() { const s = this.state, nx = this.msNext(); if (!nx || nx.top < nx.lv) return; s.ms4 = nx.lv; const txt = this.grantRw(nx.rw); this.pushLog(`Marco do 4×4: Nv ${nx.lv}! Prêmio: ${txt}`, "steal"); this.emit("toast", `Marco Nv ${nx.lv}! ${txt}`); },
+    // v724 (Mickey) · meta pessoal da semana (C.WEEKLY_GOAL): weekly().goal { uid, to, name, got }
+    wkGoalTo(p) { const W = C.WEEKLY_GOAL, d = (W.delta.find(([lv]) => p.level < lv) || W.delta[W.delta.length - 1])[1]; return Math.min(C.PLAYER_MAX_LEVEL, p.level + d); },
+    wkGoalSet(uid) { const w = this.weekly(), p = this.player(uid); if (!C.WEEKLY_GOAL || !p || w.goal) return false; w.goal = { uid, to: this.wkGoalTo(p), name: p.short || p.name }; this.save(); return true; },
+    wkGoalClaim() { const w = this.weekly(), g = w.goal, p = g && this.player(g.uid); if (!g || g.got || !p || p.level < g.to) return null; g.got = 1; const t = this.grantRw(C.WEEKLY_GOAL.rw); this.save(); this.emit("resources"); return t; },
     // v708 (Mickey) · missões semanais (C.WEEKLY): state.weekly { wk, c: {id: n}, got: {id: 1} }, zera toda segunda 0h
     wkKey(t) { const d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return this.dayKey(d.getTime()); },
     weekly() { const s = this.state, k = this.wkKey(); if (!s.weekly || s.weekly.wk !== k) s.weekly = { wk: k, c: {}, got: {} }; return s.weekly; },
