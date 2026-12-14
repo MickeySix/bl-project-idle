@@ -456,6 +456,9 @@
       ? (pick ? "Treinando. Escolha a fase em que vai jogar quando sair do treino." : "Treinando. Ao sair, você volta para a fase marcada.")
       : `Modo ${map.mode} zerado: clique numa fase para jogar nela.`;
     $("objStage").textContent = G.stageLabel();
+    { const gb = $("goalBar"); if (gb) { const on = G.prologue() && !G.dev; gb.hidden = !on; // v722 (Mickey): meta clara do 1º dia
+      if (on) { const b = C.MAPS[0].boss, bn = b && BL.CHAR_BY_ID[b.charId] ? (BL.CHAR_BY_ID[b.charId].short || BL.CHAR_BY_ID[b.charId].name) : "Boss", st = Math.min(C.STAGES_PER_MAP, pr.stage || 1);
+        gb.innerHTML = `<small>Meta</small><b>Vença ${esc(bn)} na fase 1-${C.STAGES_PER_MAP} e libere o 2×2</b><span class="gb-bar"><i style="width:${Math.round((st - 1) / (C.STAGES_PER_MAP - 1) * 100)}%"></i></span><em>Fase 1-${st}</em>`; } } }
     const span = (map.levelMax - map.levelMin + 1) / C.STAGES_PER_MAP;
     $("objLevels").textContent = G.isBoss() ? `BOSS · Nv ${map.boss.level}` : `Nv ${Math.round(map.levelMin + (pr.stage - 1) * span)}–${Math.round(map.levelMin + pr.stage * span - 1)}`;
     $("stages").innerHTML = Array.from({ length: C.STAGES_PER_MAP }, (_, i) => {
@@ -1211,7 +1214,7 @@
       return `<button type="button" class="mst-card dex-card ${x.id === pcUi.dex ? "on" : ""} ${d[x.id] ? "" : "off"}" data-dex-pick="${x.id}">${fig(x)}<span class="mst-t"><b>${d[x.id] ? esc(x.name) : "???"}</b><span class="dex-dots">${R.map((r) => `<i style="--rc:${r.color}" class="${d[x.id] && d[x.id][r.id] ? "on" : ""}"></i>`).join("")}</span></span></button>`; }).join("");
     openModal("PC do treinador", `<div class="pc mst">
       <div class="pct-h"><h3>PC do treinador</h3>${pcTabs()}<button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>
-      <div class="pc-main"><div class="pct-left">${left}</div><div class="pc-right"><div class="mst-head"><b>Coleção</b><span>${seen} de ${list.length} personagens encontrados · ${have} de ${tot} raridades. Clique em um personagem para ver o que falta.</span></div><div class="mst-grid">${grid}</div></div></div>
+      <div class="pc-main"><div class="pct-left">${left}</div><div class="pc-right"><div class="mst-head"><b>Coleção</b><span>${seen} de ${list.length} personagens encontrados · ${have} de ${tot} raridades. Clique em um personagem para ver o que falta.</span>${(() => { const q = (C.DEX_REWARDS || []).find((x) => !(G.state.dexGot || {})[x.n]); return q ? `<span class="dex-next">Próximo prêmio com ${q.n} personagens: <b>${esc(G.rwText(q.rw))}</b> e um título novo no Perfil</span>` : ""; })()}</div><div class="mst-grid">${grid}</div></div></div>
     </div>`);
   }
   function pcLeftHtml() {
@@ -2233,6 +2236,7 @@
   const mpLab = (i, c) => `background-position:${c * 100}% ${(i / 9 * 100).toFixed(2)}%`;
   // v679 (Mickey): no Ato atual, o rodapé do Mapa diz qual é o próximo modo e o que falta (ou dá o botão, se já abriu)
   function mpNext(act) {
+    const ms = act >= 3 && G.msNext(); if (ms) { const M = C.MILESTONES_4X4, base = ms.lv - M.every, pc = Math.max(0, Math.min(100, (ms.top - base) / M.every * 100)); return `<small class="mp-nx mp-ms">Próximo marco: <b>Nv ${ms.lv}</b> · ${esc(G.rwText(ms.rw))}<span class="gb-bar"><i style="width:${pc}%"></i></span></small>`; } // v722 (Mickey): marcos do 4×4
     const nx = act + 1; if (nx >= C.MAPS.length) return "";
     const m = C.MAPS[nx];
     if (G.mapUnlocked(nx)) return nx <= 3 && nx > G.modePlayed() ? `<button type="button" class="btn btn-hot mp-go" data-map="${nx}">${m.mode} liberado · Jogar</button>` : "";
@@ -3092,9 +3096,22 @@
     { const g = $("modalBody").querySelector("[data-gp-open]"); if (g) g.addEventListener("pointerdown", () => closeModal()); }
     return true;
   }
+  // v722 (Mickey): presente de boas-vindas (dia 1, 2, 3 e 7 de acesso)
+  function welcomeGift(force) {
+    const s = G.state; if (!s || !C.WELCOME_GIFT) return false;
+    if (!force && (!G.welcomeCan().length || G.dev || TUT.cur || currentModal || G.prematch || G.vest || rouletteLock)) return false;
+    const w = G.welcome();
+    const cards = C.WELCOME_GIFT.map((g) => { const got = w.got[g.day], can = !got && w.n >= g.day;
+      return `<div class="wg-card${got ? " got" : can ? " can" : ""}"><small>Dia ${g.day}</small><b>${esc(G.rwText(g.rw))}</b>${got ? `<em>Resgatado</em>` : can ? `<button type="button" class="btn btn-hot" data-wg="${g.day}">Resgatar</button>` : `<em>Volte em ${g.day - w.n} dia${g.day - w.n > 1 ? "s" : ""}</em>`}</div>`; }).join("");
+    openModal("Presente de boas-vindas", `<div class="wg"><p class="note">Entre no jogo em dias diferentes e pegue um presente no dia 1, 2, 3 e 7. Você está no <b>dia ${w.n}</b>.</p><div class="wg-grid">${cards}</div><div class="reveal-actions"><button type="button" class="btn" data-wg-ok>Fechar</button></div></div>`);
+    return true;
+  }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-wg],[data-wg-ok]"); if (!b) return; if (b.dataset.wgOk !== undefined) return closeModal(); const t = G.welcomeClaim(+b.dataset.wg); if (t) toast(`Presente do dia ${b.dataset.wg}: ${t}`, "gold"); welcomeGift(true); });
+  let wgChk = true;
   setInterval(() => {
-    const s = G.state; if (!s || !$("landing").hidden) { awayChk = true; return; }
+    const s = G.state; if (!s || !$("landing").hidden) { awayChk = true; wgChk = true; return; }
     if (awayChk) { awayChk = false; if (awaySummary(awayGain)) awayGain = null; }
+    else if (wgChk && welcomeGift()) wgChk = false;
     s.seenAt = Date.now();
   }, 6000);
   // ---------- v513 (Mickey): HUB do Wildcard, uma instância própria com a arte gerada (img/wildcard/) ----------

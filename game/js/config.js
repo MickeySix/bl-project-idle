@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "721";
+BL.BUILD = "722";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1137,6 +1137,23 @@ BL.CONFIG = {
     fast: { maps: 3, sync: true } },
   // v585/v587 (Mickey): começo tranquilo. Inimigos comuns (não o Boss nem Shiny) dos mapas 1×1, 2×2 e 3×3 com raridade até maxRarity e status × statMul.
   // Meta de vitória no mesmo nível, time de Comuns: 1×1 ~65%, 2×2 ~55%, 3×3 ~45%. O 4×4 não muda.
+  FIRST_STEAL: { wins: 1, rarity: "comum" }, // v722 (Mickey): na 1ª vitória da conta o roubo é garantido, mas o jogador roubado é Comum e com os piores pontos da raridade (não quebra a progressão)
+  // v722 (Mickey): presente de boas-vindas por dias de acesso (dia 1, 2, 3 e 7); números são proposta do Claude
+  WELCOME_GIFT: [
+    { day: 1, rw: [{ k: "gold", n: 500 }, { k: "sup", id: "pr-basica", n: 10 }] },
+    { day: 2, rw: [{ k: "chest", id: "azul", n: 1 }, { k: "gatorade", n: 5 }] },
+    { day: 3, rw: [{ k: "gold", n: 1500 }, { k: "sup", id: "pr-forte", n: 3 }] },
+    { day: 7, rw: [{ k: "chest", id: "epico", n: 1 }, { k: "sup", id: "pr-forte", n: 5 }] },
+  ],
+  // v722 (Mickey): a cada 10 personagens na Coleção, um prêmio (e um título em C.TITLES)
+  DEX_REWARDS: [
+    { n: 10, rw: [{ k: "gold", n: 1000 }, { k: "chest", id: "azul", n: 1 }] },
+    { n: 20, rw: [{ k: "gold", n: 2000 }, { k: "chest", id: "epico", n: 1 }] },
+    { n: 30, rw: [{ k: "chest", id: "epico", n: 1 }, { k: "sup", id: "pr-forte", n: 5 }] },
+    { n: 40, rw: [{ k: "chest", id: "lendario", n: 1 }, { k: "gold", n: 2000 }] },
+  ],
+  // v722 (Mickey): marcos no 4×4 a cada 10 níveis (maior nível do elenco, a partir do Nv 300); a cada 50, prêmio maior
+  MILESTONES_4X4: { from: 300, every: 10, rw: [{ k: "gold", n: 800 }], bigEvery: 50, big: [{ k: "gold", n: 800 }, { k: "chest", id: "epico", n: 1 }] },
   FIRST_WIN: { statMul: 0.55 }, // v680 (beta): no 1×1, até a primeira vitória da conta, o adversário entra bem mais fraco
   // v692 (Mickey: 1×1 com ~70% de vitória por partida, 2×2 ~60%, 3×3 ~50%). Medido com time de Comuns no 1º nível da fase, sem habilidade, EV ou item (~90 partidas por valor):
   // 1×1 0,80 → 68% e 0,70 → 77%; 2×2 0,75 → 50% e 0,65 → 64%; 3×3 0,70 → 43% e 0,60 → 64%. bossMul = status do Boss do mapa (2×2 0,55 → 50%; 3×3 0,30 → 52%)
@@ -1177,7 +1194,10 @@ BL.CONFIG = {
   TITLES: [ // v708 (Mickey: "alguns títulos que podem ser o nome inteiro do time; não crie muitos"): conquistas no Perfil; liberado, vira o nome do time com 1 clique (grátis). k: steals/goals/wins (carreira), boss (vitórias em Boss), dex (personagens na Coleção)
     { id: "ladroes", name: "Ladrões do Blue Lock", k: "steals", n: 25, desc: "Roube 25 jogadores" },
     { id: "maquina", name: "Máquina de Gols", k: "goals", n: 1000, desc: "Marque 1.000 gols" },
+    { id: "olheiros", name: "Olheiros do Ego", k: "dex", n: 10, desc: "Encontre 10 personagens na Coleção" }, // v722
+    { id: "cacatal", name: "Caçadores de Talentos", k: "dex", n: 20, desc: "Encontre 20 personagens na Coleção" }, // v722
     { id: "colec", name: "Os Colecionadores", k: "dex", n: 30, desc: "Encontre 30 personagens na Coleção" },
+    { id: "enciclo", name: "Enciclopédia do Ego", k: "dex", n: 40, desc: "Encontre 40 personagens na Coleção" }, // v722
     { id: "boss", name: "Caçadores de Boss", k: "boss", n: 25, desc: "Vença 25 Boss" },
     { id: "invictos", name: "Os Invictos", k: "wins", n: 500, desc: "Vença 500 partidas" },
   ],
