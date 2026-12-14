@@ -2273,12 +2273,9 @@
   const tutLowCard = () => { const p = tutLow(); return p ? $("myTeam").querySelector(`.mini-card[data-ev="${p.uid}"]`) : null; };
   const TUT_SEQ = [
     { id: "inicio", when: (t) => t.n >= 1, steps: [
-      { t: "Fala! Eu sou o <b>Mickey</b> e vou te guiar nas primeiras partidas. Pausei o jogo rapidinho para te mostrar o básico.", ok: "Vamos lá" },
-      { at: tutMine, t: "Este é o <b>seu jogador</b>. A partida roda sozinha: ele joga e você cuida do time. Ganhando ou perdendo, ele ganha XP e sobe de nível.", ok: "Entendi" },
+      { at: tutMine, t: "Fala! Eu sou o <b>Mickey</b>. Este é o <b>seu jogador</b>: a partida roda sozinha, ele joga e você cuida do time. Ganhando ou perdendo, ele ganha XP e sobe de nível.", ok: "Entendi" }, // v723 (Mickey): começo em 3 passos; o resto aparece quando a função abre
       { at: () => $("enemyCard"), t: () => `Este é o <b>adversário</b>. Se você vencer, tem uma chance de <b>roubar</b> ele para o seu elenco. É a <b>Proposta</b> que tenta o roubo: cada tentativa gasta 1.`, ok: "Entendi" },
-      { skip: () => !G.mailPending(), at: () => $("btnMail"), t: "Chegou um presente para você começar: <b>200 Propostas Básicas</b> e <b>10 Águas</b>. Clique no <b>Correio</b>.", until: () => currentModal === "Correio" },
-      { skip: () => !G.mailPending(), at: () => document.querySelector("#modalBody [data-mail-claim]"), t: "Clique em <b>Resgatar</b> para pegar o seu kit.", until: () => !G.mailPending() },
-      { skip: () => currentModal !== "Correio", at: () => document.querySelector("#modalBody [data-eq-close]"), t: "Pronto, foi tudo para a Mochila. Feche o Correio e assista à sua primeira partida.", until: () => !currentModal }] }, // v689 (Mickey): o balão dos 10 níveis saiu
+      { enter: () => { G.mail().filter((m) => m.gift && !m.claimed).forEach((m) => G.mailClaim(m.id)); }, t: "Seu <b>kit de início</b> já foi para a Mochila: <b>200 Propostas Básicas</b> e <b>10 Águas</b>. Agora é com você: assista à sua primeira partida!", ok: "Bora jogar" }] }, // v689 (Mickey): o balão dos 10 níveis saiu
     { id: "fases", when: (t) => t.n >= 2 && G.state.progress.map === 0 && G.state.progress.stage >= 2 && !G.state.training, steps: [ // v692 (Mickey): como as fases mudam
       { at: () => $("railMap").closest(".rail-btn"), t: () => `Você venceu e já está na fase <b>${G.stageLabel()}</b>. Funciona assim: cada <b>vitória</b> passa para a próxima fase sozinha e o seu jogador sobe para o nível dela. Se perder, você fica na mesma fase e tenta de novo. Clique no <b>Mapa</b>.`, until: () => !!floats.mapa },
       { at: () => document.querySelector(".mp-node.now"), allow: () => document.querySelector(".mp"), t: "Este é o caminho do Ato: <b>10 fases</b>, e a última é o <b>Boss</b>. A bola marca onde você está. As fases que você já venceu ficam abertas: clicando nelas dá para voltar e jogar de novo.", ok: "Entendi" },
@@ -2932,6 +2929,7 @@
       BL.CAM = (G.state && G.state.settings && G.state.settings.camera) || "inteiro"; // v220: câmera; v222: com o estádio inclinado a câmera é sempre parada e a aba Tela saiu
       m.update(dt);
       m.draw(ctx, canvas.width, canvas.height);
+      if (!m.training) rpCapture(dt); // v723: replay do gol
       uiT -= dt;
       if (uiT <= 0) { uiT = 0.25; renderScore(); }
       dockT -= dt;
@@ -3089,10 +3087,19 @@
     if (G.dailyCan()) L.push(`<li><b>Diária</b><span>Prêmio de hoje liberado</span><button type="button" class="btn" data-open="diaria">Pegar</button></li>`);
     if (G.mailPending()) L.push(`<li><b>Correio</b><span>${G.mailPending()} presente(s)</span><button type="button" class="btn" data-open="mail">Abrir</button></li>`);
     if (gp) L.push(`<li><b>Game Pass</b><span>${gp} recompensa(s)</span><button type="button" class="btn" data-gp-open>Abrir</button></li>`);
+    if ((s.chests || []).length) L.push(`<li><b>Espólios</b><span>${s.chests.length} baú(s) esperando</span><button type="button" class="btn" data-aw-esp>Abrir</button></li>`); // v723
+    if (G.welcomeCan && G.welcomeCan().length) L.push(`<li><b>Presente de boas-vindas</b><span>Dia ${G.welcomeCan().map((g) => g.day).join(", ")} liberado</span></li>`);
     if (!L.length) return false;
+    const all = G.expDone() || G.dailyCan() || G.mailPending() || (G.welcomeCan && G.welcomeCan().length); // v723 (Mickey): Coletar tudo
     const h = Math.floor(mins / 60), m = Math.round(mins % 60), fora = h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
-    openModal("Bem-vindo de volta", `<div class="aw-sum"><p class="note">Você ficou fora <b>${fora}</b>. Enquanto isso:</p><ul>${L.join("")}</ul><div class="reveal-actions"><button type="button" class="btn btn-hot" data-aw-ok>Continuar</button></div></div>`);
+    openModal("Bem-vindo de volta", `<div class="aw-sum"><p class="note">Você ficou fora <b>${fora}</b>. Enquanto isso:</p><ul>${L.join("")}</ul><div class="reveal-actions">${all ? `<button type="button" class="btn btn-hot" data-aw-all>Coletar tudo</button>` : ""}<button type="button" class="btn${all ? "" : " btn-hot"}" data-aw-ok>Continuar</button></div></div>`);
     $("modalBody").querySelector("[data-aw-ok]").onclick = () => closeModal();
+    { const e = $("modalBody").querySelector("[data-aw-esp]"); if (e) e.onclick = () => { closeModal(); MODALS.espolios(); }; }
+    { const a = $("modalBody").querySelector("[data-aw-all]"); if (a) a.onclick = () => { const got = [];
+      if (G.expDone() && G.expClaim()) got.push("Expedição"); if (G.dailyCan() && G.dailyClaim()) got.push("Diária");
+      const ml = G.mail().filter((m) => m.gift && !m.claimed); ml.forEach((m) => G.mailClaim(m.id)); if (ml.length) got.push("Correio");
+      (G.welcomeCan ? G.welcomeCan() : []).forEach((g) => { if (G.welcomeClaim(g.day)) got.push(`Presente do dia ${g.day}`); });
+      closeModal(); renderAll(); if (got.length) toast(`Coletado: ${got.join(", ")}`, "gold"); }; }
     { const g = $("modalBody").querySelector("[data-gp-open]"); if (g) g.addEventListener("pointerdown", () => closeModal()); }
     return true;
   }
@@ -3429,9 +3436,45 @@
   G.on("resources", () => { if (currentModal === "Mochila") { const sc = $("bagGrid") && $("bagGrid").scrollTop; MODALS.mochila(); if ($("bagGrid")) $("bagGrid").scrollTop = sc || 0; } }); // v381
   G.on("chest", (ch) => { renderChests(); toast(`${C.CHEST_KINDS[ch.kind].name} no Espólios`); });
   setInterval(() => G.stdChestTick(), 10000);
+  // v723 (Mickey): nota de 0 a 10 e craque da partida. Só visual: aparece por alguns segundos no canto do campo e não segura nada
+  function rateCard(r) {
+    const old = $("rateCard"); if (old) old.remove(); if (!r || !r.rates || !r.rates.length) return;
+    const mine = r.rates.filter((x) => x.team === 0), best = r.rates.reduce((a, b) => (b.n > a.n ? b : a), r.rates[0]);
+    const col = (n) => (n >= 8 ? "#7ff0c4" : n >= 6.5 ? "#26D9FF" : n >= 5 ? "#ffd24a" : "#ff6b6b");
+    const el = document.createElement("div"); el.id = "rateCard"; el.className = "rate-card";
+    el.innerHTML = `<small>Notas da partida</small>${mine.map((x) => `<span${x === best ? ' class="best"' : ""}><b>${esc(x.name)}</b><em style="--c:${col(x.n)}">${x.n.toFixed(1).replace(".", ",")}</em>${x === best ? "<i>★ Craque</i>" : ""}</span>`).join("")}${best.team !== 0 ? `<span class="best them"><b>${esc(best.name)}</b><em style="--c:${col(best.n)}">${best.n.toFixed(1).replace(".", ",")}</em><i>★ Craque (adversário)</i></span>` : ""}`;
+    el.addEventListener("click", () => el.remove()); $("pitchWrap").appendChild(el); setTimeout(() => el.remove(), 6500);
+  }
+  // v723 (Mickey): replay do gol. Guarda os últimos segundos do campo em quadros pequenos; o 1º gol da conta passa sozinho (3 s, velocidade normal) com o nome na faixa de TV
+  const RP = { fps: 15, keep: 75, w: 480, buf: [], t: 0, last: null, busy: false };
+  function rpCapture(dt) {
+    RP.t -= dt; if (RP.t > 0 || RP.busy || document.hidden || !window.createImageBitmap) return; RP.t = 1 / RP.fps; RP.busy = true;
+    createImageBitmap(canvas, { resizeWidth: RP.w, resizeHeight: Math.round(RP.w * canvas.height / canvas.width), resizeQuality: "low" }).then((bm) => { RP.busy = false; RP.buf.push(bm); while (RP.buf.length > RP.keep) { const o = RP.buf.shift(); if (!RP.last || !RP.last.frames.includes(o)) o.close(); } }).catch(() => { RP.busy = false; });
+  }
+  function rpGoal(d) {
+    setTimeout(() => { // espera a bola entrar e a comemoração começar
+      if (RP.last) RP.last.frames.forEach((f) => { if (!RP.buf.includes(f)) f.close(); });
+      RP.last = { frames: RP.buf.slice(-RP.fps * 5), name: d.name || "", min: d.minute, score: d.score }; const s = G.state;
+      if (s && !s.fx1goal && !G.dev) { s.fx1goal = 1; rpPlay(RP.last, 3); } else rpChip();
+    }, 1200);
+  }
+  function rpPlay(g, secs) {
+    if (!g || !g.frames.length) return; const old = $("rpBox"); if (old) old.remove();
+    const fr = g.frames.slice(-Math.round(RP.fps * (secs || 5))), box = document.createElement("div"); box.id = "rpBox"; box.className = "rp-box";
+    box.innerHTML = `<canvas width="${fr[0].width}" height="${fr[0].height}"></canvas><div class="rp-band"><b>REPLAY</b><span>GOL DE ${esc((g.name || "").toUpperCase())}</span></div><button type="button" class="eq-x" aria-label="Fechar">✕</button>`;
+    $("pitchWrap").appendChild(box); const cx = box.querySelector("canvas").getContext("2d"); let i = 0;
+    const tk = setInterval(() => { if (!box.isConnected || i >= fr.length) { clearInterval(tk); box.remove(); return; } cx.drawImage(fr[i++], 0, 0); }, 1000 / RP.fps);
+    box.querySelector("button").onclick = () => box.remove();
+  }
+  function rpChip() {
+    const old = $("rpChip"); if (old) old.remove(); const c = document.createElement("div"); c.id = "rpChip"; c.className = "rp-chip";
+    c.innerHTML = `<button type="button" class="btn">▶ Ver de novo</button>`; c.querySelector("button").onclick = () => { c.remove(); rpPlay(RP.last, 5); };
+    $("pitchWrap").appendChild(c); setTimeout(() => c.remove(), 9000);
+  }
+  G.on("goalFx", (d) => { if (d && d.team === 0) rpGoal(d); });
   G.on("matchEnd", (r) => {
     if (r.reason === "mercy" && !tutSt().done.misericordia) { tutSt().mercy = r.win ? 1 : 2; } // v693: o Mickey explica na partida seguinte
-    renderAll();
+    renderAll(); rateCard(r);
     r.ups.forEach((u) => toast(u));
     if (r.prologue && r.stolen) prologueRoulette(r); // v558: Prólogo
     else if (r.target >= 0) stealRoulette(r);
