@@ -533,6 +533,41 @@
     MODALS.equipe();
   });
   document.addEventListener("click", (ev) => { if (eqNoClick) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  // v727 (Mickey): arrastar em vez de clicar. Fonte: data-dd="tipo" + data-dd-v="valor". Alvo: data-dd-to="tipo1 tipo2" + data-dd-id="id".
+  // DD_DROP[tipo](valor, id, alvo) faz a ação. Mouse arrasta na hora; no dedo, segura um instante e arrasta (deixa a lista rolar). O clique continua valendo.
+  const DD_DROP = {};
+  let dd = null, ddNoClick = false;
+  const ddKinds = (t) => (t.dataset.ddTo || "").split(" ");
+  // rola a janela/lista quando o dedo ou o mouse chega perto da borda (alvo fora da tela)
+  function ddScroller(el) { for (let n = el; n && n !== document.body; n = n.parentElement) { const st = getComputedStyle(n); if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 4) return n; } return document.scrollingElement; }
+  function ddTick() { if (!dd || !dd.ghost) return; const sc = dd.sc, r = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), E = 60;
+    const v = dd.ly < r.top + E ? -Math.ceil((r.top + E - dd.ly) / 4) : dd.ly > r.bottom - E ? Math.ceil((dd.ly - (r.bottom - E)) / 4) : 0;
+    if (v) { sc.scrollTop += v; ddMove(dd.lx, dd.ly); } dd.raf = requestAnimationFrame(ddTick); }
+  function ddEnd() { if (!dd) return; clearTimeout(dd.hold); cancelAnimationFrame(dd.raf); if (dd.ghost) dd.ghost.remove(); if (dd.el) dd.el.classList.remove("dd-src"); document.body.classList.remove("dd-on"); document.querySelectorAll(".dd-ok,.dd-hover").forEach((x) => x.classList.remove("dd-ok", "dd-hover")); dd = null; }
+  function ddStart() {
+    const b = dd.el, g = document.createElement("div"); g.className = "dd-ghost";
+    const src = b.querySelector("canvas"); if (src) { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); g.appendChild(c); }
+    else { const k = b.cloneNode(true); k.removeAttribute("data-dd"); k.style.width = Math.min(220, b.offsetWidth) + "px"; k.style.maxHeight = "90px"; k.style.overflow = "hidden"; g.appendChild(k); }
+    document.body.appendChild(g); dd.ghost = g; b.classList.add("dd-src"); document.body.classList.add("dd-on"); dd.sc = ddScroller(b); dd.raf = requestAnimationFrame(ddTick);
+    document.querySelectorAll("[data-dd-to]").forEach((t) => { if (ddKinds(t).includes(dd.k)) t.classList.add("dd-ok"); });
+    ddMove(dd.lx, dd.ly);
+  }
+  function ddAt(x, y) { const t = document.elementFromPoint(x, y)?.closest("[data-dd-to]"); return t && ddKinds(t).includes(dd.k) ? t : null; }
+  function ddMove(x, y) { dd.lx = x; dd.ly = y; if (!dd.ghost) return; dd.ghost.style.left = x + "px"; dd.ghost.style.top = y + "px"; const t = ddAt(x, y); if (t !== dd.over) { if (dd.over) dd.over.classList.remove("dd-hover"); if (t) t.classList.add("dd-hover"); dd.over = t; } }
+  document.addEventListener("pointerdown", (ev) => { if (ev.button || dd) return; const b = ev.target.closest?.("[data-dd]"); if (!b || b.disabled || ev.target.closest("select,input,textarea")) return;
+    dd = { k: b.dataset.dd, v: b.dataset.ddV, el: b, x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, ghost: null, over: null, touch: ev.pointerType === "touch", armed: ev.pointerType !== "touch" };
+    if (dd.touch) dd.hold = setTimeout(() => { if (dd) { dd.armed = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} ddStart(); } }, 230); });
+  document.addEventListener("pointermove", (ev) => { if (!dd) return; const far = Math.hypot(ev.clientX - dd.x, ev.clientY - dd.y) > 7;
+    if (!dd.armed) { if (far) ddEnd(); return; } // dedo: mexeu antes de segurar = rolar a lista
+    if (!dd.ghost) { if (!far) return; ddStart(); } ev.preventDefault(); ddMove(ev.clientX, ev.clientY); });
+  document.addEventListener("touchmove", (ev) => { if (dd && dd.ghost) ev.preventDefault(); }, { passive: false });
+  document.addEventListener("pointerup", (ev) => { if (!dd) return; const d = dd; if (!d.ghost) return ddEnd(); const t = ddAt(ev.clientX, ev.clientY); ddEnd();
+    if (t && DD_DROP[d.k]) try { DD_DROP[d.k](d.v, t.dataset.ddId, t, d.el); } catch (e) { console.error(e); }
+    ddNoClick = true; setTimeout(() => (ddNoClick = false), 0); });
+  document.addEventListener("pointercancel", () => ddEnd());
+  document.addEventListener("dragstart", (ev) => { if (ev.target.closest?.("[data-dd]")) ev.preventDefault(); });
+  document.addEventListener("contextmenu", (ev) => { if (dd && dd.touch) ev.preventDefault(); });
+  document.addEventListener("click", (ev) => { if (ddNoClick) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   let dragPin = null; // v455: arrastar posição no campo do Meu time
   document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest?.("[data-eqb-pin]"); if (!b || ev.button) return; const [k, i] = b.dataset.eqbPin.split("|"); dragPin = { k, i: +i, el: b, pitch: b.closest("[data-eqb-pitch]") }; b.classList.add("dragging"); ev.preventDefault(); });
   const pinAt = (ev) => { const r = dragPin.pitch.getBoundingClientRect(); return [Math.min(0.95, Math.max(0.05, (ev.clientX - r.left) / r.width)), Math.min(0.92, Math.max(0.08, (ev.clientY - r.top) / r.height))]; };
@@ -1477,10 +1512,10 @@
     // v638 (Mickey): pop-up Habilidades: 4 slots do time em cima e as 14 embaixo; clicar equipa no 1º slot livre (ou tira). Quem usa em campo é quem tiver a melhor chance
     habilidades() {
       const S = G.skillSlots(), Lb = G.skLib(), rn = { raro: "Rara", epico: "Épica", lendario: "Lendária" }, on = (id) => S.some((x) => x && x.id === id);
-      const slots = S.map((x, i) => { const d = x && BL.SKILLS[x.id]; return `<button type="button" class="hb-slot${d ? "" : " empty"}" data-hb-slot="${i}" ${d ? `style="--rc:${C.SKILL_RAR_COL[d.rar]}" title="Tirar ${esc(d.name)}"` : `title="Slot vazio"`}>${d ? `${skIco(x.id, 64)}<b>${esc(d.name)}</b><em>Nv ${Lb[x.id] ? Lb[x.id].lv : 1}</em>` : `<span class="hb-plus">+</span><b>Slot ${i + 1}</b><em>vazio</em>`}</button>`; }).join("");
+      const slots = S.map((x, i) => { const d = x && BL.SKILLS[x.id]; return `<button type="button" class="hb-slot${d ? "" : " empty"}" data-hb-slot="${i}" data-dd-to="hb hbs" data-dd-id="${i}" ${d ? `data-dd="hbs" data-dd-v="${x.id}"` : ""} ${d ? `style="--rc:${C.SKILL_RAR_COL[d.rar]}" title="Tirar ${esc(d.name)}"` : `title="Slot vazio"`}>${d ? `${skIco(x.id, 64)}<b>${esc(d.name)}</b><em>Nv ${Lb[x.id] ? Lb[x.id].lv : 1}</em>` : `<span class="hb-plus">+</span><b>Slot ${i + 1}</b><em>vazio</em>`}</button>`; }).join("");
       const cards = Object.keys(C.SKILL_DEF).map((id) => { const d = BL.SKILLS[id], own = !!Lb[id], lv = own ? Lb[id].lv : 1, cd = Math.max(5, d.cd - (lv - 1) * C.SKILL_LV.cd);
-        return `<button type="button" class="hb-card${on(id) ? " on" : ""}${own ? "" : " locked"}" ${own ? `data-hb-id="${id}"` : G.skNeedClear(id) && !G.skNeed(id) ? `data-sk-buy="${id}"` : "disabled"} style="--rc:${C.SKILL_RAR_COL[d.rar]}">${skIco(id, 76)}<div class="hb-tx"><div class="hb-top"><b>${esc(d.name)}</b>${on(id) ? `<span class="hb-tag">No time</span>` : ""}</div><span class="hb-rar">${rn[d.rar]} · ${!own && G.skLock(id) ? `🔒 ${G.skLock(id)}` : `Nv ${lv} · recarga ${cd} s`}</span><p>${esc(d.desc)}</p></div></button>`; }).join("");
-      openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: escolha até ${S.length}. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid">${cards}</div></div>`);
+        return `<button type="button" class="hb-card${on(id) ? " on" : ""}${own ? "" : " locked"}" ${own ? `data-hb-id="${id}" data-dd="hb" data-dd-v="${id}"` : G.skNeedClear(id) && !G.skNeed(id) ? `data-sk-buy="${id}"` : "disabled"} style="--rc:${C.SKILL_RAR_COL[d.rar]}">${skIco(id, 76)}<div class="hb-tx"><div class="hb-top"><b>${esc(d.name)}</b>${on(id) ? `<span class="hb-tag">No time</span>` : ""}</div><span class="hb-rar">${rn[d.rar]} · ${!own && G.skLock(id) ? `🔒 ${G.skLock(id)}` : `Nv ${lv} · recarga ${cd} s`}</span><p>${esc(d.desc)}</p></div></button>`; }).join("");
+      openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: arraste até ${S.length} para os espaços (ou toque). Para tirar, arraste de volta para a lista. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid" data-dd-to="hbs">${cards}</div></div>`);
     },
     lideres() { gyOpen(); }, // v622
     analyser() {
@@ -1745,10 +1780,11 @@
       const row = (label, k) => `<div class="vx-row"><span class="vx-lbl">${label}</span><b>${st[k][0]}%</b><span class="vx-bar me"><i style="width:${Math.min(100, st[k][0])}%"></i></span><b>${st[k][1]}%</b><span class="vx-bar them"><i style="width:${Math.min(100, st[k][1])}%"></i></span></div>`;
       const en = (e) => Math.round(e.energy);
       const bar = (v, them) => `<span class="vx-en"><i style="width:${v}%;background:${v > 50 ? "linear-gradient(90deg,#1fd17a,#4ff0a0)" : v > 25 ? "linear-gradient(90deg,#e0b020,#ffd23f)" : "linear-gradient(90deg,#ff2f6e,#ff6f9b)"}"></i></span><b class="vx-pct">${v}%</b>`;
-      const mine = m.field(0).map((e) => `<div class="vx-pl"><span class="vx-name">${esc(e.p.short)}</span>${bar(en(e))}<span class="vx-heals">${Object.entries(C.CONSUMABLES).filter(([id, it]) => !it.chest || c[id] > 0).map(([id, it]) => `<button type="button" class="vx-heal" data-vest-heal="${e.p.uid}|${id}" ${!c[id] || e.energy >= 100 ? "disabled" : ""} title="${it.name} (${it.desc.toLowerCase()}) · ${fmt(c[id] || 0)}">${it.icon}<b>${shortCount(c[id] || 0)}</b></button>`).join("")}</span></div>`).join("");
+      const mine = m.field(0).map((e) => `<div class="vx-pl" data-dd-to="sub heal" data-dd-id="${e.p.uid}"><span class="vx-name">${esc(e.p.short)}</span>${bar(en(e))}<span class="vx-heals">${Object.entries(C.CONSUMABLES).filter(([id, it]) => !it.chest || c[id] > 0).map(([id, it]) => `<button type="button" class="vx-heal" data-vest-heal="${e.p.uid}|${id}" ${!c[id] || e.energy >= 100 ? "disabled" : ""} title="${it.name} (${it.desc.toLowerCase()}) · ${fmt(c[id] || 0)}">${it.icon}<b>${shortCount(c[id] || 0)}</b></button>`).join("")}</span></div>`).join("");
+      const tray = `<div class="vx-tray"><small>Arraste a bebida até o jogador</small>${Object.entries(C.CONSUMABLES).filter(([id]) => c[id] > 0).map(([id, it]) => `<span class="vx-bot" data-dd="heal" data-dd-v="${id}" title="${esc(it.name)} · ${fmt(c[id])}">${it.icon}<b>${shortCount(c[id])}</b></span>`).join("") || "<em>Sem bebidas</em>"}</div>`; // v727
       const theirs = m.field(1).map((e) => `<div class="vx-pl"><span class="vx-name">${esc(e.p.short)}</span>${bar(en(e), true)}</div>`).join("");
       const bench = G.benchFree();
-      const subs = bench.length ? bench.map((p) => `<div class="vx-pl vx-sub"><span class="vx-name">${esc(p.short)} <small>Nv ${p.level}</small></span>${bar(100)}<select data-vest-sub="${p.uid}"><option value="">Fica no banco</option>${m.field(0).map((e) => `<option value="${e.p.uid}">Entra no lugar de ${esc(e.p.short)} (${en(e)}%)</option>`).join("")}</select></div>`).join("") : `<p class="vx-note">Sem reservas nesta partida. Escolha até ${C.BENCH_SIZE} no Meu time.</p>`;
+      const subs = bench.length ? bench.map((p) => `<div class="vx-pl vx-sub" data-dd="sub" data-dd-v="${p.uid}" title="Arraste até um titular"><span class="vx-grip">⠿</span><span class="vx-name">${esc(p.short)} <small>Nv ${p.level}</small></span>${bar(100)}<select data-vest-sub="${p.uid}"><option value="">Fica no banco</option>${m.field(0).map((e) => `<option value="${e.p.uid}">Entra no lugar de ${esc(e.p.short)} (${en(e)}%)</option>`).join("")}</select></div>`).join("") : `<p class="vx-note">Sem reservas nesta partida. Escolha até ${C.BENCH_SIZE} no Meu time.</p>`;
       const tacs = G.tactics();
       const tacSel = tacs.length > 1 ? `<div class="vx-tac"><label for="vestTac">${size === 4 ? "Formação" : "Tática"} do 2º tempo</label><select id="vestTac">${tacs.map((t) => `<option value="${t.id}" ${G.myTactic && t.id === G.myTactic.id ? "selected" : ""}>${esc(t.name)}${t.type ? " · " + C.FORMATION_TYPE[t.type] : ""}</option>`).join("")}</select><small>Grátis, não gasta a Pausa tática</small></div>` : "";
       const read = G.vestReading();
@@ -1757,8 +1793,8 @@
         <div class="vx-top"><span class="vx-score">${m.score[0]} × ${m.score[1]} <small>no 1º tempo</small></span><span class="vx-count">Volta em <b id="vestCount">${left}</b><b class="vx-s">s</b></span><button type="button" class="vx-back" data-vest-back="1">Voltar ao jogo</button></div>
         ${read ? `<p class="vx-read"><span>Técnico</span><i>/</i>${esc(read)}</p>` : ""}
         <div class="vx-panel vx-stats"><div class="vx-row vx-head"><span></span><b class="me">${esc(G.teamTag() || G.teamName())}</b><b class="them">${esc(G.enemyTeam)}</b></div>${row("Posse", "poss")}${row("Chutes", "shots")}${row("Passes certos", "passAcc")}${row("Roubadas", "steals")}</div>
-        <div class="vx-cols"><div class="vx-panel"><h4>Energia · seu time</h4>${mine}</div><div class="vx-panel"><h4>Energia · ${esc(G.enemyTeam)}</h4>${theirs}</div></div>
-        <div class="vx-panel"><h4>Reservas</h4>${subs}</div>
+        <div class="vx-cols"><div class="vx-panel"><h4>Energia · seu time</h4>${tray}${mine}</div><div class="vx-panel"><h4>Energia · ${esc(G.enemyTeam)}</h4>${theirs}</div></div>
+        <div class="vx-panel"><h4>Reservas <small>arraste até um titular</small></h4>${subs}</div>
         ${tacSel}
       </div>`);
       const body = $("modalBody");
@@ -2019,8 +2055,8 @@
               <div class="bo-send">${run ? `<span class="bo-clock ${done ? "end" : ""}" id="bossClock">${done ? "Encerrada" : wait ? `${C.BOSS_RUN.startHour}h` : clock}</span>${G.dev && !done ? `<button type="button" class="btn" data-boss-now="1">Terminar agora (dev)</button>` : ""}` : sentDay ? `<small class="bo-when">Novo boss amanhã</small>` : `<button type="button" class="btn btn-hot" data-boss-send="1" ${list.length === N ? "" : "disabled"}>Enviar equipe</button>`}</div></div>
             <div class="bo-boxes">${box("Gols no Boss", fmt(tot.gols))}${box("Força coletiva", fmt(team.power), true)}${box("Inscritos", run ? fmt(run.fake.length + 1) : "0")}${box("Seus pontos", fmt(pts))}</div>
             ${run || sentDay ? "" : `<div class="bo-card bo-team"><h4>Sua equipe <span>${team.list.length}/${N}</span></h4>
-              <div class="bo-slots">${Array.from({ length: N }, (_, i) => { const p = team.list[i]; return p ? `<button type="button" class="bo-slot on" ${run ? `data-ev-open="${p.uid}"` : `data-boss-pick="${p.uid}" title="Tirar da equipe"`}>${token(p)}<b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${POS_TAG[p.position] || ""} · Nv ${p.level} · ${fmt(BL.power(p))}</small>${run ? `<small class="bo-pts">${fmt(G.bossPoints(run.st[p.uid], p.position))} pts</small><div class="bo-sl">${bossStatLine(run.st[p.uid])}</div>` : ""}</button>` : `<div class="bo-slot"><span class="bo-empty-slot">+</span><small>Vazio</small></div>`; }).join("")}</div>
-              ${run ? `<p class="note">A equipe está no Boss e não joga, não treina nem vai para a Expedição até você resgatar o baú.</p>` : ""}<div class="bo-pick" ${run ? "hidden" : ""}>${team.pool.map((p) => `<button type="button" class="bo-pk ${team.ids.includes(p.uid) ? "on" : ""}" data-boss-pick="${p.uid}">${token(p)}<span><b>${esc(p.short || p.name)}</b><small>${fmt(BL.power(p))}</small></span></button>`).join("")}</div></div>`}
+              <div class="bo-slots" ${run ? "" : `data-dd-to="boss"`}>${Array.from({ length: N }, (_, i) => { const p = team.list[i]; return p ? `<button type="button" class="bo-slot on" ${run ? `data-ev-open="${p.uid}"` : `data-boss-pick="${p.uid}" data-dd="bossout" data-dd-v="${p.uid}" title="Tirar da equipe (ou arraste para fora)"`}>${token(p)}<b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${POS_TAG[p.position] || ""} · Nv ${p.level} · ${fmt(BL.power(p))}</small>${run ? `<small class="bo-pts">${fmt(G.bossPoints(run.st[p.uid], p.position))} pts</small><div class="bo-sl">${bossStatLine(run.st[p.uid])}</div>` : ""}</button>` : `<div class="bo-slot"><span class="bo-empty-slot">+</span><small>Vazio</small></div>`; }).join("")}</div>
+              ${run ? `<p class="note">A equipe está no Boss e não joga, não treina nem vai para a Expedição até você resgatar o baú.</p>` : ""}<div class="bo-pick" ${run ? "hidden" : ""} data-dd-to="bossout">${team.pool.map((p) => `<button type="button" class="bo-pk ${team.ids.includes(p.uid) ? "on" : ""}" data-boss-pick="${p.uid}" data-dd="boss" data-dd-v="${p.uid}">${token(p)}<span><b>${esc(p.short || p.name)}</b><small>${fmt(BL.power(p))}</small></span></button>`).join("")}</div></div>`}
             <div class="bo-actions"><button type="button" class="btn" data-boss-rk="pts">Ranking</button><button type="button" class="btn" disabled>Loja do Boss</button></div></div></div>`;
       const hpStep = (n, t, d) => `<div class="hp-step"><span class="hp-num">${n}</span><div><b>${t}</b><small>${d}</small></div></div>`;
       const hpRole = (ic, t, d, c) => `<div class="hp-role" style="--a:${c}"><span class="hp-ic">${ic}</span><b>${t}</b><small>${d}</small></div>`;
@@ -2194,7 +2230,7 @@
         // v654: medalhas da arte; o botão fica por cima de cada uma (estado: travado, concluído, atual, selecionado, em andamento)
         const nodes = Array.from({ length: per }, (_, k) => { const L = ri * per + k + 1, open = G.expLevelOpen(L), on = expSel.lvl === L, run = c && c.lvl === L;
           const done = G.expLevelDone(L), front = L === x.level && !x.cleared, [cx, cy, rr] = A.n[k];
-          return `<button type="button" class="exa-node ${open ? "" : "locked"} ${done ? "done" : ""} ${front ? "front" : ""} ${on ? "on" : ""} ${run ? "run" : ""}" style="left:${pc(cx, A.w)};top:${pc(cy, A.h)};width:${pc(2 * rr + 8, A.w)}" data-exp-lvl="${L}" title="Nível ${L} · Jogador Nv ${E.lvReq(L).lv}+ · Poder ${fmt(E.lvReq(L).power)}+" aria-label="Nível ${L}">${open ? (done ? "<i>✓</i>" : "") : "<i>🔒</i>"}${front ? `<b class="exa-nbar"><em style="width:${(x.prog / E.progNeed(L)) * 100}%"></em></b>` : ""}</button>`; }).join("");
+          return `<button type="button" class="exa-node ${open ? "" : "locked"} ${done ? "done" : ""} ${front ? "front" : ""} ${on ? "on" : ""} ${run ? "run" : ""}" style="left:${pc(cx, A.w)};top:${pc(cy, A.h)};width:${pc(2 * rr + 8, A.w)}" data-exp-lvl="${L}" ${open && !c ? `data-dd-to="exp" data-dd-id="${L}"` : ""} title="Nível ${L} · Jogador Nv ${E.lvReq(L).lv}+ · Poder ${fmt(E.lvReq(L).power)}+" aria-label="Nível ${L}">${open ? (done ? "<i>✓</i>" : "") : "<i>🔒</i>"}${front ? `<b class="exa-nbar"><em style="width:${(x.prog / E.progNeed(L)) * 100}%"></em></b>` : ""}</button>`; }).join("");
         // v657 (Mickey): todas as faixas no formato da página 2 (arte da página 1 refeita em 1010×188), a arte preenche o retângulo todo
         return `<div class="exa-band ${n ? "" : "dim"}" id="exBand${ri}" style="--c:${r.color};--ar:${(A.w / A.h).toFixed(4)};${exaBand(A)}"><div class="exa-art" style="${exaBand(A)}"><span class="exa-reg" style="left:${pc(A.t[0], A.w)};top:${pc(A.t[1], A.h)}">Região ${ri + 1} · ${n}/${per}</span>${nodes}</div></div>`;
       }).join("");
@@ -2209,7 +2245,7 @@
       // v182: afinidade do jogador com a região (aumenta a chance de itens)
       const affTag = (A) => `<small class="ex-aff ${A.mult >= 1.2 ? "hi" : A.mult < 0.95 ? "lo" : ""}" title="Afinidade com ${esc(Q.r.name)}: média de ${A.keys.map((k) => C.STAT_LABEL[k]).join(" e ")}">Afinidade ${A.pct}% · itens ×${String(A.mult).replace(".", ",")}</small>`;
       const pls = pool.map((p) => { const why = G.expWhy(p, expSel.lvl), rr = rar(p.rarity);
-        return `<button type="button" class="ex-p ${expSel.uid === p.uid ? "on" : ""} ${why ? "no" : ""}" ${why || c || !lvOpen ? "disabled" : `data-exp-pl="${p.uid}"`}>${tok(p.charId, p.initials, rr.color)}<span><b>${esc(p.name)}</b><small>${rr.name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small>${why ? `<small class="ex-why">✕ ${esc(why)}</small>` : G.expFailP(p, expSel.lvl) ? `<small class="ex-why" style="color:#ffb02e">⚠ Pode ir · ${Math.round(G.expFailP(p, expSel.lvl) * 100)}% de risco de falhar</small>` : `<small class="ex-okp">✓ Pode ir</small>`}${affTag(G.expAff(p, expSel.lvl))}</span></button>`; }).join("");
+        return `<button type="button" class="ex-p ${expSel.uid === p.uid ? "on" : ""} ${why ? "no" : ""}" ${why || c || !lvOpen ? "disabled" : `data-exp-pl="${p.uid}" data-dd="exp" data-dd-v="${p.uid}"`}>${tok(p.charId, p.initials, rr.color)}<span><b>${esc(p.name)}</b><small>${rr.name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small>${why ? `<small class="ex-why">✕ ${esc(why)}</small>` : G.expFailP(p, expSel.lvl) ? `<small class="ex-why" style="color:#ffb02e">⚠ Pode ir · ${Math.round(G.expFailP(p, expSel.lvl) * 100)}% de risco de falhar</small>` : `<small class="ex-okp">✓ Pode ir</small>`}${affTag(G.expAff(p, expSel.lvl))}</span></button>`; }).join("");
       const canSend = !c && lvOpen && selP;
       openModal("Expedição", `${head}${cur}
         <div class="ex-trail-h"><small class="ex-k">Trilha de expedição</small><h3>Escolha o nível, a duração e o jogador</h3></div>
@@ -2217,10 +2253,10 @@
           <div class="ex-col ex-col-trail"><h5>Progresso da expedição <small>${fmt(x.level - (x.cleared ? 0 : 1))} / ${E.maxLevel} concluídos</small></h5><div class="ex-trail" id="exTrail"><div class="ex-page">${trail}</div><div class="ex-pager"><button type="button" class="ex-pg" data-exp-page="${pg - 1}" ${pg ? "" : "disabled"} title="Página anterior">▲</button><span class="ex-pg-dots">${Array.from({ length: pages }, (_, i) => `<button type="button" class="ex-dot ${i === pg ? "on" : ""}" data-exp-page="${i}" title="Regiões ${i * PP + 1}–${Math.min(E.regions.length, i * PP + PP)}"></button>`).join("")}</span><small>${pg + 1}/${pages}</small><button type="button" class="ex-pg" data-exp-page="${pg + 1}" ${pg < pages - 1 ? "" : "disabled"} title="Próxima página">▼</button></div></div></div>
           <div class="ex-col"><div class="ex-sel"><span class="ex-ico exa" style="--c:${Q.r.color}">${exaMedal(Q.ri, Q.k)}</span><div><small class="ex-k">LVL${expSel.lvl} selecionado</small><b>${esc(Q.r.name)}</b></div></div>
             ${!lvOpen ? `<p class="ex-lock">🔒 Conclua o nível ${expSel.lvl - 1} para liberar</p>` : G.expLevelDone(expSel.lvl) ? `<p class="ex-done">✓ Nível concluído · repetir só farma, sem progresso</p>` : ""}
-            <div class="ex-reqbox ${selP ? (G.expWhy(selP, expSel.lvl) ? "bad" : "ok") : ""}"><h5>Requisitos</h5><div class="ex-reqgrid">${reqTile(lvOpen, "Expedição", `Nv ${expSel.lvl}`)}${reqTile(selP && selP.level >= Q.req.lv, "Jogador", `Nv ${fmt(Q.req.lv)}+`)}${reqTile(selP && BL.power(selP) >= Q.req.power, "Poder", `${fmt(Q.req.power)}+`)}</div><small class="ex-affk">Afinidade: <b>${(Q.r.aff || []).map((k) => C.STAT_LABEL[k]).join(" + ")}</b> · mais chance de itens</small>${Q.r.rare > 1 ? `<small class="ex-rare">Itens raros ×${String(Q.r.rare).replace(".", ",")} nesta região</small>` : ""}</div>
+            <div data-dd-to="exp" data-dd-id="" class="ex-reqbox ${selP ? (G.expWhy(selP, expSel.lvl) ? "bad" : "ok") : ""}"><h5>Requisitos</h5><div class="ex-reqgrid">${reqTile(lvOpen, "Expedição", `Nv ${expSel.lvl}`)}${reqTile(selP && selP.level >= Q.req.lv, "Jogador", `Nv ${fmt(Q.req.lv)}+`)}${reqTile(selP && BL.power(selP) >= Q.req.power, "Poder", `${fmt(Q.req.power)}+`)}</div><small class="ex-affk">Afinidade: <b>${(Q.r.aff || []).map((k) => C.STAT_LABEL[k]).join(" + ")}</b> · mais chance de itens</small>${Q.r.rare > 1 ? `<small class="ex-rare">Itens raros ×${String(Q.r.rare).replace(".", ",")} nesta região</small>` : ""}</div>
             <h5>Duração</h5><div class="ex-durs">${durs}</div>
-            <h5>Jogador</h5><div class="ex-pls">${pls}</div>
-            <button type="button" class="btn ${canSend ? "btn-hot" : ""} ex-go" data-exp-send="1" ${canSend ? "" : "disabled"}>${c ? "Já tem uma expedição em andamento" : !lvOpen ? "Nível bloqueado" : selP ? `Enviar · LVL${expSel.lvl} · ${durTxt(D.min)}` : "Escolha um jogador"}</button></div></div>`);
+            <h5>Jogador <small>arraste até um nível ou até Enviar</small></h5><div class="ex-pls">${pls}</div>
+            <button type="button" class="btn ${canSend ? "btn-hot" : ""} ex-go" data-exp-send="1" ${!c && lvOpen ? `data-dd-to="exp" data-dd-id="send"` : ""} ${canSend ? "" : "disabled"}>${c ? "Já tem uma expedição em andamento" : !lvOpen ? "Nível bloqueado" : selP ? `Enviar · LVL${expSel.lvl} · ${durTxt(D.min)}` : "Escolha um jogador"}</button></div></div>`);
     },
     // Painel de configurações (botão da engrenagem). Cada seção é uma aba; novas seções técnicas entram em SETTINGS_TABS.
     settings(tab) {
@@ -3290,7 +3326,7 @@
     const bay = (u, i) => {
       const p = u && G.player(u), lock = i >= un;
       const inside = p ? `<div class="wcs-gbox${hub.flash === i ? " arrive" : ""}"><i class="wcs-aura"></i><div class="wcs-body">${hubFig(p)}</div><i class="wcs-bub b1"></i><i class="wcs-bub b2"></i><i class="wcs-bub b3"></i><i class="wcs-bub b4"></i><i class="wcs-sym s1">⚡</i><i class="wcs-sym s2">⚽</i><i class="wcs-sheen"></i></div>` : lock ? "" : `<div class="wcs-gbox"></div>`;
-      return `<div class="wcs-bay ${lock ? "locked" : p ? "on" : "empty"}" data-bay="${i}"><div class="wcs-capw"><img class="wcs-cap" src="${WI(lock ? "cap-bloq" : "cap-vazia")}" alt="" draggable="false">${inside}<i class="wcs-door"></i>${p ? `<i class="wcs-scr"></i>` : ""}</div></div>`;
+      return `<div class="wcs-bay ${lock ? "locked" : p ? "on" : "empty"}" data-bay="${i}"${!lock && !p ? ` data-dd-to="wc"` : ""}><div class="wcs-capw"><img class="wcs-cap" src="${WI(lock ? "cap-bloq" : "cap-vazia")}" alt="" draggable="false">${inside}<i class="wcs-door"></i>${p ? `<i class="wcs-scr"></i>` : ""}</div></div>`;
     };
     const info = (u, i) => {
       const p = u && G.player(u);
@@ -3301,12 +3337,12 @@
         <span class="wcs-xp${max ? " max" : ""}" data-hub-xp="${p.uid}"><i></i></span><small class="wcs-xpt" data-hub-xpt>${max ? "Nível máximo" : ""}</small><em>+${String(Math.round(per * 10) / 10).replace(".", ",")} XP/min</em><button type="button" class="btn" data-hub-del="${i}">Tirar</button></div>`;
     };
     const elig = G.wcEligible();
-    const cards = elig.length ? elig.map((p) => { const r = rar(p.rarity); return `<div class="wcs-card" style="--rc:${r.color}"><div class="wcs-cfig">${hubFig(p)}</div><b style="color:${r.color}">${esc(p.short || p.name)}</b><small>${r.name} · Nv ${p.level}</small><small>${posName(p.position)}</small><button type="button" class="btn ${free ? "btn-hot" : ""}" data-hub-add="${p.uid}" ${free ? "" : "disabled"}>Entrar</button></div>`; }).join("")
+    const cards = elig.length ? elig.map((p) => { const r = rar(p.rarity); return `<div class="wcs-card" style="--rc:${r.color}"${free ? ` data-dd="wc" data-dd-v="${p.uid}"` : ""}><div class="wcs-cfig">${hubFig(p)}</div><b style="color:${r.color}">${esc(p.short || p.name)}</b><small>${r.name} · Nv ${p.level}</small><small>${posName(p.position)}</small><button type="button" class="btn ${free ? "btn-hot" : ""}" data-hub-add="${p.uid}" ${free ? "" : "disabled"}>Entrar</button></div>`; }).join("")
       : `<p class="note">Ninguém disponível. Só entra na cápsula quem não está escalado.</p>`;
     return `<div class="wcs-wrap"><div class="wcs-head"><div><h3>Cápsulas de treino mental</h3><p>Quem está fora da escalação treina aqui e sobe de nível, também com o jogo fechado.</p></div>
       <div class="wcs-rate"><b>${C.WILDCARD_XP_PER_MIN} XP/min</b><small>divididos entre quem treina${n ? ` (${String(Math.round(1000 / n) / 10).replace(".", ",")}% cada)` : ""}</small></div></div>
       <div class="wcs-lab">${w.slots.map(bay).join("")}<div class="wcs-belt" id="wcsBelt"><i class="wcs-gate l"></i><div class="wcs-track"></div><i class="wcs-gate r"></i></div>${w.slots.map(info).join("")}</div>
-      <div class="wcs-sub"><h4>Fora da escalação</h4><small>${free ? "Toque em Entrar: a esteira leva o jogador até a cápsula livre." : "Todas as cápsulas liberadas estão ocupadas."}</small></div><div class="wcs-roster">${cards}</div></div>`;
+      <div class="wcs-sub"><h4>Fora da escalação</h4><small>${free ? "Arraste até uma cápsula livre ou toque em Entrar." : "Todas as cápsulas liberadas estão ocupadas."}</small></div><div class="wcs-roster">${cards}</div></div>`;
   }
   function hubFarmHtml() {
     const F = C.WC_FARM, f = G.farm(), un = G.farmUnlocked(), bag = f.bag, prev = hub.stages;
@@ -4207,5 +4243,14 @@
   window.addEventListener("pagehide", () => { if (G.online && G._svT) { clearTimeout(G._svT); G._svT = null; G.cloudFlush(true); } });
   if (BL.Online && BL.Online.on) BL.Online.ping().then(() => showLanding());
   showLanding();
+  // v727 · ações de soltar (ver DD_DROP)
+  DD_DROP.sub = (uid, out) => { if (G.vest && G.subIn(uid, out)) { G.vestTouch && G.vestTouch(); renderMyTeam(); MODALS.vestiario(); } };
+  DD_DROP.heal = (id, uid) => { if (!G.vest) return; if (!G.useCons(uid, id)) toast("Energia cheia ou sem bebida.", "bad"); G.vestTouch(); MODALS.vestiario(); };
+  DD_DROP.hb = (id, i, t) => { const S = G.skillSlots(); if (i == null) { const at = S.findIndex((x) => x && x.id === id); if (at >= 0) G.skillToggle(id); } else if (!(S[+i] && S[+i].id === id)) G.skillToggle(id, +i); MODALS.habilidades(); renderSkills.key = null; renderSkills(); };
+  DD_DROP.hbs = (id, i, t) => DD_DROP.hb(id, i, t);
+  DD_DROP.boss = (u) => { const b = document.querySelector(`.bo-pk[data-boss-pick="${u}"]`); if (b && !b.classList.contains("on")) b.click(); };
+  DD_DROP.bossout = (u) => { const b = document.querySelector(`.bo-slot[data-boss-pick="${u}"]`); if (b) b.click(); };
+  DD_DROP.exp = (u, id) => { expSel.uid = u; if (id && id !== "send") expSel.lvl = +id; if (id === "send") { const r = G.expSend(expSel.uid, expSel.lvl, expSel.dur); if (!r.ok) toast(r.msg); else expSel.uid = null; } MODALS.expedicao(); };
+  DD_DROP.wc = (u, id, t, src) => { if (!hub.busy) hubEnter(u, src); };
   BL.UI = { renderAll, toast };
 })();
