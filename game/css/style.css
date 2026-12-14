@@ -5272,3 +5272,9 @@ a.dm-go { display: inline-flex; align-items: center; justify-content: center; te
 .pf-pitch i { background: rgba(255, 70, 40, var(--a)); mix-blend-mode: screen; }
 .pf-arrow { position: absolute; right: 8px; bottom: 6px; font: italic 900 12px var(--f-display); color: #fff; text-shadow: 0 1px 3px #000; }
 .rp-chip { display: flex; gap: 6px; }
+/* v726 · demo na landing (Testar sem conta) */
+.sb-demo { border-color: rgba(255,210,74,.6); }
+.demo-bar { position: fixed; left: 50%; top: 30px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 14px; border: 1px solid rgba(255,210,74,.55); background: rgba(6,12,36,.94); color: #dbe6ff; box-shadow: 0 8px 24px rgba(0,0,0,.45); font: 600 13px var(--f-body); max-width: 96vw; }
+.demo-bar b { font: italic 900 12px var(--f-display); text-transform: uppercase; color: #ffd24a; letter-spacing: .05em; margin-right: 6px; }
+.demo-bar .btn { padding: 6px 12px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 640px) { .demo-bar { top: auto; bottom: 8px; padding: 5px 6px 5px 10px; gap: 6px; } .demo-bar span { font-size: 0; } .demo-bar span b { font-size: 11px; margin: 0; } }
