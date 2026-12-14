@@ -229,6 +229,7 @@ window.BL = window.BL || {};
       else o.recvFrom = null;
     }
     chemEv(e, kind) {
+      if (e && e.p) { const R = this.rate || (this.rate = new Map()), t = R.get(e) || {}; t[kind] = (t[kind] || 0) + 1; R.set(e, t); if (kind === "goal" && e.recvFrom) { const a = R.get(e.recvFrom) || {}; a.ast = (a.ast || 0) + 1; R.set(e.recvFrom, a); } } // v723: nota da partida (só visual)
       this.mastEv(e, kind); if (kind === "goal" && e && e.recvFrom) this.mastEv(e.recvFrom, "ast"); // v583: Maestria (só cosmético)
       if (!e || e.gk || !e.p || !this.chemOn()) return;
       const c = this.chemCs(e); if (kind !== "pass") c[kind]++;
@@ -1180,9 +1181,15 @@ window.BL = window.BL || {};
       return false;
     }
 
+    // v723 (Mickey): nota de 0 a 10 por jogador, só para mostrar (não mexe em nada da partida)
+    rateList() { try { const R = this.rate || new Map(), out = [];
+      (this.ents || []).forEach((e) => { if (!e || !e.p) return; const t = R.get(e) || {}, me = e.team, gf = this.score[me], ga = this.score[1 - me], res = gf > ga ? 0.5 : gf < ga ? -0.5 : 0;
+        let n = e.gk ? 6.3 + res + (ga === 0 ? 1 : -0.45 * ga) + 0.4 * (t.steal || 0) : 6 + res + 1.2 * (t.goal || 0) + 0.8 * (t.ast || 0) + 0.12 * (t.shot || 0) + Math.min(1, 0.05 * (t.pass || 0)) + 0.15 * (t.drib || 0) + 0.18 * (t.steal || 0);
+        out.push({ name: e.p.short || e.p.name || (e.gk ? "Goleiro" : "?"), uid: e.p.uid, team: me, gk: !!e.gk, n: Math.round(Math.max(3, Math.min(10, n)) * 10) / 10, t }); });
+      return out; } catch (er) { return []; } }
     finish(reason = "time") {
       this.state = "ended";
-      this.result = { score: [...this.score], win: this.score[0] > this.score[1], reason, passes: [...this.passes], poss: [...this.poss], shots: [...this.shots] };
+      this.result = { score: [...this.score], win: this.score[0] > this.score[1], reason, passes: [...this.passes], poss: [...this.poss], shots: [...this.shots], rates: this.rateList() };
       this.onEvent("end", this.result);
     }
 

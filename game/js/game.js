@@ -724,7 +724,7 @@ window.BL = window.BL || {};
           this.pushLog(`GOL de ${d.name}! (${d.chance}% de chance) ${d.score[0]} × ${d.score[1]}`, d.team === 0 ? "goal" : "goal-against");
           if (d.team === 0 && !this.state.training && Math.random() < C.CHEST_ON_GOAL) this.addChest("azul");
           if (BL.sfx) BL.sfx(d.team === 0 ? "goal" : "goalAgainst");
-          this.emit("score");
+          this.emit("score"); if (!this.state.training) this.emit("goalFx", d); // v723: replay
           break;
         }
         case "shot": this.pushLog(`${d.name} chutou (${d.chance}% de gol)`, d.team === 0 ? "me" : "them"); if (BL.sfx) BL.sfx("shot"); break; // v576: som do chute
