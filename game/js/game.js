@@ -908,10 +908,13 @@ window.BL = window.BL || {};
         else if (C.SUPPLIES[ca].wc) { const q = C.SUPPLIES[ca], b = this.contractBonus(ca, { en, r, m: this.match, boss }); chance = Math.min(100, (chance + b.add + (this.mgrFx().scout || 0)) * b.mult); /* v527: Olheiro */ this.cons()[ca]--;  this.pushLog(`${q.name} usado: ${b.mult !== 1 ? `×${String(b.mult).replace(".", ",")}` : `+${b.add} pontos`} · chance de roubo ${Math.round(chance * 10) / 10}%`, "sys"); if (ca === "ct-luxo") s.luxoNext = true; }
         else { const arm = ca, q = C.SUPPLIES[arm]; chance = q.sure ? 100 : Math.min(100, chance + q.steal + (this.mgrFx().scout || 0)); /* v527: Contrato Blue Lock = 100%; Olheiro (treinador) */ this.cons()[arm]--;  this.pushLog(`${q.name} usada: chance de roubo ${Math.round(chance * 10) / 10}%`, "sys"); }
         const SP = C.STEAL_PITY, pn = s.stealPity || 0; this._pity0 = pn; if (SP && ca && chance > 0 && chance < 100) chance = pn >= SP.sure && (!en.boss || SP.bossSure) ? 100 : Math.min(100, chance + Math.min(SP.max, SP.add * pn)); // v708 (Mickey): sorte do contrato, cada roubo que falha soma um pouco; garantido só depois de muitas falhas
+        const FS = C.FIRST_STEAL, first = !!(FS && !boss && !s.firstSteal && !((s.career || {}).steals) && (s.career || {}).wins <= FS.wins); // v722 (Mickey): 1º roubo garantido, jogador fraco
+        if (first) { chance = 100; if (!this._arm) this._arm = "pr-basica"; }
         roll = Math.random() * 100;
         if (SP && ca && chance > 0) s.stealPity = chance > 0 && roll < chance ? 0 : pn + 1;
         if (chance > 0 && roll < chance) {
-          stolen = BL.makePlayer(en.charId, { rarity: en.rarity, shiny: en.shiny, level: 1 });
+          stolen = first ? BL.makePlayer(en.charId, { rarity: FS.rarity, level: 1, stats: BL.rollStats(BL.rarityPointRange(FS.rarity)[0]) }) : BL.makePlayer(en.charId, { rarity: en.rarity, shiny: en.shiny, level: 1 });
+          if (first) s.firstSteal = 1;
           if (s.luxoNext) stolen.luxo = 10; // v525: Contrato de Luxo: +20% de XP nas 10 primeiras partidas
           s.roster.push(stolen);
           pr.runSteals++; an.steals++; s.career.steals++; this.misEv("steal");
@@ -919,6 +922,7 @@ window.BL = window.BL || {};
         }
       }
       s.luxoNext = false;
+      this.dexCheck(); this.msCheck(); // v722
       if (!r.win && this.enemies.length) { const b = s.beatenBy || (s.beatenBy = []); this.enemies.forEach((e) => { if (!b.includes(e.charId)) b.push(e.charId); }); if (b.length > 60) b.splice(0, b.length - 60); } // v525: Contrato de Revanche
       if (r.win && boss) this.dropSub("boss"); // v525
       if (r.win && boss && C.SKILL_BOOK && Math.random() < C.SKILL_BOOK.boss) this.skBook(this.skRoll(C.SKILL_BOOK.wBoss)); // v623: Boss sempre dá um livro de habilidade: sub-item raro na vitória contra o Boss
@@ -1658,6 +1662,18 @@ window.BL = window.BL || {};
       return this.mis().c[q.k] || 0; },
     misReady() { const q = this.misCur(); return !!q && this.misProg() >= q.n; },
     misOk(q, c) { if (!c) return true; return q.k === "stage" ? c.map === q.m && c.st === q.st : q.k === "tac" ? c.sz === q.sz && c.t === q.t : q.k === "mode" ? c.sz === q.sz : q.k === "margin" ? c.gd >= q.d : q.k === "hat" ? c.g >= q.d : q.k === "dif" ? c.d >= q.d : true; }, // v538: missões de partida
+    // v722 (Mickey) · prêmios simples: gold, baú, suprimento (Propostas), bebida, XP
+    grantRw(rw) { const s = this.state, out = []; (rw || []).forEach((r) => { if (r.k === "gold") { s.gold += r.n; out.push(`${r.n.toLocaleString("pt-BR")} Gold`); } else if (r.k === "chest") { for (let i = 0; i < r.n; i++) this.addChest(r.id); out.push(`${r.n}× ${(C.CHEST_KINDS[r.id] || {}).name || "Baú"}`); } else if (r.k === "sup") { this.cons()[r.id] = (this.cons()[r.id] || 0) + r.n; out.push(`${r.n}× ${(C.SUPPLIES[r.id] || {}).name || r.id}`); } else if (C.CONSUMABLES[r.k]) { this.cons()[r.k] = (this.cons()[r.k] || 0) + r.n; out.push(`${r.n}× ${C.CONSUMABLES[r.k].name}`); } else if (r.k === "xp") { this.giveXp(r.n); out.push(`${r.n} XP`); } }); return out.join(" + "); },
+    rwText(rw) { return (rw || []).map((r) => r.k === "gold" ? `${r.n.toLocaleString("pt-BR")} Gold` : r.k === "chest" ? `${r.n}× ${(C.CHEST_KINDS[r.id] || {}).name || "Baú"}` : r.k === "sup" ? `${r.n}× ${(C.SUPPLIES[r.id] || {}).name || r.id}` : C.CONSUMABLES[r.k] ? `${r.n}× ${C.CONSUMABLES[r.k].name}` : `${r.n} XP`).join(" + "); },
+    // presente de boas-vindas: state.welcome { n: dias com acesso (até 7), last: dia, got: {dia: 1} }
+    welcome() { const s = this.state, w = s.welcome || (s.welcome = { n: 0, last: "", got: {} }), t = this.dayKey(); if (w.last !== t && w.n < 7) { w.n++; w.last = t; } return w; },
+    welcomeCan() { const w = this.welcome(); return (C.WELCOME_GIFT || []).filter((g) => w.n >= g.day && !w.got[g.day]); },
+    welcomeClaim(day) { const w = this.welcome(), g = (C.WELCOME_GIFT || []).find((x) => x.day === day); if (!g || w.got[day] || w.n < day) return null; w.got[day] = 1; const txt = this.grantRw(g.rw); this.save(); this.emit("resources"); return txt; },
+    // Coleção: prêmio a cada C.DEX_REWARDS (um por vez, para não estourar o limite do servidor)
+    dexCheck() { const s = this.state; if (!s || !C.DEX_REWARDS) return; const n = Object.keys(this.dex()).length, got = s.dexGot || (s.dexGot = {}), q = C.DEX_REWARDS.find((x) => n >= x.n && !got[x.n]); if (!q) return; got[q.n] = 1; const txt = this.grantRw(q.rw); this.pushLog(`Coleção com ${q.n} personagens! Prêmio: ${txt}`, "steal"); this.emit("toast", `Coleção: ${q.n} personagens! ${txt}`); },
+    // marcos do 4×4: maior nível do elenco a partir de MILESTONES_4X4.from, um marco por chamada
+    msNext() { const M = C.MILESTONES_4X4, s = this.state; if (!M || !s) return null; const last = s.ms4 || M.from; return { lv: last + M.every, big: (last + M.every) % M.bigEvery === 0, rw: (last + M.every) % M.bigEvery === 0 ? M.big : M.rw, top: Math.max(0, ...s.roster.map((p) => p.level)) }; },
+    msCheck() { const s = this.state, nx = this.msNext(); if (!nx || nx.top < nx.lv) return; s.ms4 = nx.lv; const txt = this.grantRw(nx.rw); this.pushLog(`Marco do 4×4: Nv ${nx.lv}! Prêmio: ${txt}`, "steal"); this.emit("toast", `Marco Nv ${nx.lv}! ${txt}`); },
     // v708 (Mickey) · missões semanais (C.WEEKLY): state.weekly { wk, c: {id: n}, got: {id: 1} }, zera toda segunda 0h
     wkKey(t) { const d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return this.dayKey(d.getTime()); },
     weekly() { const s = this.state, k = this.wkKey(); if (!s.weekly || s.weekly.wk !== k) s.weekly = { wk: k, c: {}, got: {} }; return s.weekly; },
