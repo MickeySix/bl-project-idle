@@ -2,11 +2,11 @@
 <title>BL PROJECT IDLE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=725">
-<link rel="stylesheet" href="css/clan.css?v=725">
-<link rel="stylesheet" href="css/rmt.css?v=725">
-<link rel="stylesheet" href="css/gamepass.css?v=725">
-<link rel="stylesheet" href="css/pvp.css?v=725">
+<link rel="stylesheet" href="css/style.css?v=726">
+<link rel="stylesheet" href="css/clan.css?v=726">
+<link rel="stylesheet" href="css/rmt.css?v=726">
+<link rel="stylesheet" href="css/gamepass.css?v=726">
+<link rel="stylesheet" href="css/pvp.css?v=726">
 
 </head><body><div class="app" id="app">
   <header class="topbar">
@@ -54,6 +54,7 @@
         <div class="chest-layer" id="chestLayer"></div>
         <div class="steal-pop" id="stealPop" hidden></div>
         <div class="goal-bar" id="goalBar" hidden></div>
+<div class="demo-bar" id="demoBar" hidden><span><b>Modo demo</b> Nada fica salvo até você criar a conta.</span><button type="button" class="btn btn-hot" id="demoSave">Criar conta e salvar</button><button type="button" class="btn" id="demoExit">Sair</button></div>
       </div>
       <div class="dominance" hidden><!-- posse de bola: fora da tela desde a v53 -->
         <div class="poss" aria-label="Posse de bola">
@@ -189,7 +190,7 @@
       <p class="sb-sub">Evolua sem limites</p>
       <p class="sb-lead">Um idle de futebol inspirado em Blue Lock. Treine, evolua, roube os melhores jogadores e prove que você é o número 1 do campo.</p>
       <div class="sb-live" id="sbLive" hidden><span class="sb-on"><i></i>Online</span><span><b class="js-online">0</b> jogando agora</span><span><b id="abAccounts">0</b> contas</span></div>
-      <div class="sb-go"><button type="button" class="sb-btn" data-ld-auth="login" id="ldEnter">Entrar e jogar <i>›</i></button><button type="button" class="sb-acc" data-ld-auth="account">Minha conta</button><a class="sb-acc sb-dc" href="https://discord.gg/4uZCr7ewfh" target="_blank" rel="noopener">Discord</a></div>
+      <div class="sb-go"><button type="button" class="sb-btn" data-ld-auth="login" id="ldEnter">Entrar e jogar <i>›</i></button><button type="button" class="sb-acc sb-demo" data-ld-demo title="Jogue uma partida 1×1 agora. A conta só é pedida para salvar.">🎮 Testar sem conta</button><button type="button" class="sb-acc" data-ld-auth="account">Minha conta</button><a class="sb-acc sb-dc" href="https://discord.gg/4uZCr7ewfh" target="_blank" rel="noopener">Discord</a></div>
       <p class="ld-date" id="ldWelcome"></p>
       <p class="ld-beta"><b>Beta fechado</b>Crie sua conta e o progresso fica salvo online: entre com o mesmo usuário e senha em qualquer computador. Feito para jogar no computador. Ranking, PvP, Guilda, Leilão e Chat ainda usam treinadores de teste. A compra de Diamantes e o RMT entram junto com o Pix.</p>
     </header>
@@ -533,16 +534,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/config.js?v=725"></script>
-<script src="js/accounts.js?v=725"></script>
-<script src="js/online.js?v=725"></script>
-<script src="js/database.js?v=725"></script>
-<script src="js/players.js?v=725"></script>
-<script src="js/engine.js?v=725"></script>
-<script src="js/game.js?v=725"></script>
-<script src="js/ui.js?v=725"></script>
-<script src="js/clan.js?v=725"></script>
-<script src="js/rmt.js?v=725"></script>
-<script src="js/gamepass.js?v=725"></script>
-<script src="js/pvp.js?v=725"></script>
+<script src="js/config.js?v=726"></script>
+<script src="js/accounts.js?v=726"></script>
+<script src="js/online.js?v=726"></script>
+<script src="js/database.js?v=726"></script>
+<script src="js/players.js?v=726"></script>
+<script src="js/engine.js?v=726"></script>
+<script src="js/game.js?v=726"></script>
+<script src="js/ui.js?v=726"></script>
+<script src="js/clan.js?v=726"></script>
+<script src="js/rmt.js?v=726"></script>
+<script src="js/gamepass.js?v=726"></script>
+<script src="js/pvp.js?v=726"></script>
 </body></html>

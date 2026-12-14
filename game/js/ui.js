@@ -2449,7 +2449,7 @@
   // enquanto o Mickey fala, só o alvo (ou a área liberada do passo) e o balão recebem clique
   ["click", "pointerdown", "mousedown", "touchstart"].forEach((ev) => document.addEventListener(ev, (e) => {
     const c = TUT.cur; if (!c || $("tut").hidden) return; const st = tutStep(), a = st.allow ? st.allow() : null, el = st.at ? st.at(c.x) : null; // alvo lido na hora: janelas se redesenham
-    if (e.target.closest(".tut-bub") || (el && el.contains(e.target)) || (a && a.contains(e.target))) return;
+    if (e.target.closest(".tut-bub,#demoBar") || (el && el.contains(e.target)) || (a && a.contains(e.target))) return;
     e.stopPropagation(); e.preventDefault();
   }, true));
   document.addEventListener("keydown", (e) => { if (TUT.cur && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -2883,7 +2883,7 @@
     $("stOk").onclick = () => {
       if (!pickId) return;
       const starter = BL.makeStarter(role, pickId);
-      G.newGame(name, starter, tag); stSave(null);
+      G.newGame(name, starter, tag); stSave(null); demoUi();
       fanfare();
       rouletteLock = false; $("modal").classList.remove("solid"); $("modalClose").hidden = false; closeModal();
       x1Intro(boot); // v594 (Mickey): explica o stack do 1×1 antes da primeira partida
@@ -3937,8 +3937,31 @@
     $("ldLoad").classList.add("out"); await ljWait(400); $("ldLoad").hidden = true; ljBusy = false;
     if (G.online && G.state) setTimeout(() => shopCheck(0), 1500); // v718: Diamantes comprados, Clube Diamante e extras de pacotes
   }
+  // v726 (Mickey): demo 1×1 na landing antes de criar conta. Nada é salvo (G.save sai cedo com G.demo); a conta só é pedida para salvar, e o time da demo vai junto.
+  const DEMO_ACC = "~demo";
+  function demoUi() { const b = $("demoBar"); if (b) b.hidden = !(G.demo && G.state); }
+  function enterDemo() {
+    if (ljBusy) return; stopLoop(); clearTimeout(G.nextT); closeModal();
+    G.demo = true; G.demoAsk = false; G.demoState = null; G.online = false; G.remote = null; G.account = DEMO_ACC; G.state = null; G.match = null; music();
+    try { localStorage.removeItem("blpi_starter:" + DEMO_ACC); } catch (e) {}
+    $("ldAuth").hidden = true; $("landing").hidden = true; showStart(); $("startName").value = ""; checkStart(false);
+    toast("Modo demo: jogue à vontade. Para salvar, crie a conta quando quiser.");
+  }
+  function demoSave() { // sai da partida, guarda o time da demo e abre Criar conta
+    if (!G.demo) return; if (TUT.cur) tutEnd(false); G.demoState = G.state ? JSON.parse(JSON.stringify(G.state)) : null;
+    stopLoop(); clearTimeout(G.nextT); closeModal(); G.state = null; G.match = null; G.account = null; music(); demoUi();
+    $("ldWelcome").dataset.fixed = "1"; $("ldWelcome").textContent = G.demoState ? "Crie a conta e o time da demo vai junto." : ""; showLanding(); openAuth("create");
+  }
+  function demoExit() { if (TUT.cur) tutEnd(false); stopLoop(); clearTimeout(G.nextT); closeModal(); G.demo = false; G.demoState = null; G.state = null; G.match = null; G.account = null; music(); demoUi(); $("ldWelcome").dataset.fixed = ""; showLanding(); }
+  function demoAskPop() {
+    openModal("Gostou da partida?", `<div class="demo-ask"><p class="st-lead">Isso foi o modo demo. Crie uma conta grátis para <b>salvar o seu time</b> e continuar de onde parou. O que você jogou até agora vai junto.</p><div class="reveal-actions"><button type="button" class="btn btn-hot" id="demoAskYes">Criar conta e salvar</button><button type="button" class="btn" id="demoAskNo">Jogar mais um pouco</button></div></div>`);
+    $("demoAskYes").onclick = demoSave; $("demoAskNo").onclick = () => closeModal();
+  }
+  G.on("matchEnd", () => { if (G.demo && !G.demoAsk && G.state && !G.state.training) { G.demoAsk = true; setTimeout(() => { if (G.demo && G.state) demoAskPop(); }, 4500); } });
+  $("demoSave").onclick = demoSave; $("demoExit").onclick = demoExit;
   function enterNow(user) {
     stopLoop(); clearTimeout(G.nextT);
+    if (G.demo) { G.demo = false; G.demoState = null; demoUi(); }
     G.account = user; if (!G.online) A.setSession(user); else if (G.dev && !G.devOk()) G.dev = false; music();
     $("ldAuth").hidden = true; $("landing").hidden = true;
     if (G.load()) { renderAll(); boot(); if (G.state.sleep) { const r = G.sleepWake(); setTimeout(() => MODALS.sleepBack(r), 400); } } // v291: paga a soneca
@@ -3960,8 +3983,9 @@
     if (!$("ldAbout").hidden) buildAbout();
   }
   $("landing").addEventListener("click", (e) => {
-    const t = e.target.closest("[data-ld-auth],[data-ld-tab],[data-ld-soon],[data-ld-page],.ab-index a"); if (!t) return;
+    const t = e.target.closest("[data-ld-auth],[data-ld-tab],[data-ld-soon],[data-ld-page],[data-ld-demo],.ab-index a"); if (!t) return;
     e.preventDefault();
+    if ("ldDemo" in t.dataset) return enterDemo(); // v726
     if (t.matches(".ab-index a")) { const sec = document.querySelector(t.getAttribute("href")); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.ldPage) return ldPage(t.dataset.ldPage, t.dataset.wk);
     if (t.dataset.ldSoon) { if (t.dataset.ldSoon !== "0") toast(`${t.dataset.ldSoon}: em breve`); return; }
@@ -4137,7 +4161,7 @@
         let r; try { r = ldMode === "create" ? await O.create(u, p) : await O.login(u, p); } catch (er) { r = { ok: false, msg: "Sem conexão com o servidor." }; }
         ldSending = false;
         if (!r.ok) { $("ldErr").textContent = r.msg || "Não deu para entrar."; return; }
-        let imp = null; if (ldMode === "create") { const loc = A.count() && A.login(u, p); if (loc && loc.ok) { try { imp = JSON.parse(localStorage.getItem(A.saveKey(loc.user)) || "null"); } catch (er) {} A.logout(); } }
+        let imp = null; if (ldMode === "create" && G.demoState) imp = G.demoState; /* v726: time da demo */ else if (ldMode === "create") { const loc = A.count() && A.login(u, p); if (loc && loc.ok) { try { imp = JSON.parse(localStorage.getItem(A.saveKey(loc.user)) || "null"); } catch (er) {} A.logout(); } }
         $("ldPass").value = $("ldPass2").value = ""; $("ldErr").textContent = "";
         return enterAccount(r.user, true, imp);
       }
@@ -4145,6 +4169,7 @@
     }
     const r = ldMode === "create" ? A.create(u, p) : A.login(u, p);
     if (!r.ok) { $("ldErr").textContent = r.msg; return; }
+    if (ldMode === "create" && G.demoState) { try { localStorage.setItem(A.saveKey(r.user), JSON.stringify(G.demoState)); } catch (er) {} } // v726: time da demo
     $("ldPass").value = $("ldPass2").value = "";
     enterAccount(r.user);
   };
@@ -4157,7 +4182,7 @@
   function logout() {
     if (G.state) G.saveNow();
     stopLoop(); clearTimeout(G.nextT); closeModal();
-    if (G.online && BL.Online) BL.Online.logout(); G.online = false; G.remote = null;
+    if (G.online && BL.Online) BL.Online.logout(); G.online = false; G.remote = null; G.demo = false; G.demoState = null; demoUi();
     G.account = null; G.state = null; G.match = null; A.logout(); music();
     $("ldWelcome").dataset.fixed = ""; showLanding();
   }

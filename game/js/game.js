@@ -75,7 +75,7 @@ window.BL = window.BL || {};
       });
     },
     saveNow() { if (!this.online) return this.save(); clearTimeout(this._svT); this._svT = null; this.cloudFlush(); }, // v712: grava já (sair, soneca)
-    save() { if (!this.state) return; if (this.online) return this.cloudSave(); try { localStorage.setItem(this.saveKey(), JSON.stringify(this.state)); } catch (e) { /* sem armazenamento: segue sem salvar */ } },
+    save() { if (!this.state || this.demo) return; if (this.online) return this.cloudSave(); try { localStorage.setItem(this.saveKey(), JSON.stringify(this.state)); } catch (e) { /* sem armazenamento: segue sem salvar */ } },
     reset() {
       try { localStorage.removeItem(this.saveKey()); } catch (e) {}
       this.state = null; this.match = null; this.enemy = null; this.log = [];
@@ -488,7 +488,8 @@ window.BL = window.BL || {};
       if (size === 4) { const left = this.enemies.slice(), slots = C.LINEUP_POS.map((pos) => { const k = left.findIndex((p) => p.position === pos); return k >= 0 ? left.splice(k, 1)[0] : null; }); this.enemies = slots.map((p) => p || left.shift()); }
       if (this.gymFight && size === 4) { const gm = this.gyRead().g[this.gymFight.id], gd = C.GYMS.list.find((x) => x.id === this.gymFight.id); this.goldTeam = false; this.enemies = (gm.team || []).slice(0, 4).map((p) => { const q = JSON.parse(JSON.stringify(p)); q.uid = "gy" + q.uid; q.temp = true; return q; }); this.gymFight.name = `${gd.name} · ${gm.leaderName}`; } // v622: desafio de ginásio contra o time do líder
       if (this.clanFight && size === 4 && BL.Clan) { this.goldTeam = false; this.enemies = BL.Clan.fightTeam(); } // v624: Guilda (Raide e Guerra), ver js/clan.js
-      if (this.pvpFight && size === 4 && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam(); if (this.pvpFight.mine) mine = BL.PvP.myTeam(); } // v630: Arena PvP, ver js/pvp.js
+      if (this.pvpFight && this.pvpFight.kind === "amistoso" && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam().slice(0, size); if (size === 4) { const left = this.enemies.slice(); this.enemies = C.LINEUP_POS.map((pos) => { const k = left.findIndex((p) => p.position === pos); return k >= 0 ? left.splice(k, 1)[0] : null; }).map((p) => p || left.shift()); } } // v726: Amistoso em qualquer modo
+      else if (this.pvpFight && size === 4 && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam(); if (this.pvpFight.mine) mine = BL.PvP.myTeam(); } // v630: Arena PvP, ver js/pvp.js
       this.enemy = this.enemies[0];
       this.enemyTeam = this.isBoss() ? this.map.boss.team || C.BOSS_TEAM_NAME : `${U.pick(C.TEAM_NAME_A)} ${U.pick(C.TEAM_NAME_B)}`;
       if (this.gymFight && this.gymFight.name) this.enemyTeam = this.gymFight.name;
@@ -592,7 +593,7 @@ window.BL = window.BL || {};
       }
     },
     recEnd(res) {
-      const r = this.rec; if (!r) return;
+      const r = this.rec; if (!r) return; if (this.demo) { this.rec = null; return; } // v726: demo não grava histórico
       this.rec = null;
       const m = this.match;
       Object.assign(r, { score: res.score, win: res.win, reason: res.reason, passes: res.passes, poss: res.poss, shots: res.shots, xp: res.xp, gold: res.gold, stolen: res.stolen ? res.stolen.name : null, stealChance: res.chance });
