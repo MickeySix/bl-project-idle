@@ -1103,7 +1103,7 @@ window.BL = window.BL || {};
 
     update(realDt) {
       if (this.paused) { this.shakeT = 0; return; } // v136: pausa tática congela a partida; v298: e a tela não fica tremendo parada
-      const xs = this.modeSpd(); this.acc = Math.min((this.acc || 0) + Math.min(realDt, 0.1) * this.speed * xs * C.GAME_PACE * this.pace, 0.1 * this.speed * xs * this.pace); // v614: ritmo da partida (opts.pace) // v563 (Mickey): X1 15% mais rápido // v448 (Mickey): jogo 15% mais lento
+      const xs = this.modeSpd() * (BL.pipOn ? C.PIP_SPEED || 1 : 1); this.acc = Math.min((this.acc || 0) + Math.min(realDt, 0.1) * this.speed * xs * C.GAME_PACE * this.pace, 0.1 * this.speed * xs * this.pace); // v614: ritmo da partida (opts.pace) // v563 (Mickey): X1 15% mais rápido // v448 (Mickey): jogo 15% mais lento
       while (this.acc >= STEP && this.state !== "ended") { this.step(STEP); this.acc -= STEP; }
       this.fx = this.fx.filter((f) => (f.t -= realDt) > 0);
       this.stepParts(realDt);
@@ -3328,7 +3328,7 @@ window.BL = window.BL || {};
       ctx.save();
       ctx.clearRect(0, 0, cw, ch);
       ctx.translate(ox, oy); ctx.scale(s, s);
-      if (this.shakeT > 0) { const k = this.shakeMag * (this.shakeT / (this.shakeDur || this.shakeT)); ctx.translate(U.rand(-k, k), U.rand(-k, k)); }
+      if (this.shakeT > 0 && !BL.pipOn) { const k = this.shakeMag * (this.shakeT / (this.shakeDur || this.shakeT)); ctx.translate(U.rand(-k, k), U.rand(-k, k)); }
       // v220 · câmera: zoom que segue a bola (Configurações > Tela); HUD e letreiros grandes continuam fixos na tela
       const cam = this.camStep();
       if (cam.z > 1.001) { ctx.translate(VIEW.x + VIEW.w / 2, VIEW.y + VIEW.h / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); }

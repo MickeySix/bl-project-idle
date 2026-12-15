@@ -255,7 +255,11 @@
   }
   setInterval(() => { if (G.prematch || !($("prematch") || {}).hidden) renderPrematch(); }, 250);
   G.on("prematch", renderPrematch);
-  G.on("vestiario", () => { if (G.vest) { MODALS.vestiario(); renderMyTeam(); } else if (currentModal === "Vestiário") closeModal(); });
+  // v734b (Mickey): o Vestiário não rouba a tela de quem está em outro menu: vira um botão "Intervalo" que some quando o intervalo acaba
+  const vestBusy = () => (currentModal && currentModal !== "Vestiário") || !!Object.keys(floats).length || [$("wcHub"), $("pvOv"), $("clOv"), $("rmOv"), $("introX")].some((x) => x && !x.hidden);
+  function vestChip() { let c = $("vestChip"); const on = !!(G.vest && currentModal !== "Vestiário"); if (!c && !on) return; if (!c) { c = document.createElement("button"); c.type = "button"; c.id = "vestChip"; c.className = "vest-chip"; c.innerHTML = "<b>Intervalo</b> Abrir Vestiário"; c.onclick = () => { if (G.vest) MODALS.vestiario(); vestChip(); }; document.body.appendChild(c); } c.hidden = !on; }
+  setInterval(vestChip, 500);
+  G.on("vestiario", () => { if (G.vest) { if (!vestBusy()) MODALS.vestiario(); renderMyTeam(); } else if (currentModal === "Vestiário") closeModal(); vestChip(); });
   setInterval(() => { const el = $("vestCount"); if (el && G.vest) el.textContent = Math.max(0, Math.ceil((G.vest.until - Date.now()) / 1000)); }, 250);
   function refreshPause() {
     const b = $("pauseBtn"); if (!b) return;
@@ -4041,6 +4045,7 @@
     try {
       if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
       if (!pipVideo) { pipVideo = Object.assign(document.createElement("video"), { muted: true, playsInline: true }); pipVideo.className = "pip-src"; document.body.appendChild(pipVideo); }
+      if (!pipVideo._ev) { pipVideo._ev = 1; pipVideo.addEventListener("enterpictureinpicture", () => { BL.pipOn = true; }); pipVideo.addEventListener("leavepictureinpicture", () => { BL.pipOn = false; }); } // v734b: no PiP sem tremida e um pouco mais rápido (C.PIP_SPEED)
       pipVideo.srcObject = canvas.captureStream(30);
       await pipVideo.play(); await pipVideo.requestPictureInPicture();
     } catch (e) { console.warn("PiP", e); toast(`Seu navegador não abriu o Picture-in-Picture (${!document.pictureInPictureEnabled ? "bloqueado nesta página" : e && e.name === "NotAllowedError" ? "sem permissão" : (e && e.name) || "erro"})`); } // v677: mostra o motivo
