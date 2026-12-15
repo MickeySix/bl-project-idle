@@ -2,11 +2,11 @@
 <title>BL PROJECT IDLE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Manrope:wght@400;500;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700;800&family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=731">
-<link rel="stylesheet" href="css/clan.css?v=731">
-<link rel="stylesheet" href="css/rmt.css?v=731">
-<link rel="stylesheet" href="css/gamepass.css?v=731">
-<link rel="stylesheet" href="css/pvp.css?v=731">
+<link rel="stylesheet" href="css/style.css?v=732">
+<link rel="stylesheet" href="css/clan.css?v=732">
+<link rel="stylesheet" href="css/rmt.css?v=732">
+<link rel="stylesheet" href="css/gamepass.css?v=732">
+<link rel="stylesheet" href="css/pvp.css?v=732">
 
 </head><body>
 <div class="app" id="app">
@@ -23,6 +23,7 @@
       <div class="cur" title="Gold"><span class="coin" aria-hidden="true"></span><b id="resGold">0</b><span class="sr">Gold</span></div>
       <div class="cur" title="Diamantes"><svg class="gem" viewBox="0 0 24 18" aria-hidden="true"><path d="M0 7 6 1h12l6 6-12 10.5z" fill="#1a7cff"/><path d="M6 1h12l-2 3.5H8z" fill="#e6fbff"/><path d="M0 7 6 1l2 3.5z" fill="#7fe0ff"/><path d="M24 7 18 1l-2 3.5z" fill="#3fb4ff"/><path d="M0 7 8 4.5h8L24 7z" fill="#b4f1ff"/><path d="M8 4.5h8L12 7z" fill="#e9fdff"/><path d="M0 7h6l6 10.5z" fill="#0c49c4"/><path d="M6 7h4l2 10.5z" fill="#1f8dff"/><path d="M10 7h4l-2 10.5z" fill="#3fd0ff"/><path d="M14 7h4l-6 10.5z" fill="#1876f2"/><path d="M18 7h6L12 17.5z" fill="#0a3594"/><path d="M2 7h20" stroke="#f2feff" stroke-width=".9"/><path d="M0 7 6 1h12l6 6-12 10.5z" fill="none" stroke="#03185a" stroke-width=".6" stroke-linejoin="round"/></svg><b id="resDiamonds">0</b><span class="sr">Diamantes</span></div>
       <button type="button" class="btn btn-hot btn-gem" data-open="buyDiamonds" title="Adicionar Diamantes"><svg class="gem-i" viewBox="0 0 24 18" aria-hidden="true"><path d="M0 7 6 1h12l6 6-12 10.5z" fill="#7fe0ff"/><path d="M6 1h12l-2 3.5H8z" fill="#fff"/><path d="M0 7h24L12 17.5z" fill="#3fb4ff"/><path d="M8 4.5h8L12 17.5z" fill="#c9f6ff"/></svg><span class="gem-t">Adicionar</span><span class="gem-plus" aria-hidden="true">+</span></button>
+      <button type="button" class="tb-ico" data-open="ranking" title="Ranking" aria-label="Ranking"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5h14v6a7 7 0 0 1-14 0z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 8H5a4 4 0 0 0 4 5M23 8h4a4 4 0 0 1-4 5M16 18v5M11 27h10M13 23h6v4h-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="tb-ico" id="btnMail" data-open="mail" title="Correio" aria-label="Correios"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="8" width="24" height="17" rx="2.5" fill="#1a2f8a" stroke="#8fc8ff" stroke-width="2"/><path d="M5 10l11 8 11-8" fill="none" stroke="#8fc8ff" stroke-width="2" stroke-linejoin="round"/><circle class="mail-dot" cx="16" cy="18" r="3.2" fill="#ff3f5e" stroke="#ffd0d6" stroke-width="1"/></svg></button>
       <button type="button" class="tb-ico" data-open="sleep" title="Modo Soneca" aria-label="Soneca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 5a11 11 0 1 0 7 17.5A9 9 0 0 1 20 5z" fill="#ffd23f" stroke="#fff3b0" stroke-width="1.2"/><text x="19" y="15" font-size="7" font-weight="900" fill="#8fc8ff" font-family="sans-serif">z</text><text x="23" y="10" font-size="5.5" font-weight="900" fill="#8fc8ff" font-family="sans-serif">z</text></svg></button>
       <button type="button" class="tb-ico" id="btnPip" title="Picture-in-Picture (ver o campo numa janelinha)" aria-label="Picture-in-Picture"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="7" width="24" height="18" rx="2.5" fill="none" stroke="#8fc8ff" stroke-width="2"/><rect x="15" y="15" width="10" height="7" rx="1.5" fill="#26c6ff"/></svg></button>
@@ -375,9 +376,8 @@
     </section>
   </main>
   <main class="ld-about" id="ldRanking" hidden>
-    <header class="ab-head rk-head"><p class="ld-kicker">Poder do time titular</p><h2><span>BL</span> Ranking</h2></header>
+    <header class="ab-head rk-head"><p class="ld-kicker">Força do time titular · jogadores reais</p><h2><span>BL</span> Ranking</h2></header>
     <div class="rk-board" id="rkTable"></div>
-    <p class="note">Os outros nomes são exemplos até o jogo ter servidor.</p>
   </main>
   <main class="cm" id="ldComm" hidden>
     <header class="cm-head">
@@ -535,16 +535,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/config.js?v=731"></script>
-<script src="js/accounts.js?v=731"></script>
-<script src="js/online.js?v=731"></script>
-<script src="js/database.js?v=731"></script>
-<script src="js/players.js?v=731"></script>
-<script src="js/engine.js?v=731"></script>
-<script src="js/game.js?v=731"></script>
-<script src="js/ui.js?v=731"></script>
-<script src="js/clan.js?v=731"></script>
-<script src="js/rmt.js?v=731"></script>
-<script src="js/gamepass.js?v=731"></script>
-<script src="js/pvp.js?v=731"></script>
+<script src="js/config.js?v=732"></script>
+<script src="js/accounts.js?v=732"></script>
+<script src="js/online.js?v=732"></script>
+<script src="js/database.js?v=732"></script>
+<script src="js/players.js?v=732"></script>
+<script src="js/engine.js?v=732"></script>
+<script src="js/game.js?v=732"></script>
+<script src="js/ui.js?v=732"></script>
+<script src="js/clan.js?v=732"></script>
+<script src="js/rmt.js?v=732"></script>
+<script src="js/gamepass.js?v=732"></script>
+<script src="js/pvp.js?v=732"></script>
 </body></html>

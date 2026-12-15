@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "731";
+BL.BUILD = "732";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1682,6 +1682,21 @@ BL.CONFIG = {
   },
   // v730 (Mickey 2026-12-15): Wildcard de fundador. Acesso pago (Pix R$80, só 100 unidades, revendável; revenda começa do zero).
   // on: false = ainda sem venda, o HUB segue aberto a todos como antes. on: true = só quem tem state.wcFounder (dado pelo servidor) entra; os outros veem a prévia.
+  // v732 (Mickey 2026-12-15): Shine exclusivo = cabelo com cor própria + aura no campo. Os 8 abaixo são os dos mockups aprovados (docs/shine);
+  // quem não está na lista ganha cor sorteada fixa pelo id (BL.shinyLook). Ajustes por personagem: tol (parecença da cor), maxY (até onde vai o cabelo), skinOk.
+  SHINY_LOOK: {
+    "yoichi-isagi": { hair: "#f4f6ff", aura: "#ff3b3b" }, isagi: { hair: "#f4f6ff", aura: "#ff3b3b" },
+    "meguru-bachira": { hair: "#ff7ac8", aura: "#ffd23f" }, bachira: { hair: "#ff7ac8", aura: "#ffd23f" },
+    "seishiro-nagi": { hair: "#23202e", aura: "#a05bff" }, nagi: { hair: "#23202e", aura: "#a05bff" },
+    "rin-itoshi": { hair: "#e8323c", aura: "#1f8a4c" },
+    "shoei-barou": { hair: "#ffc93c", aura: "#ff3030", dark: true }, barou: { hair: "#ffc93c", aura: "#ff3030", dark: true }, // dark: cabelo preto (inclui pixels escuros)
+    "hyoma-chigiri": { hair: "#c9d6ec", aura: "#ff6fb5" }, chigiri: { hair: "#c9d6ec", aura: "#ff6fb5" },
+    "michael-kaiser": { hair: "#8a4dff", aura: "#2f7bff" },
+    "sae-itoshi": { hair: "#49e0c8", aura: "#ff8a2a" }, sae: { hair: "#49e0c8", aura: "#ff8a2a" },
+    // v732: os outros usam cor automática; estes ganharam cor fixa porque a automática ficava parecida com o original
+    lavinho: { hair: "#3fd0ff", aura: "#ffb02e" }, "charles-chevalier": { hair: "#ff4fa0", aura: "#7a5cff" },
+    "chris-prince": { hair: "#7cff6b", aura: "#ffd23f" }, marin: { hair: "#ff5a8a", aura: "#4fe3ff", seedY: 0.08 }, // seedY: pula o boné
+  },
   WC_FOUNDER: { on: true, total: 100, brl: 80 }, // v731 (Mickey 2026-12-15): venda ligada
   // v730: Centro de Treinamento (CT) dentro do Wildcard, estilo Clash: tudo pago com Gold e tempo real. Nenhuma construção passa do nível do CT.
   // Custo para subir ao nível L: gold × grow^(L-2) e min × tgrow^(L-2) (máximo maxMin). Construção nova (lv 0 → 1) custa o valor do nível 2 × 0,5.

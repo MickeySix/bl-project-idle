@@ -66,12 +66,13 @@
 
   // ---------- componentes ----------
   // v204 · sprite em pixel art no lugar do círculo com iniciais (C.SPRITES; por enquanto só o Isagi)
-  const spr = (id) => (C.SPRITES[id] ? `<img class="spr" src="${C.SPRITES[id].card}" alt="">` : "");
+  const spr = (id, shy) => (C.SPRITES[id] ? `<img class="spr" src="${C.SPRITES[id].card}" alt=""${shy ? ` data-shy="${id}"` : ""}>` : ""); // v732: data-shy = desenha o Shine exclusivo
   // v374 (Mickey): sprites parados respirando (folha "parado" + escala) por JS, roda com "reduzir animações". idleAnimate(root) troca cada img.spr por um canvas.
   const IDLE_BY_CARD = {}; Object.values(C.SPRITES).forEach((x) => { const a = x.anim && x.anim.idle; if (x.card && a && !IDLE_BY_CARD[x.card]) IDLE_BY_CARD[x.card] = a; });
   const idleImgs = {}; let idleT = null;
   function idleDraw(cv, t) {
-    const im = cv._im, a = cv._a; if (!im.complete || !im.naturalWidth) return;
+    const a = cv._a; let im = cv._im; if (!im.complete || !im.naturalWidth) return;
+    if (cv._shy && BL.shinyImg) im = BL.shinyImg(cv._shy, "a:idle", im, a.n) || im; // v732: Shine exclusivo
     const fw = Math.floor(im.naturalWidth / a.n), h = im.naturalHeight, k = Math.floor(t * (a.fps || 4) + cv._j) % a.n;
     if (cv.width !== fw || cv.height !== h) { cv.width = fw; cv.height = h; cv._k = -1; }
     if (cv._k !== k) { const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, fw, h); g.drawImage(im, k * fw, 0, fw, h, 0, 0, fw, h); cv._k = k; }
@@ -83,17 +84,19 @@
     root.querySelectorAll(IDLE_SEL).forEach((img, i) => { const a = IDLE_BY_CARD[img.getAttribute("src")]; if (!a) return;
       let im = idleImgs[a.src]; if (!im) { im = idleImgs[a.src] = BL.atlasImg(a.src) || new Image(); if (!im.getContext) im.src = a.src; } /* v603: atlas */
       const cv = document.createElement("canvas"); cv.className = img.className + " spr-idle"; cv._a = a; cv._im = im; cv._j = i % a.n; cv._k = -1;
+      if (img.dataset.shy && C.SHINY_LOOK) { cv._shy = img.dataset.shy; cv.classList.add("spr-shy"); cv.style.setProperty("--shy", BL.shinyAuraHex ? BL.shinyAuraHex(cv._shy) : "#ffd23f"); } // v732: Shine exclusivo
       img.replaceWith(cv); idleDraw(cv, t); });
     if (!idleT) idleT = setInterval(() => { const els = document.querySelectorAll("canvas.spr-idle"); if (!els.length) { clearInterval(idleT); idleT = null; return; } const t = performance.now() / 1000; els.forEach((cv) => idleDraw(cv, t)); }, 1000 / 12);
   }
   // v386 (Mickey): todo sprite de jogador que aparecer na tela respira parado; observa o DOM e troca os img.spr novos
   let idleQ = 0;
   new MutationObserver(() => { if (!idleQ) idleQ = requestAnimationFrame(() => { idleQ = 0; if (document.querySelector(IDLE_SEL)) idleAnimate(document.body); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  const tokP = (p, ini, color, cls = "") => tok(p.charId, ini, color, cls, p.shiny); // v732: jogador (Shine recolorido)
   // token redondo de um jogador (p.charId) ou personagem (id), com a cor da raridade quando não tem sprite
-  const tok = (id, ini, color, cls = "") => (C.SPRITES[id] ? `<span class="token has-spr ${cls}">${spr(id)}</span>` : `<span class="token ${cls}"${color ? ` style="background:${color}"` : ""}>${esc(ini)}</span>`);
+  const tok = (id, ini, color, cls = "", shy) => (C.SPRITES[id] ? `<span class="token has-spr ${cls}">${spr(id, shy)}</span>` : `<span class="token ${cls}"${color ? ` style="background:${color}"` : ""}>${esc(ini)}</span>`);
   function badge(p) {
     const r = rar(p.rarity);
-    if (C.SPRITES[p.charId]) return `<div class="pc-badge has-spr ${p.shiny ? "shiny" : ""}">${spr(p.charId)}</div>`;
+    if (C.SPRITES[p.charId]) return `<div class="pc-badge has-spr ${p.shiny ? "shiny" : ""}">${spr(p.charId, p.shiny)}</div>`;
     return `<div class="pc-badge" style="background:${r.color}${p.shiny ? ";box-shadow:0 0 0 2px #ffd23f inset" : ""}">${esc(p.initials)}</div>`;
   }
   function statBars(p, opts = {}) {
@@ -820,7 +823,7 @@
         <div class="bge-list">${ids.length ? ids.map((id) => { const it = BL.ITEM_BY_ID[id], r = rar(it.rarity); return `<button type="button" class="bge-it" draggable="true" data-bag-put="${id}" style="--rc:${r.color}"><span class="bge-art">${shopArt(id, BL.itemSvg(it))}</span><b>${esc(it.name)}</b><small>${r.name}${cnt[id] > 1 ? ` · × ${cnt[id]}` : ""}</small><i>${esc(itFx(it))}</i></button>`; }).join("") : `<p class="bg-empty">Nenhum${k === "camisa" ? "a" : ""} ${SLN[k].toLowerCase()} na mochila. Abra baús no Espólios ou compre na Loja.</p>`}</div></div>`; }
     return `<div class="bge"><div class="bge-pls">${pls}</div>
       <div class="bge-stage"><div class="bge-col">${keys.slice(0, half).map(slot).join("")}</div>
-        <div class="bge-hero" data-bag-drop=""><span class="bge-big">${tok(p.charId, p.initials, rar(p.rarity).color)}</span><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level}</small></div>
+        <div class="bge-hero" data-bag-drop=""><span class="bge-big">${tokP(p, p.initials, rar(p.rarity).color)}</span><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level}</small></div>
         <div class="bge-col">${keys.slice(half).map(slot).join("")}</div></div>${pick}</div>`;
   }
   function bagEqPut(id, k) { // equipa no boneco escolhido; k vazio = o espaço do próprio item
@@ -845,7 +848,7 @@
       const who = G.player(bagUi.who), cur = who && who.items[BL.ITEM_BY_ID[e.id].slot];
       // v694 (Mickey): escolher o jogador em quadradinhos; bolinha verde = já tem item equipado; embaixo, os itens dele com Retirar
       const hasIt = (p) => Object.values(p.items || {}).some(Boolean), eqs = who ? Object.entries(who.items || {}).filter(([, id]) => id && BL.ITEM_BY_ID[id]) : [];
-      act = `<div class="bg-box"><small class="bg-k">Equipar em quem?</small><div class="bg-pls">${ros.map((p) => `<button type="button" class="bg-pl${p.uid === bagUi.who ? " on" : ""}" data-bag-whob="${p.uid}" title="${esc(p.name)} · Nv ${p.level}${hasIt(p) ? " · tem item equipado" : ""}">${tok(p.charId, p.initials, rar(p.rarity).color)}${hasIt(p) ? `<i class="eq-dot" aria-label="Tem item equipado"></i>` : ""}<small>${esc(p.short || p.name)}</small></button>`).join("")}</div>
+      act = `<div class="bg-box"><small class="bg-k">Equipar em quem?</small><div class="bg-pls">${ros.map((p) => `<button type="button" class="bg-pl${p.uid === bagUi.who ? " on" : ""}" data-bag-whob="${p.uid}" title="${esc(p.name)} · Nv ${p.level}${hasIt(p) ? " · tem item equipado" : ""}">${tokP(p, p.initials, rar(p.rarity).color)}${hasIt(p) ? `<i class="eq-dot" aria-label="Tem item equipado"></i>` : ""}<small>${esc(p.short || p.name)}</small></button>`).join("")}</div>
         <p class="bg-leg"><i class="eq-dot"></i> bolinha verde = já tem item equipado</p>
         <p>${cur ? `${esc(who.short)} hoje usa: <b>${esc(BL.ITEM_BY_ID[cur].name)}</b> (volta para a mochila)` : `${BL.ITEM_SLOTS[BL.ITEM_BY_ID[e.id].slot] || "Espaço de personagem"} de ${esc(who ? who.short : "")} livre`}</p></div>
         <button type="button" class="bg-go" data-bag-equip="${e.id}">Equipar em ${esc(who ? who.short : "jogador")}</button>
@@ -927,7 +930,7 @@
     $("possA").classList.toggle("lead", pct > 50); $("possB").classList.toggle("lead", pct < 50);
   }
   function token(p, cls = "") {
-    return tok(p.charId, p.initials, "", `${cls} ${p.shiny ? "shiny" : ""}`);
+    return tokP(p, p.initials, "", `${cls} ${p.shiny ? "shiny" : ""}`);
   }
   // v170 · 4 slots de habilidade (no lugar da Equipe). Em CD o ícone fica cinza e um "relógio" gira até voltar à cor
   // v623 · barra de baixo: as habilidades dos seus jogadores em campo; na partida mostra a recarga real (relógio cinza girando)
@@ -1366,6 +1369,7 @@
     ["comunidade", "Correio", "Avisos e presentes.", "✉️", 'data-open="mail"'],
     ["comunidade", "Guilda", "Jogue junto com outros treinadores.", "img/menu/guilda.png", 'data-clan-open'], /* v624: Guilda em js/clan.js */
     ["competicao", "PvP", "Enfrente o time de outros jogadores.", "img/menu/pvp.png", 'data-pvp-open'], /* v630: Arena PvP em js/pvp.js */
+    ["competicao", "Ranking", "Semana, temporada e geral, com jogadores reais.", "🏆", 'data-open="ranking"'], /* v732 */
     ["competicao", "Líderes", "Domine um ginásio e ganhe um benefício.", "img/menu/lideres.png", 'data-open="lideres"'],
     ["competicao", "Game Pass", "Metas da temporada e recompensas.", "img/menu/gamepass.png", 'data-gp-open'], /* v628: Game Pass em js/gamepass.js */
     ["sistema", "Modo Soneca", "XP com o jogo fechado.", "☾", 'data-open="sleep"'],
@@ -1526,6 +1530,7 @@
       openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: arraste até ${S.length} para os espaços (ou toque). Para tirar, arraste de volta para a lista. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid" data-dd-to="hbs">${cards}</div></div>`);
     },
     lideres() { gyOpen(); }, // v622
+    ranking() { openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
       const a = G.state.analyzer, pr = G.state.progress;
@@ -2186,12 +2191,12 @@
         const p = u && G.player(u);
         if (!p) return `<div class="wc-slot empty"><span class="token">+</span><b>Vazio</b><small>Escolha um jogador abaixo</small></div>`;
         const r = rar(p.rarity), need = C.playerXpToNext(p.level);
-        return `<div class="wc-slot">${tok(p.charId, p.initials, r.color)}<b>${esc(p.name)}</b><small>Nv ${p.level} · ${posName(p.position)}</small>
+        return `<div class="wc-slot">${tokP(p, p.initials, r.color)}<b>${esc(p.name)}</b><small>Nv ${p.level} · ${posName(p.position)}</small>
           <div class="pc-xp"><span>XP</span><span class="bar"><i style="width:${(p.xp / need) * 100}%"></i></span><span>${fmt(p.xp)}/${fmt(need)}</span></div>
           <button type="button" class="btn" data-wc-del="${i}">Tirar do treino</button></div>`;
       };
       const free = w.slots.some((u, i) => i < G.wcUnlocked() && !u), el = G.wcEligible();
-      const list = el.length ? el.map((p) => { const r = rar(p.rarity); return `<div class="wc-row">${tok(p.charId, p.initials, r.color)}<span><b>${esc(p.name)}</b><small>${r.name} · Nv ${p.level} · ${posName(p.position)}</small></span><button type="button" class="btn ${free ? "btn-hot" : ""}" data-wc-add="${p.uid}" ${free ? "" : "disabled"}>Treinar</button></div>`; }).join("")
+      const list = el.length ? el.map((p) => { const r = rar(p.rarity); return `<div class="wc-row">${tokP(p, p.initials, r.color)}<span><b>${esc(p.name)}</b><small>${r.name} · Nv ${p.level} · ${posName(p.position)}</small></span><button type="button" class="btn ${free ? "btn-hot" : ""}" data-wc-add="${p.uid}" ${free ? "" : "disabled"}>Treinar</button></div>`; }).join("")
         : `<p class="note">Ninguém disponível. Só treina no Wildcard quem não está escalado no time da partida.</p>`;
       openModal("Wildcard", `<div class="wc-slots-grid">${w.slots.map(slot).join("")}</div>
         ${(() => { const n = G.wcPlayers().length, pct = n ? Math.round(1000 / n) / 10 : 100; return `<p class="note">O Wildcard rende ${C.WILDCARD_XP_PER_MIN} XP por minuto, dividido entre quem treina. ${n ? `Agora: ${n} jogador${n > 1 ? "es" : ""}, <b>${String(pct).replace(".", ",")}% cada (${String(Math.round(G.wcRate(n) * 10) / 10).replace(".", ",")} XP/min)</b>.` : "Com 1 jogador ele leva 100%."} Conta mesmo com o jogo fechado (até ${C.WILDCARD_OFFLINE_MAX_MIN / 60} h), e cada um tem chance de achar itens.</p>`; })()}
@@ -2215,7 +2220,7 @@
             <small class="ex-k">${done ? "Expedição concluída" : "Expedição em andamento"}</small><h4>Nível ${c.lvl} · ${esc(q.r.name)}</h4>
             ${done ? `<p class="note">O jogador voltou. Resgate para ver o que ele trouxe.</p>` : ""}
             <div class="ex-chips"><span class="ex-chip hot" id="expLeft">${done ? "Pronto" : expLeft(c.end)}</span><span class="ex-chip">${esc(d.name)} · ${durTxt(d.min)}</span><span class="ex-chip good">+${fmt(q.rw.xp * d.mult)} XP</span><span class="ex-chip gold"><i class="ic-coin"></i> ${fmt(q.rw.gold * d.mult)}</span></div></div>
-          ${p ? `<div class="ex-pl">${tok(p.charId, p.initials, rar(p.rarity).color)}<div><small class="ex-k">Jogador em campo</small><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small></div></div>` : ""}</div>
+          ${p ? `<div class="ex-pl">${tokP(p, p.initials, rar(p.rarity).color)}<div><small class="ex-k">Jogador em campo</small><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small></div></div>` : ""}</div>
           <div class="ex-cur-foot"><div><small class="ex-k">Resultado selado</small><b>Será revelado no retorno</b></div>
             ${G.dev && !done ? `<button type="button" class="btn" data-exp-now="1">Concluir agora (dev)</button>` : ""}
             <button type="button" class="btn ${expSel.arm ? "btn-warn" : ""}" data-exp-cancel="1">${expSel.arm ? "Confirmar? Volta sem nada" : "Cancelar expedição"}</button><button type="button" class="btn ${done ? "btn-hot" : ""}" data-exp-claim="1" ${done ? "" : "disabled"}>Resgatar expedição</button></div></div>`;
@@ -2253,7 +2258,7 @@
       // v182: afinidade do jogador com a região (aumenta a chance de itens)
       const affTag = (A) => `<small class="ex-aff ${A.mult >= 1.2 ? "hi" : A.mult < 0.95 ? "lo" : ""}" title="Afinidade com ${esc(Q.r.name)}: média de ${A.keys.map((k) => C.STAT_LABEL[k]).join(" e ")}">Afinidade ${A.pct}% · itens ×${String(A.mult).replace(".", ",")}</small>`;
       const pls = pool.map((p) => { const why = G.expWhy(p, expSel.lvl), rr = rar(p.rarity);
-        return `<button type="button" class="ex-p ${expSel.uid === p.uid ? "on" : ""} ${why ? "no" : ""}" ${why || c || !lvOpen ? "disabled" : `data-exp-pl="${p.uid}" data-dd="exp" data-dd-v="${p.uid}"`}>${tok(p.charId, p.initials, rr.color)}<span><b>${esc(p.name)}</b><small>${rr.name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small>${why ? `<small class="ex-why">✕ ${esc(why)}</small>` : G.expFailP(p, expSel.lvl) ? `<small class="ex-why" style="color:#ffb02e">⚠ Pode ir · ${Math.round(G.expFailP(p, expSel.lvl) * 100)}% de risco de falhar</small>` : `<small class="ex-okp">✓ Pode ir</small>`}${affTag(G.expAff(p, expSel.lvl))}</span></button>`; }).join("");
+        return `<button type="button" class="ex-p ${expSel.uid === p.uid ? "on" : ""} ${why ? "no" : ""}" ${why || c || !lvOpen ? "disabled" : `data-exp-pl="${p.uid}" data-dd="exp" data-dd-v="${p.uid}"`}>${tokP(p, p.initials, rr.color)}<span><b>${esc(p.name)}</b><small>${rr.name} · Nv ${p.level} · Poder ${fmt(BL.power(p))}</small>${why ? `<small class="ex-why">✕ ${esc(why)}</small>` : G.expFailP(p, expSel.lvl) ? `<small class="ex-why" style="color:#ffb02e">⚠ Pode ir · ${Math.round(G.expFailP(p, expSel.lvl) * 100)}% de risco de falhar</small>` : `<small class="ex-okp">✓ Pode ir</small>`}${affTag(G.expAff(p, expSel.lvl))}</span></button>`; }).join("");
       const canSend = !c && lvOpen && selP;
       openModal("Expedição", `${head}${cur}
         <div class="ex-trail-h"><small class="ex-k">Trilha de expedição</small><h3>Escolha o nível, a duração e o jogador</h3></div>
@@ -2485,7 +2490,7 @@
   function actPickOpen() {
     const n = G.actNeed(); if (!n) return; const mp = C.MAPS[n.map]; apSel = n.list.some((p) => p.uid === apSel) ? apSel : null;
     openModal("Novo Ato", `<div class="st-pick ap-pick"><p class="st-lead">Você liberou o <b>${mp.mode}</b>! Agora ${mp.size === 2 ? "entram 2 jogadores" : "entram " + mp.size + " jogadores"} em campo. <b>Escolha quem vai jogar com você</b>: o escolhido sobe direto para o <b>Nv ${n.lv}</b>.${n.left > 1 ? ` Faltam ${n.left} escolhas.` : ""}</p>
-      <div class="st-row ap-row">${n.list.map((p) => `<button type="button" class="st-card${p.uid === apSel ? " on" : ""}" data-ap="${p.uid}"><span class="st-face">${spr(p.charId) || `<span class="rl-badge">${esc(p.initials)}</span>`}<b>${esc(p.name)}</b><small>${esc(posName(p.position))} · <i style="color:${rar(p.rarity).color};font-style:normal">${rar(p.rarity).name}</i></small><small class="ap-lv">Nv ${p.level} <u>➜</u> <b>Nv ${n.lv}</b></small></span></button>`).join("")}</div>
+      <div class="st-row ap-row">${n.list.map((p) => `<button type="button" class="st-card${p.uid === apSel ? " on" : ""}" data-ap="${p.uid}"><span class="st-face">${spr(p.charId, p.shiny) || `<span class="rl-badge">${esc(p.initials)}</span>`}<b>${esc(p.name)}</b><small>${esc(posName(p.position))} · <i style="color:${rar(p.rarity).color};font-style:normal">${rar(p.rarity).name}</i></small><small class="ap-lv">Nv ${p.level} <u>➜</u> <b>Nv ${n.lv}</b></small></span></button>`).join("")}</div>
       <div class="reveal-actions"><button type="button" class="btn btn-hot" data-ap-ok ${apSel ? "" : "disabled"}>${apSel ? `Subir ${esc(n.list.find((p) => p.uid === apSel).short)} para o Nv ${n.lv}` : "Escolha um jogador"}</button></div></div>`);
     idleAnimate($("modalBody"));
   }
@@ -3262,7 +3267,7 @@
   const hubWait = (ms) => new Promise((r) => setTimeout(r, ms));
   const hubFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   function hubRect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top, r: r.right, b: r.bottom }; }
-  const hubFig = (p) => spr(p.charId) || tok(p.charId, p.initials, rar(p.rarity).color);
+  const hubFig = (p) => spr(p.charId, p.shiny) || tokP(p, p.initials, rar(p.rarity).color);
   // ícone que voa de a até b (colheita, insumos indo para a bancada)
   function hubFly(src, a, b, delay = 0, size = 44) {
     const el = document.createElement("img"); el.className = "wch-fly"; if (BL.WC_SPR[src] != null) { el.src = BLANK; el.style.cssText = BL.wcSprite(src); } else el.src = src; // v525: chave da folha do Wildcard el.style.width = el.style.height = size + "px"; $("wchFx").appendChild(el);
@@ -4158,20 +4163,35 @@
     if (page === "home") buildAbout();
     $("landing").scrollTop = 0;
   }
-  // v129 · Ranking (exemplo): 10 nomes fictícios + a sua conta, ordenados pelo poder do time titular
-  // v331 · só nomes de usuário (nada de personagens) e visual de placar "BL RANKING"
-  const RK_FAKE = [["RaioAzul", 98450], ["CamisaDez_", 87320], ["Tatico99", 74900], ["PedroGol", 61280], ["ZagueiroNoturno", 49730], ["VoltaPorCima", 38610], ["ChuteColocado", 27450], ["LuanaFC", 16820], ["Mestre_do_Passe", 8940], ["NovatoBL", 2310]];
-  // v675 (Mickey): o Ranking mostra o rosto do treinador (o que ele criou na Aparência); os nomes de exemplo ganham um rosto fixo sorteado pelo nome
+  // v732 (Mickey 2026-12-15) · Ranking REAL do servidor (força dos 4 titulares, BL.teamPower): Semana (quanto a força cresceu desde segunda 00h),
+  // Temporada (no mês, igual ao Game Pass) e Geral (maior força já alcançada). Funções ranking_lista / ranking_pos (migração 008).
   const rkFace = (n) => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const o = {}; C.FACE_PARTS.forEach((f, i) => { const k = (h >>> (i * 5)) % f.items.length; o[f.id] = f.id === "extra" && k % 3 ? 0 : k; }); return o; };
-  function buildRanking() {
-    const user = A.session(); let mine = null;
-    if (user) { try { const st = JSON.parse(localStorage.getItem(A.saveKey(user)) || "null"); if (st) mine = [st.name || user, BL.teamPower(st), true, faceOk(st) ? st.avatar : null]; } catch (e) {} }
-    const rows = RK_FAKE.map((r) => [r[0], r[1], false]).concat(mine ? [mine] : []).sort((a, b) => b[1] - a[1]);
-    const ini = (n) => (String(n).replace(/[^A-Za-zÀ-ú0-9]/g, "").slice(0, 2) || "?").toUpperCase();
-    const row = (r, i) => `<div class="rk-row${i < 3 ? " rk-p" + (i + 1) : ""}${r[2] ? " rk-me" : ""}"><b class="rk-n">${i + 1}</b><span class="rk-av has-av">${faceSVG(r[3] || rkFace(r[0]), true)}</span><span class="rk-name">${esc(r[0])}${r[2] ? "<em>você</em>" : ""}</span><span class="rk-pw">${fmt(r[1])}</span></div>`;
-    const tail = ["GT", "MV", "LS", "RB", "AF", "JP", "KZ", "DN", "TH", "CM", "BR", "SV", "OL", "FE"].map((t) => `<i>${t}</i>`).join("");
-    $("rkTable").innerHTML = `<div class="rk-cols"><span>#</span><span>Treinador</span><span>Poder</span></div><div class="rk-list">${rows.map(row).join("")}</div><div class="rk-tail"><p>Sem posição</p><div class="rk-heads">${tail}</div></div>`;
+  const RK_TABS = [["semana", "Semana", "Quem mais cresceu em força desde segunda"], ["temporada", "Temporada", "Quem mais cresceu em força neste mês"], ["geral", "Geral", "A maior força já alcançada"]];
+  const rkUi = { tipo: "semana", cache: {} };
+  async function rkRpc(fn, body) { const O = C.ONLINE; if (!O || !O.on || !O.url || !O.key) return null;
+    try { const r = await fetch(`${O.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: O.key, Authorization: `Bearer ${O.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+  async function rkLoad(tipo) { const c = rkUi.cache[tipo]; if (c && Date.now() - c.t < 30000) return c;
+    const me = G.online && BL.Online && BL.Online.user() ? BL.Online.user() : null;
+    const [rows, pos] = await Promise.all([rkRpc("ranking_lista", { p_tipo: tipo, p_lim: 100 }), me ? rkRpc("ranking_pos", { p_tipo: tipo, p_user: me }) : null]);
+    const v = { t: Date.now(), rows: Array.isArray(rows) ? rows : null, me, pos }; rkUi.cache[tipo] = v; return v; }
+  function rkEnds(tipo) { if (tipo === "geral") return ""; const BRT = 3 * 3600e3, d = new Date(Date.now() - BRT); let end;
+    if (tipo === "semana") { const dow = (d.getUTCDay() + 6) % 7; end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow + 7) + BRT; } else end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) + BRT;
+    const m = Math.max(0, Math.floor((end - Date.now()) / 60000)); return `Termina em ${m >= 1440 ? `${Math.floor(m / 1440)}d ` : ""}${Math.floor(m / 60) % 24}h ${m % 60}min`; }
+  function rkHtml(v, tipo) {
+    const tabs = `<div class="rk-tabs">${RK_TABS.map(([k, n]) => `<button type="button" class="rk-tab${k === tipo ? " on" : ""}" data-rk-tab="${k}">${n}</button>`).join("")}</div>`;
+    const sub = RK_TABS.find((t) => t[0] === tipo), head = `${tabs}<p class="rk-sub">${sub[2]}${rkEnds(tipo) ? ` · <b>${rkEnds(tipo)}</b>` : ""}</p>`;
+    if (!v) return `${head}<p class="rk-empty">Carregando…</p>`;
+    if (!v.rows) return `${head}<p class="rk-empty">O ranking aparece no site oficial, com conta online.</p>`;
+    if (!v.rows.length) return `${head}<p class="rk-empty">Ninguém pontuou ainda. Jogue uma partida e seja o primeiro!</p>`;
+    const meU = v.me && v.me.toLowerCase(), lbl = tipo === "geral" ? "Força" : "Cresceu";
+    const row = (r) => { const i = r.pos - 1, me = meU && r.u === meU;
+      return `<div class="rk-row${i < 3 ? " rk-p" + (i + 1) : ""}${me ? " rk-me" : ""}"><b class="rk-n">${r.pos}</b><span class="rk-av has-av">${faceSVG(r.avatar || rkFace(r.u), true)}</span><span class="rk-name">${esc(r.nome || r.u)}${r.tag ? `<small class="rk-tag">${esc(r.tag)}</small>` : ""}${r.fd ? `<small class="rk-fd">🏅#${String(r.fd).padStart(3, "0")}</small>` : ""}${me ? "<em>você</em>" : ""}</span><span class="rk-pw">${tipo === "geral" ? "" : "+"}${fmt(r.valor)}</span></div>`; };
+    const inList = meU && v.rows.some((r) => r.u === meU);
+    const mine = !inList && v.pos ? `<div class="rk-mine"><span>Sua posição</span><b>${v.pos.pos}º</b><small>de ${fmt(v.pos.total)} · ${tipo === "geral" ? "" : "+"}${fmt(v.pos.valor)}</small></div>` : "";
+    return `${head}<div class="rk-cols"><span>#</span><span>Treinador</span><span>${lbl}</span></div><div class="rk-list">${v.rows.map(row).join("")}</div>${mine}`;
   }
+  async function buildRanking(el) { el = el || $("rkTable"); if (!el) return; const tipo = rkUi.tipo; el.innerHTML = rkHtml(null, tipo); const v = await rkLoad(tipo); if (rkUi.tipo === tipo) el.innerHTML = rkHtml(v, tipo); }
+  document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("[data-rk-tab]"); if (!t) return; rkUi.tipo = t.dataset.rkTab; buildRanking(t.closest(".rk-board")); });
   // v334 · Comunidade (ref do Mickey). v337: Mickey tirou chat, amigos, sequência de dias, recompensa diária e perfil público; ficaram números, clãs e Discord
   const CM_CLANS = [["Tropa do Ego", 18], ["Fortaleza Azul FC", 12], ["Os Predadores", 9], ["Linha de Impedimento", 7], ["Camisa 10 Club", 4]];
   function buildComm() {
