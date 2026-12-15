@@ -1528,6 +1528,11 @@
       openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: arraste até ${S.length} para os espaços (ou toque). Para tirar, arraste de volta para a lista. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid" data-dd-to="hbs">${cards}</div></div>`);
     },
     lideres() { gyOpen(); }, // v622
+    // v734 (Mickey) · botão ? no alto: objetivos já descobertos e fichas do tutorial (ver agora, a partir de onde está)
+    ajuda() { const t = tutSt(), tr = G.trail(), L = C.TRAIL || [], N = L.length;
+      const trail = L.map((q, i) => `<li class="${i < tr.i ? "ok" : i === tr.i ? "now" : "lk"}"><b>${i < tr.i ? "✓" : i === tr.i ? "▶" : "?"}</b><span>${i <= tr.i ? esc(q.t) : "Ainda não descoberto"}${i <= tr.i && q.why ? `<small>${esc(q.why)}</small>` : ""}</span></li>`).join("");
+      const fichas = TUT_SEQ.map((q) => `<div class="aj-f${t.done[q.id] ? " ok" : ""}"><span>${esc(TUT_NAMES[q.id] || q.id)}<small>${t.done[q.id] ? "Vista" : "Ainda não vista"}</small></span><button type="button" class="btn${t.done[q.id] ? "" : " btn-hot"}" data-tut-now="${q.id}">Ver agora</button></div>`).join("");
+      openModal("Ajuda", `<div class="aj">${t.done.all ? `<div class="aj-off"><span>O tutorial está <b>desligado</b>: as fichas novas não aparecem sozinhas.</span><button type="button" class="btn btn-hot" data-tut-on>Ligar de novo</button></div>` : ""}<h3>Seus objetivos <small>${Math.min(tr.i, N)}/${N}</small></h3><ol class="aj-tr">${trail}</ol><h3>Fichas do tutorial</h3><p class="note">Toque em <b>Ver agora</b> e o Mickey explica a partir de onde você está.</p><div class="aj-fs">${fichas}</div></div>`); },
     ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
@@ -2394,6 +2399,14 @@
   function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
   setInterval(dockLocks, 1500);
   window.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".dock-menu button.dk-lock"); if (!b || !G.state) return; const t = G.dockLock(dockKey(b)); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); toast(`🔒 ${t}`); }, true);
+  // v734 · Ajuda: ver uma ficha agora (mesmo já vista) e religar o tutorial
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-tut-on]")) { delete tutSt().done.all; G.save(); toast("Tutorial ligado"); return MODALS.ajuda(); }
+    const b = e.target.closest("[data-tut-now]"); if (!b) return; const q = TUT_SEQ.find((x) => x.id === b.dataset.tutNow); if (!q) return;
+    if (!G.match || G.match.training) return toast("Abra uma partida para ver a ficha.");
+    if (q.vest && !G.vest) { delete tutSt().done[q.id]; G.save(); closeModal(); return toast("Essa ficha aparece no próximo intervalo (Vestiário)."); }
+    closeModal(); if (TUT.cur) tutEnd(false); delete tutSt().done[q.id];
+    TUT.cur = { q, i: 0, m: G.match, x: {}, force: true }; G.match.paused = true; tutEnter(); tutDraw(); });
   // v733 · abertura de 4 telas antes do 1º jogo (state.introSeen); conta antiga pula
   const INTRO = [
     { h: "Bem-vindo ao BL PROJECT", p: "300 atacantes entraram aqui e só um sai como o melhor do mundo. Você é o <b>treinador</b> que vai montar esse time.", art: () => `<img src="img/logo-oficial.png" alt="">` },
@@ -2468,10 +2481,10 @@
   function tutEl() {
     let w = $("tut"); if (w) return w;
     w = document.createElement("div"); w.id = "tut"; w.hidden = true;
-    w.innerHTML = `<div class="tut-ring"></div><div class="tut-bub"><div class="tut-face"><i></i><u></u></div><div class="tut-tx"><b class="tut-nm">Mickey</b><p></p><div class="tut-ft"><button type="button" class="btn btn-hot tut-ok"></button><button type="button" class="tut-skip">Pular tutorial</button></div></div></div>`;
+    w.innerHTML = `<div class="tut-ring"></div><div class="tut-bub"><div class="tut-face"><i></i><u></u></div><div class="tut-tx"><b class="tut-nm">Mickey</b><p></p><div class="tut-ft"><button type="button" class="btn btn-hot tut-ok"></button><button type="button" class="tut-skip">Pular esta ficha</button></div></div></div>`;
     document.body.appendChild(w);
     w.querySelector(".tut-ok").addEventListener("click", () => { if (TUT.cur) tutNext(); });
-    w.querySelector(".tut-skip").addEventListener("click", () => { if (!TUT.cur) return; tutSt().done.all = 1; tutEnd(false); toast("Tutorial desligado"); });
+    w.querySelector(".tut-skip").addEventListener("click", () => { if (!TUT.cur) return; tutEnd(true); toast("Ficha pulada. Para ver de novo, toque no ? lá em cima."); }); // v734 (Mickey): pular é só esta ficha; antes desligava o tutorial inteiro
     return w;
   }
   function tutStep() { const c = TUT.cur; return c.q.steps[c.i]; }
@@ -2484,7 +2497,7 @@
     c.m.paused = true;
     if (st.until && st.until(c.x)) return tutNext();
     const el = st.at ? st.at(c.x) : null;
-    if (st.at && !el) { if (++c.miss > 12) { if (c.i) { c.i = 0; tutEnter(); } else return tutEnd(false); } return; } // alvo sumiu (janela fechada): volta ao 1º passo
+    if (st.at && !el && !c.force) { if (++c.miss > 12) { if (c.i) { c.i = 0; tutEnter(); } else return tutEnd(false); } return; } // alvo sumiu (janela fechada): volta ao 1º passo
     c.miss = 0; c.el = el; w.hidden = false;
     const key = c.q.id + c.i;
     if (c.key !== key) { c.key = key; w.querySelector("p").innerHTML = typeof st.t === "function" ? st.t(c.x) : st.t; const ok = w.querySelector(".tut-ok"); ok.hidden = !st.ok; ok.textContent = st.ok || ""; const fc = w.querySelector(".tut-face"); fc.classList.remove("pop"); void w.offsetWidth; fc.classList.add("pop", "talk"); clearTimeout(TUT.talkT); TUT.talkT = setTimeout(() => fc.classList.remove("talk"), 2600); } // v689: fala (boca mexe) por 2,6 s a cada balão, depois só pisca e balança

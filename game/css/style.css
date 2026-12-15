@@ -5274,7 +5274,7 @@ a.dm-go { display: inline-flex; align-items: center; justify-content: center; te
 .rp-chip { display: flex; gap: 6px; }
 /* v726 · demo na landing (Testar sem conta) */
 .sb-demo { border-color: rgba(255,210,74,.6); }
-.demo-bar { position: fixed; left: 50%; top: 30px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 14px; border: 1px solid rgba(255,210,74,.55); background: rgba(6,12,36,.94); color: #dbe6ff; box-shadow: 0 8px 24px rgba(0,0,0,.45); font: 600 13px var(--f-body); max-width: 96vw; }
+.demo-bar { position: fixed; left: 300px; top: 30px; transform: none; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 14px; border: 1px solid rgba(255,210,74,.55); background: rgba(6,12,36,.94); color: #dbe6ff; box-shadow: 0 8px 24px rgba(0,0,0,.45); font: 600 13px var(--f-body); max-width: 96vw; }
 .demo-bar b { font: italic 900 12px var(--f-display); text-transform: uppercase; color: #ffd24a; letter-spacing: .05em; margin-right: 6px; }
 .demo-bar .btn { padding: 6px 12px; font-size: 12px; white-space: nowrap; }
 @media (max-width: 640px) { .demo-bar { top: auto; bottom: 8px; padding: 5px 6px 5px 10px; gap: 6px; } .demo-bar span { font-size: 0; } .demo-bar span b { font-size: 11px; margin: 0; } }
@@ -5492,3 +5492,24 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .mp-jr .jr-lib b { color: #ffd24a; }
 .mp-jr .jr-ar { align-self: center; font: 900 20px var(--f-display); font-style: normal; color: #26D9FF; }
 @media (max-width: 900px) { .goal-bar .gb-rw { display: none; } .mp-jr { flex-wrap: wrap; } .mp-jr .jr-ar { display: none; } #introX .in-art { height: 110px; } }
+
+/* v734 (Mickey) · botão ? (Ajuda): objetivos descobertos e fichas do tutorial */
+.tb-ico.tb-help { font: italic 900 20px var(--f-display); color: #ffd24a; }
+.aj h3 { margin: 14px 0 8px; font: italic 900 16px var(--f-display); text-transform: uppercase; color: #fff; }
+.aj h3 small { font: 700 12px var(--f-body); color: #26D9FF; margin-left: 6px; }
+.aj-off { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,176,46,.5); background: rgba(255,176,46,.08); }
+.aj-tr { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; max-height: 300px; overflow: auto; }
+.aj-tr li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 9px; background: rgba(6,12,36,.55); border: 1px solid rgba(160,190,255,.12); }
+.aj-tr li b { width: 20px; flex: none; text-align: center; font: 900 14px var(--f-display); color: #8fa6d8; }
+.aj-tr li span { display: grid; gap: 2px; font: 700 13px var(--f-body); color: #dbe6ff; }
+.aj-tr li small { font: 500 12px var(--f-body); color: #9fb4e6; }
+.aj-tr li.ok b { color: #2ee06a; } .aj-tr li.ok span { color: #9fb4e6; }
+.aj-tr li.now { border-color: rgba(38,217,255,.6); } .aj-tr li.now b { color: #26D9FF; }
+.aj-tr li.lk span { color: #6d7fae; font-style: italic; }
+.aj-fs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.aj-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(6,12,36,.55); border: 1px solid rgba(255,210,74,.35); }
+.aj-f.ok { border-color: rgba(160,190,255,.12); }
+.aj-f span { display: grid; font: 700 13px var(--f-body); color: #e8efff; }
+.aj-f small { font: 600 11px var(--f-body); color: #ffd24a; } .aj-f.ok small { color: #2ee06a; }
+@media (max-width: 700px) { .aj-fs { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .demo-bar { left: 50%; top: auto; bottom: 12px; transform: translateX(-50%); } } /* v734: no desktop fica à esquerda para não cobrir o Gold */
