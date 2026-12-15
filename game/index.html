@@ -2,19 +2,20 @@
 <title>BL PROJECT IDLE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Manrope:wght@400;500;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700;800&family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=729">
-<link rel="stylesheet" href="css/clan.css?v=729">
-<link rel="stylesheet" href="css/rmt.css?v=729">
-<link rel="stylesheet" href="css/gamepass.css?v=729">
-<link rel="stylesheet" href="css/pvp.css?v=729">
+<link rel="stylesheet" href="css/style.css?v=731">
+<link rel="stylesheet" href="css/clan.css?v=731">
+<link rel="stylesheet" href="css/rmt.css?v=731">
+<link rel="stylesheet" href="css/gamepass.css?v=731">
+<link rel="stylesheet" href="css/pvp.css?v=731">
 
-</head><body><div class="app" id="app">
+</head><body>
+<div class="app" id="app">
   <header class="topbar">
     <button type="button" class="account" id="account" aria-label="Abrir perfil">
       <div class="avatar" id="accAvatar">JG</div>
       <div class="acc-info">
         <div class="acc-name" id="accName">Jogador</div>
-        <div class="acc-lv"><span id="accLevel">Conta Nv 1</span><span class="bar"><i id="accXpBar"></i></span></div>
+        <div class="acc-lv"><span id="accLevel">Conta Nv 1</span><span class="acc-fd" id="accFounder" hidden></span><span class="bar"><i id="accXpBar"></i></span></div>
       </div>
     </button>
     <div class="tb-mid" aria-hidden="true"></div>
@@ -189,7 +190,7 @@
       <h2 class="sb-title"><span>Desperte seu</span> <b>EGO</b></h2>
       <p class="sb-sub">Evolua sem limites</p>
       <p class="sb-lead">Um idle de futebol inspirado em Blue Lock. Treine, evolua, roube os melhores jogadores e prove que você é o número 1 do campo.</p>
-      <div class="sb-live" id="sbLive" hidden><span class="sb-on"><i></i>Online</span><span><b class="js-online">0</b> jogando agora</span><span><b id="abAccounts">0</b> contas</span></div>
+      <div class="sb-live" id="sbLive" hidden><span class="sb-on"><i></i>Online</span><span><b class="js-online">0</b> jogando agora</span><span><b id="abAccounts">0</b> contas</span><span class="sb-wc js-wcleft" hidden>🏅 Wildcard de Fundador: restam <b>0</b></span></div>
       <div class="sb-go"><button type="button" class="sb-btn" data-ld-auth="login" id="ldEnter">Entrar e jogar <i>›</i></button><button type="button" class="sb-acc sb-demo" data-ld-demo title="Jogue uma partida 1×1 agora. A conta só é pedida para salvar.">🎮 Testar sem conta</button><button type="button" class="sb-acc" data-ld-auth="account">Minha conta</button><a class="sb-acc sb-dc" href="https://discord.gg/4uZCr7ewfh" target="_blank" rel="noopener">Discord</a></div>
       <p class="ld-date" id="ldWelcome"></p>
       <p class="ld-beta"><b>Beta fechado</b>Crie sua conta e o progresso fica salvo online: entre com o mesmo usuário e senha em qualquer computador. Feito para jogar no computador. Ranking, PvP, Guilda, Leilão e Chat ainda usam treinadores de teste. A compra de Diamantes e o RMT entram junto com o Pix.</p>
@@ -534,16 +535,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/config.js?v=729"></script>
-<script src="js/accounts.js?v=729"></script>
-<script src="js/online.js?v=729"></script>
-<script src="js/database.js?v=729"></script>
-<script src="js/players.js?v=729"></script>
-<script src="js/engine.js?v=729"></script>
-<script src="js/game.js?v=729"></script>
-<script src="js/ui.js?v=729"></script>
-<script src="js/clan.js?v=729"></script>
-<script src="js/rmt.js?v=729"></script>
-<script src="js/gamepass.js?v=729"></script>
-<script src="js/pvp.js?v=729"></script>
+<script src="js/config.js?v=731"></script>
+<script src="js/accounts.js?v=731"></script>
+<script src="js/online.js?v=731"></script>
+<script src="js/database.js?v=731"></script>
+<script src="js/players.js?v=731"></script>
+<script src="js/engine.js?v=731"></script>
+<script src="js/game.js?v=731"></script>
+<script src="js/ui.js?v=731"></script>
+<script src="js/clan.js?v=731"></script>
+<script src="js/rmt.js?v=731"></script>
+<script src="js/gamepass.js?v=731"></script>
+<script src="js/pvp.js?v=731"></script>
 </body></html>

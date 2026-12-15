@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "729";
+BL.BUILD = "731";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1485,7 +1485,7 @@ BL.CONFIG = {
     { id: "clube", n: 330, price: 9.90, club: true, now: 30, daily: 10, days: 30 }, // Clube Diamante: 30 na hora + 10 por dia por 30 dias (o servidor credita 1 vez por dia ao entrar)
   ],
   // v718 (Mickey): Pacote Inicial, 1 vez por conta. Conteúdo igual ao da função "loja" do servidor (quem entrega é o servidor)
-  STARTER_PACK: { id: "inicial", price: 7.90, dia: 50, wcSlot: 2, vipDays: 7, boosts: { xp: 6, gold: 6 }, cons: { "pr-basica": 100 } },
+  STARTER_PACK: { id: "inicial", price: 7.90, dia: 50, vipDays: 7, boosts: { xp: 6, gold: 6 }, cons: { "pr-basica": 200 } }, // v731: sem a Cápsula do Wildcard (item de fundador), +100 Propostas
   TEAM_RENAME_DIAMONDS: 50,  // preço em Diamantes de cada troca (nome e/ou Tag) depois da grátis (valor provisório)
 
   // ---------- Mapas ----------
@@ -1678,6 +1678,23 @@ BL.CONFIG = {
       "sb-pena": { name: "Pena do Mascote", rarity: "epico", desc: "Estrelas e sonhos." },
       "sb-chama": { name: "Chama do Ego", rarity: "epico", desc: "Boss e ego." },
       "sb-purpurina": { name: "Purpurina Shiny", rarity: "epico", desc: "Shiny." },
+    },
+  },
+  // v730 (Mickey 2026-12-15): Wildcard de fundador. Acesso pago (Pix R$80, só 100 unidades, revendável; revenda começa do zero).
+  // on: false = ainda sem venda, o HUB segue aberto a todos como antes. on: true = só quem tem state.wcFounder (dado pelo servidor) entra; os outros veem a prévia.
+  WC_FOUNDER: { on: true, total: 100, brl: 80 }, // v731 (Mickey 2026-12-15): venda ligada
+  // v730: Centro de Treinamento (CT) dentro do Wildcard, estilo Clash: tudo pago com Gold e tempo real. Nenhuma construção passa do nível do CT.
+  // Custo para subir ao nível L: gold × grow^(L-2) e min × tgrow^(L-2) (máximo maxMin). Construção nova (lv 0 → 1) custa o valor do nível 2 × 0,5.
+  WC_CT: {
+    builders: 2, maxLv: 20, gold: 1000, grow: 1.55, min: 10, tgrow: 1.6, maxMin: 4320, bGold: 0.6, // construções custam 60% do CT
+    builds: {
+      ct: { name: "Centro de Treinamento", icon: "🏗️", start: 1, desc: "Libera construções novas e o nível máximo de todas." },
+      caps: { name: "Cápsulas", icon: "🧪", start: 1, desc: "+5% de XP/min nas cápsulas por nível.", xp: 0.05 },
+      farm: { name: "Fazenda", icon: "🌱", start: 1, desc: "Plantas crescem 3% mais rápido por nível (até 45%).", grow: 0.03, growMax: 0.45 },
+      bench: { name: "Bancada", icon: "🛠️", start: 1, desc: "+3% de chance por nível de criar 2 de uma vez.", dup: 0.03 },
+      estadio: { name: "Estádio", icon: "🏟️", start: 0, ct: 2, desc: "Rende Gold por hora, até 12 h guardadas.", goldH: 12, capH: 12 },
+      olheiro: { name: "Olheiro", icon: "🔭", start: 0, ct: 3, desc: "A cada 24 h traz Propostas Básicas (1 por nível).", every: 1440, item: "pr-basica" },
+      medico: { name: "Dep. Médico", icon: "🩺", start: 0, ct: 4, desc: "A cada 12 h prepara Águas (2 por nível).", every: 720, item: "agua", per: 2 },
     },
   },
   WC_TIER: { // por raridade do sub-item: min = minutos até colher, seed = Gold da semente, yield = quantos vêm (proposta do Claude)
