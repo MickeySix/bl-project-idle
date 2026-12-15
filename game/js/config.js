@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "736";
+BL.BUILD = "737";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1480,7 +1480,7 @@ BL.CONFIG = {
   // id = pacote no servidor: os preços que valem estão na função "loja" do Supabase (server/supabase/functions/loja); mudar aqui é só a vitrine.
   DIAMOND_UNIT_PRICE: 0.1, DIAMOND_EXACT_MAX: 10000, DIAMOND_EXACT_MIN: 10,
   DIAMOND_PACKS: [
-    { id: "d50", n: 50, price: 4.90, off: 2 }, { id: "d110", n: 110, price: 9.90, off: 10 }, { id: "d240", n: 240, price: 19.90, off: 17 },
+    { id: "d50", n: 50, price: 4.90, off: 2 }, { id: "d110", n: 110, price: 9.90, off: 10 }, { id: "d240", n: 250, price: 25.00, off: 0 },
     { id: "d650", n: 650, price: 49.90, off: 23 }, { id: "d1400", n: 1400, price: 99.90, off: 29, best: true },
     { id: "clube", n: 330, price: 9.90, club: true, now: 30, daily: 10, days: 30 }, // Clube Diamante: 30 na hora + 10 por dia por 30 dias (o servidor credita 1 vez por dia ao entrar)
   ],
