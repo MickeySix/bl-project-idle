@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "734";
+BL.BUILD = "735";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1731,6 +1731,7 @@ BL.CONFIG = {
     clan: { clear: 1, t: "Libera ao vencer o Boss do Ato 2" },
     pvp: { clear: 1, t: "Libera ao vencer o Boss do Ato 2" },
   },
+  PIP_SPEED: 1.1, // v734b (Mickey 2026-12-15): partida vista no Picture-in-Picture roda 10% mais rápido e sem tremida de tela
   WC_FOUNDER: { on: true, total: 100, brl: 80 }, // v731 (Mickey 2026-12-15): venda ligada
   // v730: Centro de Treinamento (CT) dentro do Wildcard, estilo Clash: tudo pago com Gold e tempo real. Nenhuma construção passa do nível do CT.
   // Custo para subir ao nível L: gold × grow^(L-2) e min × tgrow^(L-2) (máximo maxMin). Construção nova (lv 0 → 1) custa o valor do nível 2 × 0,5.

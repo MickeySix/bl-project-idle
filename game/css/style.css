@@ -5513,3 +5513,7 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .aj-f small { font: 600 11px var(--f-body); color: #ffd24a; } .aj-f.ok small { color: #2ee06a; }
 @media (max-width: 700px) { .aj-fs { grid-template-columns: 1fr; } }
 @media (max-width: 1100px) { .demo-bar { left: 50%; top: auto; bottom: 12px; transform: translateX(-50%); } } /* v734: no desktop fica à esquerda para não cobrir o Gold */
+/* v734b (Mickey): Vestiário em outro menu vira este botão, sem roubar a tela */
+.vest-chip { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 8500; display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; border: 1px solid rgba(255,210,74,.7); background: rgba(6,12,36,.95); color: #fff; font: 800 13px var(--f-body); cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 14px rgba(255,210,74,.35); }
+.vest-chip b { font: italic 900 12px var(--f-display); text-transform: uppercase; color: #ffd24a; letter-spacing: .05em; }
+.vest-chip:hover { filter: brightness(1.15); }
