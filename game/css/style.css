@@ -5438,3 +5438,16 @@ body.dd-on, body.dd-on * { cursor: grabbing !important; }
 .dm-wc { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 10px 16px; border-radius: 14px; cursor: pointer; text-align: left; color: #ffe08a; font: 600 14px var(--f-body); background: linear-gradient(90deg, rgba(255,210,63,.16), rgba(13,23,48,.9)); border: 1px solid rgba(255,210,63,.55); }
 .dm-wc > b { font: italic 800 18px var(--f-display); letter-spacing: .05em; text-transform: uppercase; color: #fff; } .dm-wc span { flex: 1; color: #b4c8ee; } .dm-wc span b { color: var(--gold); } .dm-wc i { font-style: normal; font-weight: 800; }
 #wcHub [data-hub][hidden] { display: none !important; }
+/* v732 · Ranking real: abas Semana / Temporada / Geral */
+.rk-tabs { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+.rk-tab { padding: 8px 22px; border-radius: 999px; cursor: pointer; font: italic 800 16px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: #b4c8ee; background: rgba(13,23,48,.8); border: 1px solid rgba(38,217,255,.3); }
+.rk-tab.on { color: #04101f; background: linear-gradient(180deg, #5ee6ff, #26d9ff); border-color: #9ff0ff; box-shadow: 0 0 16px rgba(38,217,255,.45); }
+.rk-sub { text-align: center; margin: 0 0 16px; color: #8fb0e8; font-size: 13px; font-style: italic; } .rk-sub b { color: #ffe08a; font-style: normal; font-family: var(--f-mono); }
+.rk-empty { text-align: center; color: #b4c8ee; padding: 30px 10px; font-style: italic; }
+.rk-name .rk-tag { font: 700 12px var(--f-mono); color: #26d9ff; letter-spacing: .06em; }
+.rk-name .rk-fd { font: 700 11px var(--f-mono); color: #ffe08a; padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(255,210,63,.5); background: rgba(255,210,63,.1); }
+.rk-mine { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-top: 18px; padding: 10px; border-radius: 12px; background: rgba(184,255,61,.08); border: 1px solid rgba(184,255,61,.4); color: #b4c8ee; }
+.rk-mine b { font: italic 900 26px var(--f-display); color: #b8ff3d; } .rk-mine small { font-family: var(--f-mono); }
+.rk-pop .rk-board { margin: 0 auto; max-height: 70vh; overflow: auto; }
+/* v732 · Shine exclusivo: brilho da cor da aura do personagem em volta do desenho */
+canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 0 7px var(--shy, #ffd23f)); }

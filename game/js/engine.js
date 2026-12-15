@@ -45,11 +45,13 @@ window.BL = window.BL || {};
   };
   // v204 · sprites de campo (C.SPRITES[id].field), carregados sob demanda; null até a imagem chegar (aí desenha o círculo)
   const SPR = {};
-  BL.spriteImg = (id, key = "field") => {
+  BL.spriteImg = (id, key = "field", shy) => {
     const s = C.SPRITES[id], src = s && (key.startsWith("a:") ? s.anim?.[key.slice(2)]?.src : s[key]); // v210: "a:nome" = folha de animação
     if (!src || typeof Image === "undefined") return null;
     const k = id + "|" + key, im = SPR[k] || (SPR[k] = BL.atlasImg(src) || Object.assign(new Image(), { src }));
-    return im.complete && im.naturalWidth ? im : null;
+    if (!(im.complete && im.naturalWidth)) return null;
+    if (shy && C.SHINY_LOOK) return BL.shinyImg(id, key, im, key === "run" ? s.runFrames : key.startsWith("a:") ? s.anim[key.slice(2)].n : 1) || im; // v732: Shine exclusivo
+    return im;
   };
   BL.fieldSprite = (id) => BL.spriteImg(id, "field");
   // v603 · atlas: "img/x.png#x,y,w,h" = recorte de uma folha única por personagem (limite de arquivos do artefato). Devolve um canvas com complete/naturalWidth como uma Image.
@@ -64,6 +66,50 @@ window.BL = window.BL || {};
     if (base.complete && base.naturalWidth) cut(); else base.addEventListener("load", cut);
     return cv;
   };
+  // v732 (Mickey 2026-12-15) · Shine exclusivo: o cabelo de cada personagem ganha a cor própria (C.SHINY_LOOK) por recolorir a folha em tempo real.
+  // Máscara do cabelo em cada quadro: parte dos pixels do topo do desenho e "inunda" os vizinhos de cor parecida, só na parte de cima (maxY) e sem pele.
+  const SHY = {};
+  BL.shinyLook = (id) => { const L = C.SHINY_LOOK || {}; if (L[id]) return L[id]; let h = 11; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const hue = h % 360;
+    return (L[id] = { hair: `hsl(${hue},75%,62%)`, aura: `hsl(${(hue + 150) % 360},90%,60%)`, auto: true }); };
+  const hexRgb = (c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c; const v = x.fillStyle; if (v[0] === "#") return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)); const m = v.match(/\d+/g).map(Number); return m.slice(0, 3); };
+  const rgbHsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
+  const hslRgb = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+  BL.shinyAuraHex = (id) => { const L = BL.shinyLook(id); if (!L.hex) L.hex = "#" + hexRgb(L.aura).map((v) => v.toString(16).padStart(2, "0")).join(""); return L.hex; }; // a aura do campo usa #rrggbb
+  BL.shinyPaint = (cv, id, n) => { // recolore o cabelo de todos os quadros (n por linha) do canvas cv
+    const look = BL.shinyLook(id), T = rgbHsl(...hexRgb(look.hair)), W = cv.width, Hh = cv.height, fw = Math.max(1, Math.floor(W / (n || 1)));
+    const x2 = cv.getContext("2d"), im = x2.getImageData(0, 0, W, Hh), d = im.data, tol = look.tol || 110, maxY = look.maxY || 0.24, seedY = look.seedY || 0;
+    const skin = (r, g, b) => !look.skinOk && r > 140 && r > g + 18 && g > b + 8 && g - b < 45 && r - b > 45 && r - b < 150; // loiro tem g-b alto, pele não
+    const hsl = (i) => rgbHsl(d[i], d[i + 1], d[i + 2]), bin = (h) => Math.floor((((h % 360) + 360) % 360) / 30) % 12;
+    for (let f = 0; f * fw < W; f++) {
+      const x0 = f * fw, x1 = Math.min(W, x0 + fw), fwi = x1 - x0; let top = -1, bot = -1;
+      for (let y = 0; y < Hh && top < 0; y++) for (let x = x0; x < x1; x++) if (d[(y * W + x) * 4 + 3] > 40) { top = y; break; }
+      if (top < 0) continue;
+      for (let y = Hh - 1; y >= 0 && bot < 0; y--) for (let x = x0; x < x1; x++) if (d[(y * W + x) * 4 + 3] > 40) { bot = y; break; }
+      const fh = bot - top, lim = top + Math.max(4, fh * maxY), s0 = Math.round(top + fh * seedY), mask = new Uint8Array(fwi * Hh), st = [];
+      // paleta do cabelo: faixas de matiz (12) e se há cinza/branco/preto nas sementes do topo da cabeça
+      const bins = new Uint16Array(12); let achro = 0, ns = 0;
+      const dk = look.dark ? 15 : 45, ok0 = (i) => d[i + 3] > 40 && d[i] + d[i + 1] + d[i + 2] > (look.dark ? 15 : 90) && !skin(d[i], d[i + 1], d[i + 2]);
+      // sementes: em cada coluna, o primeiro pixel do contorno de cima da cabeça que não é traço escuro (e o de baixo dele)
+      const sEnd = Math.min(Hh - 1, s0 + Math.max(3, fh * 0.12));
+      for (let x = x0; x < x1; x++) for (let y = s0; y <= sEnd; y++) { const i = (y * W + x) * 4; if (d[i + 3] <= 40) continue; if (!ok0(i)) { if (skin(d[i], d[i + 1], d[i + 2])) break; continue; }
+        for (const yy of [y, y + 1]) { const j = (yy * W + x) * 4; if (yy >= Hh || !ok0(j)) continue; const c = hsl(j); ns++; if (c[1] < 0.18 || c[2] > 0.9) achro++; else bins[bin(c[0])]++; mask[yy * fwi + x - x0] = 1; st.push(x, yy); } break; }
+      if (!ns) continue; const minB = Math.max(1, ns * 0.12), hb = new Uint8Array(12); for (let k = 0; k < 12; k++) if (bins[k] >= minB) hb[k] = hb[(k + 1) % 12] = hb[(k + 11) % 12] = 1; const ach = achro >= minB;
+      const fits = (j) => { if (d[j + 3] < 40 || skin(d[j], d[j + 1], d[j + 2]) || d[j] + d[j + 1] + d[j + 2] < dk) return false; const c = hsl(j); return (c[1] < 0.18 || c[2] > 0.9) ? ach : !!hb[bin(c[0])]; };
+      while (st.length) { const y = st.pop(), x = st.pop(), i = (y * W + x) * 4;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < x0 || nx >= x1 || ny < 0 || ny > lim) continue; const mi = ny * fwi + nx - x0; if (mask[mi]) continue; const j = (ny * W + nx) * 4;
+          if (!fits(j) || Math.abs(d[j] - d[i]) + Math.abs(d[j + 1] - d[i + 1]) + Math.abs(d[j + 2] - d[i + 2]) > tol) continue;
+          mask[mi] = 1; st.push(nx, ny); } }
+      let lo = 1, hi = 0; for (let y = top; y <= lim && y < Hh; y++) for (let x = x0; x < x1; x++) if (mask[y * fwi + x - x0]) { const l = hsl((y * W + x) * 4)[2]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
+      const a = Math.max(0.02, T[2] - 0.28), b = Math.min(0.98, T[2] + 0.22);
+      for (let y = top; y <= lim && y < Hh; y++) for (let x = x0; x < x1; x++) if (mask[y * fwi + x - x0]) { const i = (y * W + x) * 4, l = hsl(i)[2], k = hi > lo ? (l - lo) / (hi - lo) : 0.5, c = hslRgb(T[0], T[1], a + (b - a) * k); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+    }
+    x2.putImageData(im, 0, 0); return cv;
+  };
+  // versão Shine de uma imagem/canvas de sprite (cache por id + chave); null até a base carregar
+  BL.shinyImg = (id, key, base, n) => { const k = id + "|" + key; if (SHY[k]) return SHY[k].complete ? SHY[k] : null; if (!base || !(base.complete && (base.naturalWidth || base.width))) return null;
+    const cv = document.createElement("canvas"); cv.width = base.naturalWidth || base.width; cv.height = base.naturalHeight || base.height; cv.getContext("2d").drawImage(base, 0, 0);
+    try { BL.shinyPaint(cv, id, n); } catch (e) { /* imagem sem acesso aos pixels: fica a original */ }
+    cv.complete = true; cv.naturalWidth = cv.width; cv.naturalHeight = cv.height; SHY[k] = cv; return cv; };
   const MOUTH_T = H / 2 - GH / 2, MOUTH_B = H / 2 + GH / 2;
   // v217 · cores das partículas: poeira clara do gramado e lascas de grama/terra
   const DUST = "226,220,198", GRASS = ["70,150,55", "48,120,40", "120,190,80", "110,80,45"];
@@ -3047,7 +3093,7 @@ window.BL = window.BL || {};
     drawSprite(ctx, e, im, col, hasBall, boss) {
       const now = this.time, A = (t, d) => (t !== undefined && now - t < d ? (now - t) / d : -1);
       // v211: vira de lado no máximo a cada 0,2 s (antes piscava esquerda/direita quando corria quase na vertical)
-      const sid = e.gk ? C.GK_SPRITE : e.p.charId; // v216: goleiro usa o sprite genérico
+      const sid = e.gk ? C.GK_SPRITE : e.p.charId, shy = !e.gk && e.p && e.p.shiny; // v216: goleiro usa o sprite genérico · v732: Shine recolorido
       const gv = e.gk ? Math.abs(e.y - (e.prevY ?? e.y)) / Math.max(1e-3, now - (e.drawT ?? now)) : 0; if (e.gk) e.prevY = e.y; // o goleiro anda sem vx/vy
       if (e.gk) e.face = this.dir(e.team); // sempre de frente para o campo
       else if (Math.abs(e.vx || 0) > 25 && !(e.stun > 0) && (e.vx > 0 ? 1 : -1) !== e.face && !(now - (e.faceT ?? -9) < 0.2)) { e.face = e.vx > 0 ? 1 : -1; e.faceT = now; } else if (!e.face) e.face = this.dir(e.team);
@@ -3056,7 +3102,7 @@ window.BL = window.BL || {};
       const sp0 = Math.min(1, (e.gk ? gv : hyp(e.vx || 0, e.vy || 0)) / 160);
       if ((e.mv ? sp0 < 0.08 : sp0 > 0.2) && !(now - (e.mvT ?? -9) < 0.15)) { e.mv = !e.mv; e.mvT = now; }
       const run = e.mv ? Math.max(sp0, 0.16) : Math.min(sp0, 0.15);
-      const sp = C.SPRITES[sid], sheet = BL.spriteImg(sid, "run"), N = sp.runFrames || 1;
+      const sp = C.SPRITES[sid], sheet = BL.spriteImg(sid, "run", shy), N = sp.runFrames || 1;
       const dt = U.clamp(now - (e.drawT ?? now), 0, 0.1); e.drawT = now;
       let rot = 0, ox = 0, oy = 0, sx = 1, sy = 1, k, pose = false, moving = false;
       // v210 · folhas de animação (C.SPRITES[id].anim): carrinho > gol > drible > bote > chute/passe > atordoado > (corrida) > parado.
@@ -3086,7 +3132,7 @@ window.BL = window.BL || {};
         else if ((k = A(e.kickT, an[e.kickKind === "shot" ? "shot" : "pass"].d)) >= 0) seq(e.kickKind === "shot" ? "shot" : "pass", k);
         else if (e.stun > 0) { const kk = 1 - e.stun / Math.max(e.stun, e.stunMax || 0.5), fr = (e.stunMax || 0) >= 0.55 ? [0, 1, 2, 3, 3, 4, 5] : [0, 1, 1, 0]; aname = "stun"; afi = fr[Math.min(fr.length - 1, Math.floor(kk * fr.length))]; } // curto: cambaleia; longo: vai ao chão e levanta
         else if (run <= 0.15) { aname = "idle"; afi = Math.floor(now * an.idle.fps + seed) % an.idle.n; }
-        strip = aname && BL.spriteImg(sid, "a:" + aname);
+        strip = aname && BL.spriteImg(sid, "a:" + aname, shy);
       }
       if (strip) { if (aname === "slide" || aname === "tack") pose = true; }
       else if (e.slide > 0 || (e.stun > 0 && A(e.slideT, 1.1) >= 0)) { rot = -1.3; oy = -4; pose = true; } // carrinho: deitado, pés para a frente (e no chão se errou)
@@ -3112,7 +3158,7 @@ window.BL = window.BL || {};
       e.spr = { im: use, fi, n, rot, px }; e.sprHH = an ? an.hh * szk : use.height * px;
       // anel do time e, v209, sombra de contato nos pés (sem ela o desenho parecia flutuar); a sombra sobe junto quando ele pula
       const fy = e.y + C.SPRITE_FEET, air = Math.max(0, -oy);
-      const aura = e.p && (e.p.rarity === "despertado" && C.AWAKE_AURA ? C.AWAKE_AURA : e.p.boss && C.BOSS_AURA && C.BOSS_AURA[e.p.charId]) || (e.p && e.p.goldTeam && C.GOLDEN_TEAM && C.GOLDEN_TEAM.aura) || (e.p && e.p.gpAura); // v628: aura exclusiva do Game Pass (só visual) // v582: Time Dourado // v552: Despertado = aura dourada // v460 (Mickey): o Boss joga com uma aura na cor dele
+      const aura = e.p && (e.p.rarity === "despertado" && C.AWAKE_AURA ? C.AWAKE_AURA : e.p.boss && C.BOSS_AURA && C.BOSS_AURA[e.p.charId]) || (e.p && e.p.shiny && C.SHINY_LOOK && BL.shinyAuraHex(e.p.charId)) || (e.p && e.p.goldTeam && C.GOLDEN_TEAM && C.GOLDEN_TEAM.aura) || (e.p && e.p.gpAura); // v628: aura exclusiva do Game Pass (só visual) // v582: Time Dourado // v552: Despertado = aura dourada // v460 (Mickey): o Boss joga com uma aura na cor dele
       if (aura) {
         const hh = e.sprHH || 60, pu = 0.5 + 0.5 * Math.sin(now * 4 + seed), cy = fy - hh * 0.5, rgb = aura.match(/\w\w/g).map((h) => parseInt(h, 16)).join(",");
         ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -3405,7 +3451,7 @@ window.BL = window.BL || {};
       const teamCol = [{ fill: "#146CFF", ring: "#26D9FF", txt: "#fff" }, boss ? { fill: "#1a0a0e", ring: "#ffb02e", txt: "#ffd27a" } : { fill: "#f2f5ff", ring: "#0A1124", txt: "#0A1124" }];
       for (const e of IMG.persp ? [...this.ents].sort((p, q) => p.y - q.y) : this.ents) { // v222: quem está mais na frente é desenhado por cima
         this.at(ctx, e.x, e.y, false, e.y + C.SPRITE_FEET);
-        const col = teamCol[e.team], im = e.gk ? BL.spriteImg(C.GK_SPRITE, "a:idle") : e.p && BL.fieldSprite(e.p.charId);
+        const col = teamCol[e.team], im = e.gk ? BL.spriteImg(C.GK_SPRITE, "a:idle") : e.p && BL.spriteImg(e.p.charId, "field", e.p.shiny);
         if (!e.gk && e.skNinja > this.time) ctx.globalAlpha = this.skAlpha(e); // v623: Ninja Invisível
         if (im) this.drawSprite(ctx, e, im, e.gk ? { ring: e.team === 0 || e.own ? "#ffd23f" : "#ff4f8b" } : col, e === b.owner, boss); // v216: anel do goleiro amarelo (nosso) / rosa (deles)
         else {

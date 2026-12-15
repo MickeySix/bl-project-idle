@@ -67,7 +67,7 @@ window.BL = window.BL || {};
       const rows = await r.json().catch(() => []);
       return rows[0] || { state: null, rev: 0, diamonds: 0 };
     },
-    save(state, rev, spent, keepalive) { return O.call("save", { state, rev, spent }, keepalive); },
+    save(state, rev, spent, keepalive) { return O.call("save", { state, rev, spent, power: BL.teamPower ? BL.teamPower(state) : 0 }, keepalive); }, // v732: força para o ranking
     drop() { return O.call("diamante", {}); },
   };
 })();
