@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "732";
+BL.BUILD = "733";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1696,6 +1696,40 @@ BL.CONFIG = {
     // v732: os outros usam cor automática; estes ganharam cor fixa porque a automática ficava parecida com o original
     lavinho: { hair: "#3fd0ff", aura: "#ffb02e" }, "charles-chevalier": { hair: "#ff4fa0", aura: "#7a5cff" },
     "chris-prince": { hair: "#7cff6b", aura: "#ffd23f" }, marin: { hair: "#ff5a8a", aura: "#4fe3ff", seedY: 0.08 }, // seedY: pula o boné
+  },
+  // v733 (Mickey 2026-12-15): um amigo ficou perdido no começo. TRILHA de objetivos (um passo por vez na barra do campo, botão Ir e prêmio).
+  // k: win/chest/steal/daily (contam desde que o passo abriu), exp (envio ou volta), stage (fase do Ato 1), ev, item, skill, roster, lvl, clear (m = Ato zerado), mis (missões resgatadas), dex, flag (o jogo marca ao abrir a tela).
+  // go: o que o botão Ir clica. Conta antiga (30+ vitórias ou já no Ato 2) começa com a trilha completa.
+  TRAIL: [
+    { id: "w1", t: "Vença sua 1ª partida", why: "A partida joga sozinha. Vencendo, você avança de fase e o time ganha XP.", k: "win", n: 1, rw: [{ k: "gold", n: 200 }] },
+    { id: "st3", t: "Chegue à fase 1-3", why: "Cada vitória leva para a próxima fase. O Mapa mostra o caminho até o Boss.", k: "stage", n: 3, go: "#railMap", rw: [{ k: "sup", id: "pr-basica", n: 20 }] },
+    { id: "ev", t: "Distribua pontos de EV no seu jogador", why: "Toda partida dá EV. Clique no seu jogador e escolha o atributo que vai crescer.", k: "ev", n: 1, go: "#myTeam .mini-card[data-ev]", rw: [{ k: "gold", n: 200 }] },
+    { id: "bau", t: "Abra um baú nos Espólios", why: "Gols e vitórias soltam baús com Gold e itens.", k: "chest", n: 1, go: "#railChests", rw: [{ k: "sup", id: "agua", n: 3 }] },
+    { id: "roubo", t: "Roube seu 1º jogador", why: "Com Proposta na Mochila, cada vitória tenta roubar o adversário. Quanto mais forte a Proposta, maior a chance.", k: "steal", n: 1, go: "#railBag", rw: [{ k: "sup", id: "pr-basica", n: 30 }] },
+    { id: "missao", t: "Resgate sua 1ª Missão", why: "As Missões contam uma história e dão prêmios em ordem.", k: "mis", n: 1, go: "#railMis", rw: [{ k: "gold", n: 300 }] },
+    { id: "diaria", t: "Pegue a recompensa Diária", why: "Todo dia tem prêmio. Entrar dias seguidos dá prêmios maiores.", k: "daily", n: 1, go: '.dock-menu [data-open="diaria"]', rw: [{ k: "gold", n: 200 }] },
+    { id: "item", t: "Equipe um item num jogador", why: "Chuteira, caneleira e camisa deixam o jogador mais forte. Equipe pela Mochila.", k: "item", n: 1, go: "#railBag", rw: [{ k: "chest", id: "padrao", n: 1 }] },
+    { id: "exped", t: "Mande um jogador na Expedição", why: "Quem está fora do time pode trabalhar sozinho e voltar com XP, Gold e itens.", k: "exp", n: 1, go: '.dock-menu [data-open="expedicao"]', rw: [{ k: "gold", n: 300 }] },
+    { id: "lv20", t: "Leve um jogador ao Nv 20", why: "Vencer fases mais altas sobe o nível mais rápido.", k: "lvl", n: 20, rw: [{ k: "sup", id: "pr-basica", n: 30 }] },
+    { id: "boss1", t: "Vença o Boss do Ato 1 e libere o 2×2", why: "O Boss fica na fase 1-10. Vencendo, abre o próximo Ato e mais telas do jogo.", k: "clear", m: 0, n: 1, go: "#railMap", rw: [{ k: "chest", id: "azul", n: 1 }, { k: "gold", n: 500 }] },
+    { id: "hab", t: "Equipe uma habilidade no time", why: "Habilidades são jogadas especiais que o time usa sozinho na partida.", k: "skill", n: 1, go: "#dockSkills .sk-slot", rw: [{ k: "gold", n: 400 }] },
+    { id: "dex5", t: "Tenha 5 personagens na Coleção", why: "Cada personagem novo que você rouba entra na Coleção, no PC.", k: "dex", n: 5, go: '.dock-menu [data-open="players"]', rw: [{ k: "sup", id: "pr-forte", n: 10 }] },
+    { id: "rank", t: "Veja sua posição no Ranking", why: "O Ranking mede a força do seu time contra jogadores reais: semana, temporada e geral.", k: "flag", n: 1, go: '.tb-ico[data-open="ranking"]', rw: [{ k: "gold", n: 500 }] },
+    { id: "r3", t: "Tenha 3 jogadores no elenco", why: "O 3×3 pede 3 jogadores. Continue roubando.", k: "roster", n: 3, go: "#railBag", rw: [{ k: "sup", id: "pr-forte", n: 10 }] },
+    { id: "boss2", t: "Vença o Boss do Ato 2 e libere o 3×3", why: "Liberando o Ato 2 abrem também Guilda, PvP e Líderes.", k: "clear", m: 1, n: 1, go: "#railMap", rw: [{ k: "chest", id: "epico", n: 1 }, { k: "gold", n: 800 }] },
+    { id: "r4", t: "Tenha 4 jogadores no elenco", why: "O 4×4 pede 4 jogadores.", k: "roster", n: 4, go: "#railBag", rw: [{ k: "sup", id: "pr-forte", n: 15 }] },
+    { id: "boss3", t: "Vença o Boss do Ato 3 e libere o 4×4", why: "No 4×4 entram as formações e a tática completa.", k: "clear", m: 2, n: 1, go: "#railMap", rw: [{ k: "chest", id: "lendario", n: 1 }, { k: "gold", n: 1000 }] },
+  ],
+  // v733: botões da dock que só aparecem liberados depois (chave = data-open; rmt, clan, pvp para os outros). roster = jogadores no elenco, clear = Ato zerado (0 = Ato 1).
+  DOCK_LOCK: {
+    expedicao: { roster: 2, t: "Libera com 2 jogadores no elenco" },
+    leilao: { clear: 0, t: "Libera ao vencer o Boss do Ato 1" },
+    rmt: { clear: 0, t: "Libera ao vencer o Boss do Ato 1" },
+    boss: { clear: 0, t: "Libera ao vencer o Boss do Ato 1" },
+    wildcard: { clear: 0, t: "Libera ao vencer o Boss do Ato 1" },
+    lideres: { clear: 1, t: "Libera ao vencer o Boss do Ato 2" },
+    clan: { clear: 1, t: "Libera ao vencer o Boss do Ato 2" },
+    pvp: { clear: 1, t: "Libera ao vencer o Boss do Ato 2" },
   },
   WC_FOUNDER: { on: true, total: 100, brl: 80 }, // v731 (Mickey 2026-12-15): venda ligada
   // v730: Centro de Treinamento (CT) dentro do Wildcard, estilo Clash: tudo pago com Gold e tempo real. Nenhuma construção passa do nível do CT.

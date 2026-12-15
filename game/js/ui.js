@@ -467,9 +467,7 @@
       ? (pick ? "Treinando. Escolha a fase em que vai jogar quando sair do treino." : "Treinando. Ao sair, você volta para a fase marcada.")
       : `Modo ${map.mode} zerado: clique numa fase para jogar nela.`;
     $("objStage").textContent = G.stageLabel();
-    { const gb = $("goalBar"); if (gb) { const on = G.prologue() && !G.dev; gb.hidden = !on; // v722 (Mickey): meta clara do 1º dia
-      if (on) { const b = C.MAPS[0].boss, bn = b && BL.CHAR_BY_ID[b.charId] ? (BL.CHAR_BY_ID[b.charId].short || BL.CHAR_BY_ID[b.charId].name) : "Boss", st = Math.min(C.STAGES_PER_MAP, pr.stage || 1);
-        gb.innerHTML = `<small>Meta</small><b>Vença ${esc(bn)} na fase 1-${C.STAGES_PER_MAP} e libere o 2×2</b><span class="gb-bar"><i style="width:${Math.round((st - 1) / (C.STAGES_PER_MAP - 1) * 100)}%"></i></span><em>Fase 1-${st}</em>`; } } }
+    goalBarDraw(); // v733: a barra virou a Trilha de objetivos
     const span = (map.levelMax - map.levelMin + 1) / C.STAGES_PER_MAP;
     $("objLevels").textContent = G.isBoss() ? `BOSS · Nv ${map.boss.level}` : `Nv ${Math.round(map.levelMin + (pr.stage - 1) * span)}–${Math.round(map.levelMin + pr.stage * span - 1)}`;
     $("stages").innerHTML = Array.from({ length: C.STAGES_PER_MAP }, (_, i) => {
@@ -1530,7 +1528,7 @@
       openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: arraste até ${S.length} para os espaços (ou toque). Para tirar, arraste de volta para a lista. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid" data-dd-to="hbs">${cards}</div></div>`);
     },
     lideres() { gyOpen(); }, // v622
-    ranking() { openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
+    ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
       const a = G.state.analyzer, pr = G.state.progress;
@@ -2374,6 +2372,47 @@
   const tutLow = () => (G.match ? G.activePlayers().find((q) => { const e = G.healEnt(q.uid); return e && e.energy < 50; }) : null);
   const tutVestHeal = () => (G.vest && currentModal === "Vestiário" ? document.querySelector("#modalBody [data-vest-heal]:not([disabled])") : null);
   const tutLowCard = () => { const p = tutLow(); return p ? $("myTeam").querySelector(`.mini-card[data-ev="${p.uid}"]`) : null; };
+  // v733 (Mickey 2026-12-15) · TRILHA de objetivos na barra do campo (C.TRAIL): passo atual, progresso, Ir e Pegar prêmio; depois dela, a Missão atual
+  function goalBarDraw() { const gb = $("goalBar"); if (!gb) return; const s = G.state; if (!s || G.dev || !$("landing").hidden) { gb.hidden = true; return; }
+    const q = G.trailCur(), N = (C.TRAIL || []).length; let h = "";
+    if (q) { const p = Math.min(q.n, G.trailProg(q)), ok = p >= q.n, pct = Math.round(p / q.n * 100);
+      h = `<small>Objetivo ${G.trail().i + 1}/${N}</small><b title="${esc(q.why || "")}">${esc(q.t)}</b>${q.n > 1 ? `<span class="gb-bar"><i style="width:${pct}%"></i></span><em>${p}/${q.n}</em>` : ""}<i class="gb-rw" title="Prêmio">🎁 ${esc(G.rwText(q.rw))}</i>${ok ? `<button type="button" class="gb-go gb-claim" data-trail-claim>Pegar prêmio</button>` : q.go ? `<button type="button" class="gb-go" data-trail-go title="${esc(q.why || "")}">Ir</button>` : ""}`;
+      gb.classList.toggle("gb-ok", ok); }
+    else { const m = G.misCur(); if (m) { const p = Math.min(m.n, G.misProg()); h = `<small>Missão</small><b>${esc(m.goal)}</b>${m.n > 1 ? `<span class="gb-bar"><i style="width:${Math.round(p / m.n * 100)}%"></i></span><em>${p}/${m.n}</em>` : ""}<button type="button" class="gb-go${G.misReady() ? " gb-claim" : ""}" data-trail-mis>${G.misReady() ? "Pegar prêmio" : "Ver"}</button>`; } gb.classList.remove("gb-ok"); }
+    if (gb._h !== h) { gb._h = h; gb.innerHTML = h; } gb.hidden = !h; }
+  setInterval(goalBarDraw, 1200);
+  function trailHl(el) { if (!el) return; el.classList.add("trail-hl"); setTimeout(() => el.classList.remove("trail-hl"), 3500); }
+  window.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#goalBar")) return; e.stopPropagation(); // v733: captura antes do clique do campo
+    if (e.target.closest("[data-trail-claim]")) { const r = G.trailClaim(); if (r) { toast(`Objetivo cumprido! ${r.txt}`, "good"); } goalBarDraw(); return; }
+    if (e.target.closest("[data-trail-mis]")) { MODALS.missoes(); return; }
+    if (e.target.closest("[data-trail-go]")) { const q = G.trailCur(); if (!q || !q.go) return; const el = document.querySelector(q.go); if (!el) { toast(q.why || "Continue jogando para cumprir este objetivo."); return; }
+      const lk = el.closest(".dock-menu button") && dockKey(el.closest(".dock-menu button")); if (lk && G.dockLock(lk)) { toast(G.dockLock(lk)); trailHl(el.closest("button")); return; }
+      (el.closest(".rail-btn") || el).click(); trailHl(el.closest(".rail-btn") || el.closest("button") || el); }
+  }, true);
+  // v733 · dock que libera aos poucos (C.DOCK_LOCK): cadeado + aviso; o clique travado não abre nada
+  const dockKey = (b) => b.dataset.open || (b.hasAttribute("data-rmt-open") ? "rmt" : b.hasAttribute("data-clan-open") ? "clan" : b.hasAttribute("data-pvp-open") ? "pvp" : "");
+  function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
+  setInterval(dockLocks, 1500);
+  window.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".dock-menu button.dk-lock"); if (!b || !G.state) return; const t = G.dockLock(dockKey(b)); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); toast(`🔒 ${t}`); }, true);
+  // v733 · abertura de 4 telas antes do 1º jogo (state.introSeen); conta antiga pula
+  const INTRO = [
+    { h: "Bem-vindo ao BL PROJECT", p: "300 atacantes entraram aqui e só um sai como o melhor do mundo. Você é o <b>treinador</b> que vai montar esse time.", art: () => `<img src="img/logo-oficial.png" alt="">` },
+    { h: "A partida joga sozinha", p: "Seu time joga no automático. Você cuida de <b>quem joga</b>, dos <b>itens</b>, das <b>bebidas</b> no intervalo e da <b>tática</b>. Ganhando ou perdendo, todo mundo ganha XP e sobe de nível.", art: () => (G.state.roster[0] ? spr(G.state.roster[0].charId) : "") },
+    { h: "Roube os craques dos rivais", p: "Venceu? Com uma <b>Proposta</b> na Mochila você tenta <b>roubar</b> o adversário. Assim o elenco cresce e abre os modos: <b>1×1, 2×2, 3×3 e 4×4</b>.", art: () => ["shoei-barou", "meguru-bachira", "rin-itoshi"].map((id) => spr(id)).join("") },
+    { h: "Seu objetivo", p: "Vença o <b>Boss</b> de cada Ato, libere os modos e chegue ao topo do <b>Ranking</b>. A barra no alto do campo sempre mostra o <b>próximo passo</b> e o prêmio dele.", art: () => `<span class="in-cup">🏆</span>` },
+  ];
+  let introI = -1;
+  function introDraw() { const w = $("introX"); if (!w) return; const x = INTRO[introI];
+    w.innerHTML = `<div class="in-card"><div class="in-art">${x.art()}</div><h2>${x.h}</h2><p>${x.p}</p><div class="in-dots">${INTRO.map((_, i) => `<i class="${i === introI ? "on" : ""}"></i>`).join("")}</div><div class="in-ft">${introI ? `<button type="button" class="btn" data-in-back>Voltar</button>` : `<button type="button" class="btn" data-in-skip>Pular</button>`}<button type="button" class="btn btn-hot" data-in-next>${introI === INTRO.length - 1 ? "Bora jogar" : "Próximo"}</button></div></div>`; }
+  function introEnd() { const w = $("introX"); if (w) w.remove(); introI = -1; G.state.introSeen = 1; G.save(); if (G.match && G.match.paused && !G.vest && !G.prematch && !TUT.cur) G.match.paused = false; }
+  function introCheck() { const s = G.state; if (!s || s.introSeen || $("introX") || !$("landing").hidden || rouletteLock || G.dev) return;
+    if (((s.career || {}).wins || 0) > 0 || s.progress.map > 0 || (s.progress.stage || 1) > 1) { s.introSeen = 1; return; }
+    if (!G.match) return; const w = document.createElement("div"); w.id = "introX"; document.body.appendChild(w); introI = 0; G.match.paused = true; introDraw(); }
+  setInterval(introCheck, 800);
+  document.addEventListener("click", (e) => { if (!e.target.closest("#introX")) return;
+    if (e.target.closest("[data-in-skip]")) return introEnd();
+    if (e.target.closest("[data-in-back]")) { introI = Math.max(0, introI - 1); return introDraw(); }
+    if (e.target.closest("[data-in-next]")) { if (introI >= INTRO.length - 1) return introEnd(); introI++; introDraw(); } });
   const TUT_SEQ = [
     { id: "inicio", when: (t) => t.n >= 1, steps: [
       { at: tutMine, t: "Fala! Eu sou o <b>Mickey</b>. Este é o <b>seu jogador</b>: a partida roda sozinha, ele joga e você cuida do time. Ganhando ou perdendo, ele ganha XP e sobe de nível.", ok: "Entendi" }, // v723 (Mickey): começo em 3 passos; o resto aparece quando a função abre
@@ -2463,7 +2502,7 @@
     const s = G.state; if (!s || !$("landing").hidden) return;
     if (TUT.cur) return tutDraw();
     const m = G.match, t = tutSt();
-    if (G.dev || t.done.all || !m || m.training || G.pvpFight || rouletteLock) return;
+    if (G.dev || t.done.all || !m || m.training || G.pvpFight || rouletteLock || $("introX")) return;
     const inVest = !!(G.vest && currentModal === "Vestiário"); // v690: sequência com vest: true roda dentro do Vestiário (partida já pausada)
     if (!inVest && (m.paused || m.state === "ended" || currentModal || G.vest || G.prematch || (m.clock || 0) < 1.2 || Date.now() < (TUT.wait || 0))) return; // 8 s de respiro entre uma sequência e outra
     const q = TUT_SEQ.find((x) => !t.done[x.id] && !!x.vest === inVest && x.when(t)); if (!q) return;
@@ -2537,6 +2576,11 @@
   }
   setInterval(wcHall, 1000);
   document.addEventListener("click", (e) => { if (e.target.closest("[data-mdn-stay]")) closeModal(); });
+  // v733 (Mickey) · jornada no Mapa: onde você está, o próximo Boss e o que ele libera
+  function mpJourney() { const s = G.state, pr = s.progress, m = C.MAPS[pr.map], nx = C.MAPS[pr.map + 1], b = m && m.boss, bc = b && BL.CHAR_BY_ID[b.charId], bn = bc ? bc.short || bc.name : "Boss";
+    const beat = G.mapEverCleared(pr.map), need = nx ? Math.max(0, nx.size - s.roster.length) : 0;
+    const lib = !nx ? "o fim da jornada: suba as dificuldades" : `Ato ${pr.map + 2} · ${nx.mode}${need ? ` <small>(+${need} jogador${need > 1 ? "es" : ""} no elenco)</small>` : ""}`;
+    return `<div class="mp-jr"><span class="jr-now"><small>Você está aqui</small><b>Ato ${pr.map + 1} · fase ${G.stageLabel()}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-boss${beat ? " ok" : ""}"><small>${beat ? "Boss vencido" : "Próximo Boss"}</small><b>${esc(bn)} · fase ${pr.map + 1}-${C.STAGES_PER_MAP}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-lib"><small>${beat ? "Liberado" : "Libera"}</small><b>${lib}</b></span></div>`; }
   function mapaHtml() {
     const s = G.state, pr = s.progress, act = mpUi.act ?? pr.map, m = C.MAPS[act], diff = MP_DIFFS[mpUi.diff ?? G.diff()], cur = act === pr.map, open = G.mapUnlocked(act);
     const pick = cur && G.canPickStage(), dLock = diff.i !== G.diff();
@@ -2553,6 +2597,7 @@
       <div class="mp-top"><button type="button" class="mp-dd" data-mp-dd="1" aria-expanded="${mpUi.dd}">${mpSkull(diff.c)}<span>${diff.name}</span><b>${mpUi.dd ? "▴" : "▾"}</b></button>
         ${mpUi.dd ? `<div class="mp-ddl">${MP_DIFFS.map((d) => `<button type="button" data-mp-diff="${d.id}" class="${d.i === diff.i ? "on" : ""}">${mpSkull(d.c)}<span>${d.name}</span><i>${G.diffUnlocked(d.i) ? (d.levels ? `+${d.levels} Nv · ×${String(d.reward).replace(".", ",")}` : "") : "🔒"}</i></button>`).join("")}</div>` : ""}</div>
       <div class="mp-tabs">${C.MAPS.map((mm, i) => `<button type="button" data-mp-act="${i}" class="${i === act ? "on" : ""} ${G.mapUnlocked(i) ? "" : "locked"}">Ato ${i + 1}<small>${G.mapUnlocked(i) ? mm.mode : "🔒"}</small></button>`).join("")}</div>
+      ${mpJourney()}
       <div class="mp-board mp-art-on">
         <i class="mp-bart" aria-hidden="true" style="background-position:${(act % 5) * 25}% ${act < 5 ? 0 : 100}%"></i>
         <svg class="mp-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" class="mp-path"/>${!dLock && open ? `<polyline points="${donePts}" class="mp-path done"/>` : ""}</svg>
@@ -3239,7 +3284,7 @@
   // v722 (Mickey): presente de boas-vindas (dia 1, 2, 3 e 7 de acesso)
   function welcomeGift(force) {
     const s = G.state; if (!s || !C.WELCOME_GIFT) return false;
-    if (!force && (!G.welcomeCan().length || G.dev || TUT.cur || currentModal || G.prematch || G.vest || rouletteLock)) return false;
+    if (!force && (!G.welcomeCan().length || G.dev || TUT.cur || currentModal || G.prematch || G.vest || rouletteLock || !s.introSeen || $("introX"))) return false; // v733: depois da abertura
     const w = G.welcome();
     const cards = C.WELCOME_GIFT.map((g) => { const got = w.got[g.day], can = !got && w.n >= g.day;
       return `<div class="wg-card${got ? " got" : can ? " can" : ""}"><small>Dia ${g.day}</small><b>${esc(G.rwText(g.rw))}</b>${got ? `<em>Resgatado</em>` : can ? `<button type="button" class="btn btn-hot" data-wg="${g.day}">Resgatar</button>` : `<em>Volte em ${g.day - w.n} dia${g.day - w.n > 1 ? "s" : ""}</em>`}</div>`; }).join("");

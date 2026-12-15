@@ -1713,6 +1713,29 @@ window.BL = window.BL || {};
       return this.mis().c[q.k] || 0; },
     misReady() { const q = this.misCur(); return !!q && this.misProg() >= q.n; },
     misOk(q, c) { if (!c) return true; return q.k === "stage" ? c.map === q.m && c.st === q.st : q.k === "tac" ? c.sz === q.sz && c.t === q.t : q.k === "mode" ? c.sz === q.sz : q.k === "margin" ? c.gd >= q.d : q.k === "hat" ? c.g >= q.d : q.k === "dif" ? c.d >= q.d : true; }, // v538: missões de partida
+    // v733 (Mickey 2026-12-15) · TRILHA de objetivos (C.TRAIL), um passo por vez: state.trail { i, c: {evento: n desde que o passo abriu}, f: {id: 1} }
+    trail() { const s = this.state; if (!s.trail) { const vet = ((s.career || {}).wins || 0) >= 30 || (s.progress && s.progress.map > 0); s.trail = { i: vet ? (C.TRAIL || []).length : 0, c: {}, f: {} }; } return s.trail; },
+    trailCur() { return this.state ? (C.TRAIL || [])[this.trail().i] || null : null; },
+    trailProg(q = this.trailCur()) { if (!q) return 0; const s = this.state, t = this.trail(), pr = s.progress;
+      switch (q.k) {
+        case "stage": return pr.map > 0 ? q.n : Math.max(pr.stage || 1, pr.reach || 1);
+        case "ev": return s.roster.some((p) => BL.evTotal(p) > 0) ? 1 : 0;
+        case "item": return s.roster.some((p) => p.items && Object.values(p.items).some(Boolean)) ? 1 : 0;
+        case "skill": return this.teamSkills().length;
+        case "roster": return s.roster.length;
+        case "lvl": return Math.max(0, ...s.roster.map((p) => p.level));
+        case "clear": return this.mapEverCleared(q.m) || pr.map > q.m ? 1 : 0;
+        case "mis": return this.mis().i;
+        case "dex": return Object.keys(this.dex()).length;
+        case "exp": return (t.c.exp || 0) + (this.exp().cur ? 1 : 0);
+        case "flag": return t.f[q.id] ? 1 : 0;
+        default: return t.c[q.k] || 0; } },
+    trailReady() { const q = this.trailCur(); return !!q && this.trailProg(q) >= q.n; },
+    trailFlag(id) { if (this.state) this.trail().f[id] = 1; },
+    trailClaim() { const q = this.trailCur(); if (!q || !this.trailReady()) return null; const t = this.trail(); t.i++; t.c = {}; const txt = this.grantRw(q.rw); this.pushLog(`Objetivo cumprido: ${q.t}. Prêmio: ${txt}`, "steal"); this.save(); this.emit("resources"); this.emit("roster"); return { q, txt }; },
+    // v733 · botão da dock travado (C.DOCK_LOCK): devolve o texto do cadeado ou ""
+    dockLock(k) { const L = (C.DOCK_LOCK || {})[k], s = this.state; if (!L || !s || this.dev) return ""; if (k === "wildcard" && s.wcFounder) return "";
+      if (L.roster && s.roster.length < L.roster) return L.t; if (L.clear != null && !this.mapEverCleared(L.clear) && !(s.progress.map > L.clear)) return L.t; return ""; },
     // v722 (Mickey) · prêmios simples: gold, baú, suprimento (Propostas), bebida, XP
     grantRw(rw) { const s = this.state, out = []; (rw || []).forEach((r) => { if (r.k === "gold") { s.gold += r.n; out.push(`${r.n.toLocaleString("pt-BR")} Gold`); } else if (r.k === "chest") { for (let i = 0; i < r.n; i++) this.addChest(r.id); out.push(`${r.n}× ${(C.CHEST_KINDS[r.id] || {}).name || "Baú"}`); } else if (r.k === "sup") { this.cons()[r.id] = (this.cons()[r.id] || 0) + r.n; out.push(`${r.n}× ${(C.SUPPLIES[r.id] || {}).name || r.id}`); } else if (C.CONSUMABLES[r.k]) { this.cons()[r.k] = (this.cons()[r.k] || 0) + r.n; out.push(`${r.n}× ${C.CONSUMABLES[r.k].name}`); } else if (r.k === "xp") { this.giveXp(r.n); out.push(`${r.n} XP`); } }); return out.join(" + "); },
     rwText(rw) { return (rw || []).map((r) => r.k === "gold" ? `${r.n.toLocaleString("pt-BR")} Gold` : r.k === "chest" ? `${r.n}× ${(C.CHEST_KINDS[r.id] || {}).name || "Baú"}` : r.k === "sup" ? `${r.n}× ${(C.SUPPLIES[r.id] || {}).name || r.id}` : C.CONSUMABLES[r.k] ? `${r.n}× ${C.CONSUMABLES[r.k].name}` : `${r.n} XP`).join(" + "); },
@@ -1736,7 +1759,7 @@ window.BL = window.BL || {};
     wkClaim(id) { const w = this.weekly(), q = (C.WEEKLY || []).find((x) => x.id === id); if (!q || w.got[id] || (w.c[id] || 0) < q.n) return false; w.got[id] = 1; const s = this.state;
       q.rw.forEach((r) => { if (r.k === "gold") s.gold += r.n; else if (r.k === "chest") { for (let i = 0; i < r.n; i++) this.addChest(r.id); } else if (r.k === "sup") this.cons()[r.id] = (this.cons()[r.id] || 0) + r.n; });
       this.save(); this.emit("resources"); return true; },
-    misEv(k, n = 1, ctx) { if (!this.state || !n) return; if (C.WEEKLY && C.WEEKLY.some((x) => x.id === k)) { const w = this.weekly(); w.c[k] = (w.c[k] || 0) + n; } const m = this.mis(), q = this.misCur(); if (!q) return;
+    misEv(k, n = 1, ctx) { if (!this.state || !n) return; if (this.state.trail) { const tc = this.state.trail.c; tc[k] = (tc[k] || 0) + n; } /* v733: trilha */ if (C.WEEKLY && C.WEEKLY.some((x) => x.id === k)) { const w = this.weekly(); w.c[k] = (w.c[k] || 0) + n; } const m = this.mis(), q = this.misCur(); if (!q) return;
       if (q.k === k && this.misOk(q, ctx)) m.c[k] = (m.c[k] || 0) + n;
       if (!m.note && this.misReady()) { m.note = 1; this.pushLog(`Missão concluída: ${q.goal}. Resgate o prêmio em Missões.`, "steal"); } },
     misClaim() { const q = this.misCur(); if (!q || !this.misReady()) return { ok: false, msg: "Missão ainda não concluída." };

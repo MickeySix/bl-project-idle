@@ -5451,3 +5451,44 @@ body.dd-on, body.dd-on * { cursor: grabbing !important; }
 .rk-pop .rk-board { margin: 0 auto; max-height: 70vh; overflow: auto; }
 /* v732 · Shine exclusivo: brilho da cor da aura do personagem em volta do desenho */
 canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 0 7px var(--shy, #ffd23f)); }
+
+/* v733 (Mickey 2026-12-15) · Trilha de objetivos na barra do campo, dock que libera aos poucos, abertura, jornada no Mapa */
+.goal-bar { gap: 9px; }
+.goal-bar.gb-ok { border-color: rgba(255,210,74,.75); }
+.goal-bar .gb-rw { font: 700 11px var(--f-body); font-style: normal; color: #ffd24a; white-space: nowrap; }
+.goal-bar .gb-go { pointer-events: auto; cursor: pointer; border: 0; border-radius: 8px; padding: 5px 13px; font: italic 900 12px var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: #fff; background: linear-gradient(90deg, #146CFF, #26D9FF); box-shadow: 0 2px 10px rgba(38,217,255,.35); white-space: nowrap; }
+.goal-bar .gb-go:hover { filter: brightness(1.15); }
+.goal-bar .gb-claim { color: #241800; background: linear-gradient(90deg, #ffb02e, #ffd24a); animation: gbPulse .9s ease-in-out infinite alternate; }
+@keyframes gbPulse { from { box-shadow: 0 0 0 rgba(255,210,74,0); } to { box-shadow: 0 0 16px rgba(255,210,74,.85); } }
+.trail-hl { outline: 3px solid #ffd24a !important; outline-offset: 3px; border-radius: 10px; animation: trailHl .6s ease-in-out 5 alternate; }
+@keyframes trailHl { to { outline-color: rgba(255,210,74,.2); } }
+.dock-menu button.dk-lock { opacity: .42; filter: grayscale(.85); }
+.dock-menu button.dk-lock .ml::after { content: " 🔒"; font-size: 10px; }
+#introX { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(3,7,22,.82); backdrop-filter: blur(3px); }
+#introX .in-card { width: min(520px, 92vw); padding: 26px 28px 20px; border-radius: 18px; text-align: center; border: 1px solid rgba(38,217,255,.45); background: linear-gradient(180deg, #0d1a45, #070d28); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); color: #dbe6ff; }
+#introX .in-art { height: 150px; display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-bottom: 10px; }
+#introX .in-art img { max-height: 150px; max-width: 100%; image-rendering: auto; }
+#introX .in-art img.spr { height: 140px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+#introX .in-cup { font-size: 96px; line-height: 1; filter: drop-shadow(0 0 18px rgba(255,210,74,.6)); }
+#introX h2 { margin: 6px 0 8px; font: italic 900 26px var(--f-display); text-transform: uppercase; color: #fff; letter-spacing: .02em; }
+#introX p { margin: 0 auto 14px; max-width: 420px; font: 500 15px/1.5 var(--f-body); color: #c7d6ff; }
+#introX p b { color: #26D9FF; }
+#introX .in-dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 16px; }
+#introX .in-dots i { width: 9px; height: 9px; border-radius: 99px; background: rgba(160,190,255,.25); }
+#introX .in-dots i.on { width: 24px; background: #26D9FF; }
+#introX .in-ft { display: flex; justify-content: space-between; gap: 10px; }
+#introX .in-ft .btn-hot { min-width: 150px; }
+.mp-jr { display: flex; align-items: stretch; gap: 6px; margin: 8px 0; }
+.mp-jr > span { flex: 1; display: grid; gap: 2px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(38,217,255,.3); background: rgba(6,12,36,.7); min-width: 0; }
+.mp-jr small { font: italic 900 10px var(--f-display); text-transform: uppercase; letter-spacing: .05em; color: #8fa6d8; }
+.mp-jr b { font: 800 12px/1.25 var(--f-body); color: #e8efff; }
+.mp-jr > span { padding: 6px 8px; }
+.mp-jr .jr-ar { font-size: 16px; }
+.mp-jr b small { font: 600 11px var(--f-body); text-transform: none; color: #ffb02e; letter-spacing: 0; }
+.mp-jr .jr-now { border-color: rgba(38,217,255,.7); }
+.mp-jr .jr-now b { color: #26D9FF; }
+.mp-jr .jr-boss { border-color: rgba(255,63,94,.6); }
+.mp-jr .jr-boss.ok { border-color: rgba(46,224,106,.6); }
+.mp-jr .jr-lib b { color: #ffd24a; }
+.mp-jr .jr-ar { align-self: center; font: 900 20px var(--f-display); font-style: normal; color: #26D9FF; }
+@media (max-width: 900px) { .goal-bar .gb-rw { display: none; } .mp-jr { flex-wrap: wrap; } .mp-jr .jr-ar { display: none; } #introX .in-art { height: 110px; } }
