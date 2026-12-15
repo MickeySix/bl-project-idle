@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "738";
+BL.BUILD = "739";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1362,6 +1362,7 @@ BL.CONFIG = {
     // v533 (Mickey): Master Contract (ex-Contrato Blue Lock) saiu da Loja de Diamantes
     // v511 (Mickey): itens do treinador saíram da Loja de Diamantes (seguem nos baús)
     // v510 (Mickey): itens de XP (Vídeo, Treino extra, Camp) saíram da Loja de Diamantes
+    { id: "treino-solo", cat: "permanentes", name: "Centro de Treino Solo", perm: "treinoSolo", ban: "img/loja/treino-solo-banner.jpg", tier: "lendario", stars: 3, dia: 650, desc: "Permanente: 1 jogador de fora do time treina sozinho e ganha o XP de titular a cada partida, com o jogo aberto." }, // v739 (Mickey 2026-12-15)
     { id: "mod-cura", cat: "permanentes", name: "Módulo de Descanso", perm: "healModule", ban: "img/loja/modulo-descanso-banner.jpg", tier: "epico", stars: 3, dia: 250, desc: "Permanente: energia cheia em todo intervalo." }, // v509 (Mickey) · v521: card no estilo da arte do Mickey (Épico, 3 estrelas, ∞) · v711: arte nova do Mickey em alta (banco com lua)
     { id: "vip-30", cat: "vip", name: "VIP · Cura automática — 30 dias", vip: 30, dia: 100, desc: "30 dias de Cura automática: usa Água ou Gatorade sozinho quando a energia cai abaixo de 50%. Comprar de novo soma mais 30 dias." }, // v718 (Mickey): VIP volta à loja
     { id: "gamepass", cat: "vip", name: "Game Pass", gp: true, icon: "img/loja/gamepass.jpg", dia: 100, desc: "Trilha Premium da temporada: prêmios melhores em todos os 200 níveis e as auras exclusivas dos níveis 100 e 200." } /* v628: abre a tela do Game Pass (js/gamepass.js); dia = C.GAMEPASS.price */, // v513 (Mickey): VIP 30 dias saiu; aqui só o Game Pass, que ainda será feito
@@ -1738,6 +1739,15 @@ BL.CONFIG = {
     vestiario: [{ k: "sup", id: "agua", n: 2 }], bau: [{ k: "chest", id: "padrao", n: 1 }], missoes: [{ k: "gold", n: 300 }],
     tecnico: [{ k: "gold", n: 300 }], fichas: [{ k: "sup", id: "fi-branca", n: 3 }], soneca: [{ k: "gold", n: 300 }],
   },
+  // v739 (Mickey 2026-12-15): Treino Solo. Preço na Loja de Diamantes (DIA_PRODUCTS "treino-solo"); exercícios só visuais (a animação do próprio personagem)
+  TREINO_SOLO: { dia: 650, rot: 9, drills: [
+    { id: "auto", name: "Rodízio", ic: "🔁", desc: "Troca de exercício sozinho" },
+    { id: "chute", name: "Finalização", ic: "🎯", desc: "Chutes no gol com rede", anim: "shot" },
+    { id: "passe", name: "Passe na parede", ic: "🧱", desc: "Toca e recebe de volta", anim: "pass" },
+    { id: "drible", name: "Drible nos cones", ic: "🔶", desc: "Zigue-zague com a bola", anim: "drib" },
+    { id: "desarme", name: "Desarme", ic: "🛡️", desc: "Bote no boneco", anim: "tack" },
+    { id: "tiro", name: "Tiro de corrida", ic: "⚡", desc: "Sprint ida e volta" },
+  ] },
   PIP_SPEED: 1.1, // v734b (Mickey 2026-12-15): partida vista no Picture-in-Picture roda 10% mais rápido e sem tremida de tela
   WC_FOUNDER: { on: true, total: 100, brl: 80 }, // v731 (Mickey 2026-12-15): venda ligada
   // v730: Centro de Treinamento (CT) dentro do Wildcard, estilo Clash: tudo pago com Gold e tempo real. Nenhuma construção passa do nível do CT.

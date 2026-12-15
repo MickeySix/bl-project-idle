@@ -883,7 +883,11 @@ window.BL = window.BL || {};
       an.xp += xp; an.goldGained += gold; an.goalsFor += r.score[0]; an.goalsAgainst += r.score[1];
       s.gold += gold;
       const fastTo = r.win && C.XP_RULE && C.XP_RULE.fast && pr.map < C.XP_RULE.fast.maps ? Math.min(this.map.levelMax, this.map.levelMin + Math.round(stage * (this.map.levelMax - this.map.levelMin + 1) / C.STAGES_PER_MAP)) : 0; // v688: nível mínimo depois de vencer a fase
-      const ups = this.giveXp(xp, this.match && this.match.played ? this.activePlayers().concat(this.match.played) : null, false, { acc: Math.round(xp * accK), fastTo }); // v585: teto de níveis // v139: reserva que entrou também ganha
+      const tsP = s.treinoSolo && (typeof document === "undefined" || !document.hidden || BL.pipOn) ? this.tsPlayer() : null, tsL0 = tsP ? tsP.level : 0; // v739: Treino Solo só com o jogo aberto (aba visível ou PiP)
+      let xpList = this.match && this.match.played ? this.activePlayers().concat(this.match.played) : null; if (tsP) { xpList = (xpList || this.activePlayers()).slice(); if (!xpList.includes(tsP)) xpList.push(tsP); else tsP._dup = 1; }
+      const ups = this.giveXp(xp, xpList, false, { acc: Math.round(xp * accK), fastTo }); // v585: teto de níveis // v139: reserva que entrou também ganha
+      if (tsP && !tsP._dup) { const t = this.ts(), d = this.dayKey(); if (t.day !== d) { t.day = d; t.dxp = 0; } t.xp += xp; t.dxp += xp; t.n++; t.lv += tsP.level - tsL0; t.last = { xp, up: tsP.level - tsL0, at: Date.now() }; this.emit("treinoXp", { p: tsP, xp, up: tsP.level - tsL0 }); }
+      if (tsP) delete tsP._dup;
       // pontos de EV vão para o banco da conta (distribui na janela do jogador)
       const ev = (r.win ? C.EV_WIN : C.EV_LOSS) * (boss ? C.BOSS_REWARD_MULT : 1);
       const evx = ev * (1 + (this.mgrFx().ev || 0)) + (s.evCarry || 0), evn = Math.floor(evx + 1e-9); s.evCarry = evx - evn; // v473: itens do treinador (fração guardada para a próxima)
@@ -1014,7 +1018,7 @@ window.BL = window.BL || {};
     // modo dev: os 4 slots liberados e qualquer jogador (até escalado ou de teste) pode treinar, só para ver as animações
     wcUnlocked() { return this.dev ? C.WILDCARD_SLOTS : this.wc().unlocked; },
     wcLineup() { return this.dev ? new Set() : new Set(this.activePlayers().map((p) => p.uid)); },
-    wcEligible() { const on = this.wcLineup(), w = this.wc(), pool = this.dev ? this.state.roster.concat((this.devFill || []).filter(Boolean)) : this.state.roster; return pool.filter((p) => !on.has(p.uid) && !w.slots.includes(p.uid) && !this.isAway(p.uid)); },
+    wcEligible() { const on = this.wcLineup(), w = this.wc(), pool = this.dev ? this.state.roster.concat((this.devFill || []).filter(Boolean)) : this.state.roster; return pool.filter((p) => !on.has(p.uid) && !w.slots.includes(p.uid) && !this.isAway(p.uid) && p.uid !== (this.state.ts || {}).pid); }, // v739: quem está no Treino Solo não entra na Cápsula
     // v124 (Mickey): o XP do Wildcard é dividido entre quem treina (1 = 100%, 2 = 50% cada, 3 = 33,3%, 4 = 25%)
     wcRate(n) { return (C.WILDCARD_XP_PER_MIN * (1 + C.WC_CT.builds.caps.xp * (this.ctLv("caps") - 1))) / Math.max(1, n); }, // v730: Cápsulas do CT dão +5%/nível
     wcPlayers() { const w = this.wc(); return w.slots.map((u) => u && this.player(u)).filter(Boolean); },
@@ -1025,6 +1029,17 @@ window.BL = window.BL || {};
       w.slots[i] = uid; this.save(); this.emit("wildcard"); return true;
     },
     wcRemove(i) { const w = this.wc(); this.wcTick(); w.slots[i] = null; this.save(); this.emit("wildcard"); },
+    // ---------- Treino Solo (v739, Mickey 2026-12-15): item permanente de 650 Diamantes. 1 jogador fora do time treina sozinho e ganha,
+    // no fim de cada partida jogada com o jogo aberto, o mesmo XP de um titular (mesmo teto e mesmo "começo rápido"). Soneca não conta.
+    ts() { const s = this.state; return s.ts || (s.ts = { pid: null, xp: 0, lv: 0, n: 0, day: "", dxp: 0, since: 0 }); },
+    tsOk(p) { if (!p || p.temp || this.isAway(p.uid)) return false; if (this.wc().slots.includes(p.uid)) return false; return !new Set(this.activePlayers().map((q) => q.uid)).has(p.uid); },
+    tsEligible() { return this.state.roster.filter((p) => this.tsOk(p)); },
+    tsPlayer() { const t = this.ts(), p = t.pid && this.state.roster.find((q) => q.uid === t.pid); return p && this.tsOk(p) ? p : null; },
+    tsSet(uid) { const s = this.state, t = this.ts(); if (!s.treinoSolo) return { ok: false, msg: "Compre o Treino Solo na Loja de Diamantes." };
+      if (!uid) { t.pid = null; this.save(); this.emit("treino"); return { ok: true }; }
+      const p = s.roster.find((q) => q.uid === uid); if (!p) return { ok: false };
+      if (!this.tsOk(p)) return { ok: false, msg: this.isAway(uid) ? `${p.short} está fora (Expedição ou Boss).` : this.wc().slots.includes(uid) ? `${p.short} está numa Cápsula do Wildcard.` : `${p.short} está no time titular. Escolha alguém de fora.` };
+      if (t.pid !== uid) t.since = Date.now(); t.pid = uid; this.save(); this.emit("treino"); return { ok: true, msg: `${p.short} começou o Treino Solo` }; },
     // v513 (Mickey): Fazenda do Wildcard: planta insumos (Gold da semente), colhe depois de min minutos (tempo real, também com o jogo fechado)
     farm() { const w = this.wc(), F = C.WC_FARM; if (!w.farm) w.farm = { plots: Array(F.plots).fill(null), unlocked: F.plotsStart, bag: {} }; w.farm.plots = w.farm.plots.map((p) => (p && F.crops[p.crop] ? p : null)); return w.farm; }, // v525: canteiro com insumo antigo (Papel, Tinta...) fica livre
     farmUnlocked() { return this.dev ? C.WC_FARM.plots : this.farm().unlocked; },

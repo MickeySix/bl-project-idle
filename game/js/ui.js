@@ -1053,7 +1053,7 @@
     .map(([ico, name, ch]) => `<span class="ex-lt" title="${name}: ${Math.round(ch * 100)}%"><span>${ico}</span><small>${Math.round(ch * 100)}%</small></span>`).join("");
   function expLeft(end) { const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return `${h ? `${h}h ` : ""}${m}min ${String(sec).padStart(2, "0")}s`; }
   const BETA_TAG = { "Líderes": "Beta · em teste", "Casa de Leilões": "Beta · em teste" }; // v718: "Comprar Diamantes" saiu (compra real ativa) · v680: selo nas telas que ainda não são entre pessoas reais
-  function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Ajuda" || title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
+  function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Ajuda" || title === "Treino Solo" || title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
   function closeModal() { if (rouletteLock) return; if (currentModal === "Escolher quem treina") trUi.a = null; if (currentModal === "Pausa tática") G.resumePause(); if (currentModal === "Vestiário" && G.vest) { currentModal = null; G.vestEnd(); } faseHome(); $("modal").hidden = true; currentModal = null; swapIn = null; }
   let currentModal = null;
   let bossTab = "world", bossChest = null, bossRk = null;
@@ -1543,6 +1543,28 @@
       else body = `<p class="aj-tip">Cada ficha concluída dá um <b>prêmio</b>. Toque numa ficha para o Mickey explicar a partir de onde você está.</p><div class="aj-grid tut">${TUT_SEQ.map((q) => { const rw = (C.TUT_RW || {})[q.id], got = rwOk[q.id], v = t.done[q.id];
           return `<button type="button" class="aj-tile tut${v ? " ok" : " new"}" data-tut-now="${q.id}"><i class="aj-ic">${AJ_TUT[q.id] ? AJ_TUT[q.id][0] : "📘"}</i><b>${esc(TUT_NAMES[q.id] || q.id)}</b><small>${esc(AJ_TUT[q.id] ? AJ_TUT[q.id][1] : "")}</small><span class="aj-pill${got ? " ok" : " rw"}">${got ? "✓ Prêmio pego" : rw ? `🎁 ${esc(G.rwText(rw))}` : v ? "✓ Vista" : "Nova"}</span></button>`; }).join("")}</div>`;
       openModal("Ajuda", `<div class="aj2">${head}${body}</div>`); },
+    treino() { // v739 (Mickey 2026-12-15): Treino Solo, tela com cena animada, exercícios em botões e escolha do jogador
+      const s = G.state, own = !!s.treinoSolo, p = G.tsPlayer(), t = G.ts(), el = G.tsEligible(), pv = tsPreview(), price = G.diaPrice("treino-solo") || (C.TREINO_SOLO || {}).dia || 650;
+      if (t.day !== G.dayKey()) { t.day = G.dayKey(); t.dxp = 0; }
+      const drills = TS_D().map((d) => `<button type="button" class="ts-dr${tsUi.drill === d.id ? " on" : ""}" data-ts-drill="${d.id}"><i>${d.ic}</i><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></button>`).join("");
+      const need = p ? C.playerXpToNext(p.level) : 1, r = p ? rar(p.rarity) : null;
+      const who = !own ? "" : p ? `<div class="ts-who" data-dd-to="ts" data-dd-id="slot" style="--rc:${r.color}">${tokP(p, p.initials, r.color, "ts-tok")}<div class="ts-wx"><small>Treinando agora</small><b>${esc(p.name)}</b><span class="ts-tags"><em style="color:${r.color}">${esc(r.name)}</em><em>${esc(posName(p.position))}</em><em>Nv ${p.level}</em></span>
+          <div class="ts-xp"><span class="bar"><i style="width:${(p.xp / need) * 100}%"></i></span><small>${fmt(p.xp)} / ${fmt(need)} XP para o Nv ${p.level + 1}</small></div></div><button type="button" class="btn ts-out" data-ts-set="">Tirar</button></div>`
+        : `<div class="ts-who empty" data-dd-to="ts" data-dd-id="slot"><span class="ts-plus">+</span><div class="ts-wx"><b>Vaga de treino livre</b><small>Toque num jogador abaixo ou arraste ele para cá</small></div></div>`;
+      const tile = (ic, v, l) => `<div class="ts-st"><i>${ic}</i><b>${v}</b><small>${l}</small></div>`;
+      const stats = own ? `<div class="ts-stats">${tile("⭐", fmt(t.dxp || 0), "XP hoje")}${tile("🏟️", fmt(t.n || 0), "Partidas treinadas")}${tile("⬆️", "+" + fmt(t.lv || 0), "Níveis ganhos")}${tile("⏱️", t.last ? `+${fmt(t.last.xp)}` : "—", "Último treino")}</div>` : "";
+      const pick = own ? (el.length ? `<div class="ts-pick">${el.sort((a, b) => b.level - a.level).map((q) => { const rr = rar(q.rarity), on = p && p.uid === q.uid; return `<button type="button" class="ts-pc${on ? " on" : ""}" data-ts-set="${q.uid}" data-dd="ts" data-dd-v="${q.uid}" style="--rc:${rr.color}">${tokP(q, q.initials, rr.color)}<b>${esc(q.short)}</b><small>Nv ${q.level} · ${esc(posName(q.position))}</small>${on ? `<i class="ts-on">✓ Treinando</i>` : ""}</button>`; }).join("")}</div>`
+        : `<p class="ts-none">Ninguém disponível: todo o elenco está no time titular, numa Cápsula do Wildcard, na Expedição ou no Boss. Roube mais jogadores ou tire alguém do time.</p>`) : "";
+      const rules = `<div class="ts-rules"><span><i>🧍</i><b>1 jogador por vez</b><small>Quem está fora do time titular</small></span><span><i>⭐</i><b>XP de titular</b><small>Ganha o mesmo XP no fim de cada partida</small></span><span><i>🖥️</i><b>Só com o jogo aberto</b><small>Não conta no Modo Soneca</small></span></div>`;
+      const lock = own ? "" : `<div class="ts-lock"><div class="ts-lk-in"><small>Permanente · Loja de Diamantes</small><h3>Centro de Treino Solo</h3><p>Coloque 1 jogador do banco para treinar sozinho. A cada partida do seu time, ele ganha o mesmo XP de um titular.</p>
+          <div class="ts-buy"><span class="ts-price">${price} <i>◆</i></span><button type="button" class="btn btn-hot" data-ts-buy>Comprar</button>${(s.diamonds || 0) < price ? `<button type="button" class="btn" data-open="diamantes">Pegar Diamantes</button>` : ""}</div><small class="ts-have">Você tem ${fmt(s.diamonds || 0)} ◆</small></div></div>`;
+      openModal("Treino Solo", `<div class="ts${own ? "" : " ts-locked"}">
+        <div class="ts-stage"><canvas id="tsCv"></canvas><div class="ts-hud"><span class="ts-live${own && p ? "" : " off"}">${own && p ? "● TREINANDO" : own ? "○ SEM JOGADOR" : "PRÉVIA"}</span><span class="ts-name">${pv ? esc(pv.short) : ""}</span><span class="ts-dnow" id="tsDrillNow"></span></div></div>${lock}
+        <div class="ts-sec"><h4>Exercício na tela</h4><div class="ts-drills">${drills}</div></div>
+        ${own ? `<div class="ts-row">${who}${stats}</div><div class="ts-sec"><h4>Escolha quem treina <small>${el.length} disponíve${el.length === 1 ? "l" : "is"}</small></h4>${pick}</div>` : ""}
+        ${rules}</div>`);
+      tsLoop(true);
+    },
     ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
@@ -2389,6 +2411,110 @@
   const tutLowCard = () => { const p = tutLow(); return p ? $("myTeam").querySelector(`.mini-card[data-ev="${p.uid}"]`) : null; };
   const ajUi = { tab: "obj" }; // v736: aba da Ajuda
   const AJ_IC = { win: "🏆", stage: "🗺️", ev: "📈", chest: "🎁", steal: "📝", mis: "📜", daily: "📅", item: "👟", exp: "🧭", lvl: "⬆️", clear: "👑", skill: "✨", dex: "📚", flag: "🏅", roster: "👥" };
+  // ---------- v739 (Mickey 2026-12-15): Treino Solo. Cena com as animações do próprio personagem (corrida, chute, passe, drible, desarme, comemoração) ----------
+  const tsUi = { drill: "auto", raf: 0, last: 0, lastP: 0, pops: [], flash: 0, face: {} };
+  const TS_D = () => (C.TREINO_SOLO || { drills: [] }).drills;
+  function tsDrillAt(t) { const D = TS_D().filter((d) => d.id !== "auto"); if (!D.length) return null; if (tsUi.drill !== "auto") return D.find((d) => d.id === tsUi.drill) || D[0]; return D[Math.floor(t / ((C.TREINO_SOLO || {}).rot || 9)) % D.length]; }
+  function tsPreview() { const s = G.state; if (!s) return null; const p = G.tsPlayer(); if (p) return p; const el = G.tsEligible(); return el.sort((a, b) => b.level - a.level)[0] || s.roster.slice().sort((a, b) => b.level - a.level)[0] || null; }
+  // desenha um quadro da folha do personagem (k = "run", "field" ou nome de animação), pés em (x, y), altura em unidades × sc
+  function tsSpr(g, p, k, fi, x, y, sc, flip) {
+    const sp = C.SPRITES[p.charId]; if (!sp) return false;
+    let im = null, n = 1, px = C.SPRITE_PX;
+    if (k !== "run" && k !== "field" && sp.anim && sp.anim[k]) { im = BL.spriteImg(p.charId, "a:" + k, p.shiny); n = sp.anim[k].n; px = sp.anim.px; }
+    if (!im && k !== "field") { im = BL.spriteImg(p.charId, "run", p.shiny); n = sp.runFrames || 1; px = sp.runPx ?? C.SPRITE_PX; if (k !== "run" && im) fi = sp.idle || 0; }
+    if (!im) { im = BL.spriteImg(p.charId, "field", p.shiny); n = 1; px = C.SPRITE_PX; fi = 0; }
+    if (!im || !im.width) return false;
+    const fw = im.width / n, fh = im.height, w = fw * px * sc, h = fh * px * sc, f = ((Math.floor(fi) % n) + n) % n;
+    g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.imageSmoothingEnabled = false; g.drawImage(im, f * fw, 0, fw, fh, -w / 2, -h, w, h); g.restore(); return true;
+  }
+  const tsHas = (p, k) => { const sp = C.SPRITES[p.charId]; return !!(sp && sp.anim && sp.anim[k]); };
+  const tsFr = (p, k, u) => { const a = C.SPRITES[p.charId].anim[k]; return Math.min(a.n - 1, Math.floor(u * a.n)); }; // u de 0 a 1
+  function tsBall(g, x, y, r, rot) { g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + r * 0.2, r * 1.1, r * 0.35, 0, 0, 6.3); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - r, r, 0, 6.3); g.fill(); g.fillStyle = "#1b2236"; g.beginPath(); g.arc(x + Math.cos(rot) * r * 0.45, y - r + Math.sin(rot) * r * 0.45, r * 0.32, 0, 6.3); g.fill(); }
+  function tsPop(x, y, txt, c, big) { tsUi.pops.push({ x, y, txt, c, big, t: 0 }); if (tsUi.pops.length > 24) tsUi.pops.shift(); }
+  function tsScene(g, W, H, t, p, mini, d) {
+    // céu noturno do CT, refletores e gramado listrado (paleta do jogo: azul-marinho e ciano)
+    const gy = Math.round(H * (mini ? 0.86 : 0.8)), sky = g.createLinearGradient(0, 0, 0, gy - H * 0.25);
+    sky.addColorStop(0, "#050a1f"); sky.addColorStop(1, "#0d1f4a"); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (!mini) { [[0.12, 0.1], [0.88, 0.1]].forEach(([fx, fy]) => { const lx = W * fx, ly = H * fy, rg = g.createRadialGradient(lx, ly, 2, lx, ly, H * 0.9); rg.addColorStop(0, "rgba(160,220,255,.35)"); rg.addColorStop(1, "rgba(160,220,255,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H); g.fillStyle = "#e9f6ff"; g.fillRect(lx - 9, ly - 3, 18, 6); g.fillStyle = "#28365c"; g.fillRect(lx - 1, ly + 3, 2, gy - H * 0.3 - ly); });
+      g.fillStyle = "#0a1636"; g.fillRect(0, gy - H * 0.3, W, H * 0.1); for (let x = 6; x < W; x += 14) { g.fillStyle = ["#1b2c5e", "#22376e", "#152450"][(x / 14 | 0) % 3]; g.fillRect(x, gy - H * 0.29 + ((x * 7) % 5), 8, 6); } // arquibancada
+      g.fillStyle = "#0f2f6e"; g.fillRect(0, gy - H * 0.2, W, H * 0.04); g.fillStyle = "#26D9FF"; g.font = `bold ${Math.round(H * 0.03)}px "Saira Semi Condensed", sans-serif`; g.globalAlpha = 0.55; for (let x = 10; x < W; x += 170) g.fillText("BLUE LOCK · CT", x - ((t * 30) % 170), gy - H * 0.172); g.globalAlpha = 1; }
+    const top = mini ? gy - H * 0.55 : gy - H * 0.16;
+    for (let x = 0, k = 0; x < W; x += mini ? 18 : 34, k++) { g.fillStyle = k % 2 ? "#1d7a3f" : "#22894a"; g.fillRect(x, top, mini ? 18 : 34, H - top); }
+    const shade = g.createLinearGradient(0, top, 0, H); shade.addColorStop(0, "rgba(5,10,31,.35)"); shade.addColorStop(1, "rgba(5,10,31,0)"); g.fillStyle = shade; g.fillRect(0, top, W, H - top);
+    g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, top + 2); g.lineTo(W, top + 2); g.stroke();
+    // escala: corrida ~75 unidades de altura ocupa ~48% da tela (mini: ~78%)
+    const sc = (H * (mini ? 0.8 : 0.5)) / 75, U = (v) => v * W; let x = W / 2, fl = false, key = "run", fi = 0;
+    const cone = (cx, hit) => { const c = 1.9 * sc; g.fillStyle = hit ? "#ffd23f" : "#ff7a1a"; g.beginPath(); g.moveTo(cx, gy - 12 * c); g.lineTo(cx + 6 * c, gy); g.lineTo(cx - 6 * c, gy); g.fill(); g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(cx - 3.4 * c, gy - 6 * c, 6.8 * c, 1.6 * c); };
+    const br = Math.max(2.5, 4.2 * sc), lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
+    const id = d ? d.id : "tiro"; let rep = 0, u = 0;
+    if (id === "chute") { // conduz, chuta, rede balança; a cada 4 gols comemora
+      const T = 2.4, n = Math.floor(t / T); rep = n; u = (t % T) / T; const cel = n % 4 === 3 && tsHas(p, "celeb");
+      const gx = U(0.88); g.strokeStyle = "#fff"; g.lineWidth = Math.max(2, 2.5 * sc); const gh = 96 * sc, gw = 34 * sc; g.strokeRect(gx, gy - gh, gw, gh);
+      const net = u > 0.62 && u < 0.85 ? Math.sin(((u - 0.62) / 0.23) * Math.PI) : 0; g.strokeStyle = `rgba(255,255,255,${0.3 + net * 0.5})`; g.lineWidth = 1; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(gx + (k * gw) / 6 + net * 4, gy - gh); g.lineTo(gx + (k * gw) / 6 + net * 6, gy); g.stroke(); g.beginPath(); g.moveTo(gx, gy - (k * gh) / 6); g.lineTo(gx + gw + net * 6, gy - (k * gh) / 6); g.stroke(); }
+      if (u < 0.38) { x = lerp(U(0.12), U(0.5), ease(u / 0.38)); key = "run"; fi = t * C.SPRITE_RUN_FPS; tsBall(g, x + 12 * sc, gy, br, t * 12); }
+      else if (u < 0.62) { x = U(0.5); key = "shot"; fi = tsHas(p, "shot") ? tsFr(p, "shot", (u - 0.38) / 0.24) : 0; const f = Math.max(0, (u - 0.45) / 0.17); if (f <= 0) tsBall(g, x + 12 * sc, gy, br, 0); else tsBall(g, lerp(x + 12 * sc, gx + gw * 0.6, Math.min(1, f)), gy - Math.sin(Math.min(1, f) * Math.PI) * 30 * sc - Math.min(1, f) * 10 * sc, br, t * 20); }
+      else { x = U(0.5); key = cel && u > 0.7 ? "celeb" : "idle"; fi = key === "celeb" ? tsFr(p, "celeb", (u - 0.7) / 0.3) : t * 4; tsBall(g, gx + gw * 0.6, gy, br, 0); }
+      if (Math.abs(u - 0.64) < 0.02 && tsUi.lastRep !== "c" + n) { tsUi.lastRep = "c" + n; if (!mini) { tsPop(gx, gy - gh - 6, "GOL!", "#ffd23f"); tsUi.flash = 0.25; } }
+    } else if (id === "passe") { // toca na parede e recebe de volta
+      const T = 1.5, n = Math.floor(t / T); rep = n; u = (t % T) / T; const wx = U(0.78);
+      g.fillStyle = "#c7d3ea"; g.fillRect(wx, gy - 80 * sc, 16 * sc, 80 * sc); g.fillStyle = "#9fb0d6"; for (let k = 0; k < 8; k++) g.fillRect(wx, gy - 80 * sc + k * 10 * sc, 16 * sc, 1.5);
+      x = U(0.3); key = u < 0.3 ? "pass" : "idle"; fi = key === "pass" && tsHas(p, "pass") ? tsFr(p, "pass", u / 0.3) : t * 4;
+      const bx = u < 0.15 ? x + 12 * sc : u < 0.55 ? lerp(x + 12 * sc, wx, (u - 0.15) / 0.4) : lerp(wx, x + 12 * sc, Math.min(1, (u - 0.55) / 0.4)); tsBall(g, bx, gy, br, t * 14);
+      if (u > 0.53 && u < 0.58) { g.fillStyle = "rgba(38,217,255,.6)"; g.fillRect(wx - 2, gy - 82 * sc, 20 * sc, 84 * sc); }
+      if (u > 0.95 && tsUi.lastRep !== "p" + n) { tsUi.lastRep = "p" + n; if (!mini && n % 2) tsPop(x, gy - 85 * sc, "Passe perfeito", "#26D9FF"); }
+    } else if (id === "drible") { // zigue-zague nos cones, ida e volta
+      const T = 3.2, n = Math.floor(t / T); rep = n; u = (t % T) / T; const dir = n % 2 ? -1 : 1, k = dir > 0 ? u : 1 - u; fl = dir < 0;
+      x = lerp(U(0.1), U(0.9), k); const cs = [0.25, 0.4, 0.55, 0.7].map((c) => U(c + 0.025)); cs.forEach((cx) => cone(cx, Math.abs(cx - x) < 10 * sc));
+      key = tsHas(p, "drib") ? "drib" : "run"; fi = key === "drib" ? Math.floor((t / C.SPRITES[p.charId].anim.drib.d) * C.SPRITES[p.charId].anim.drib.n) : t * C.SPRITE_RUN_FPS;
+      tsBall(g, x + dir * 11 * sc + Math.sin(t * 9) * 3 * sc, gy, br, t * 16);
+      if (u > 0.97 && tsUi.lastRep !== "d" + n) { tsUi.lastRep = "d" + n; if (!mini) tsPop(dir > 0 ? U(0.88) : U(0.12), gy - 85 * sc, "Drible!", "#B8FF3D"); }
+    } else if (id === "desarme") { // corre até o boneco e dá o bote
+      const T = 2.2, n = Math.floor(t / T); rep = n; u = (t % T) / T; const dx = U(0.66), hit = u > 0.55 && u < 0.75;
+      g.save(); g.translate(dx, gy); g.rotate(hit ? Math.sin((u - 0.55) * 40) * 0.12 : 0); g.fillStyle = "#e14b5a"; g.fillRect(-12 * sc, -66 * sc, 24 * sc, 46 * sc); g.fillStyle = "#ffd23f"; g.fillRect(-12 * sc, -50 * sc, 24 * sc, 4 * sc); g.fillStyle = "#3b4766"; g.beginPath(); g.arc(0, -76 * sc, 11 * sc, 0, 6.3); g.fill(); g.fillRect(-3 * sc, -20 * sc, 6 * sc, 20 * sc); g.fillRect(-10 * sc, -3 * sc, 20 * sc, 3 * sc); g.restore();
+      if (u < 0.45) { x = lerp(U(0.15), dx - 26 * sc, ease(u / 0.45)); key = "run"; fi = t * C.SPRITE_RUN_FPS; tsBall(g, dx + 10 * sc, gy, br, 0); }
+      else if (u < 0.8) { x = dx - 26 * sc; key = "tack"; fi = tsHas(p, "tack") ? tsFr(p, "tack", (u - 0.45) / 0.35) : 0; const f = Math.max(0, (u - 0.55) / 0.25); tsBall(g, dx + 10 * sc + f * 70 * sc, gy - Math.sin(Math.min(1, f) * Math.PI) * 14 * sc, br, t * 18); }
+      else { x = lerp(dx - 26 * sc, U(0.15), ease((u - 0.8) / 0.2)); fl = true; key = "run"; fi = t * C.SPRITE_RUN_FPS; }
+      if (hit && tsUi.lastRep !== "t" + n) { tsUi.lastRep = "t" + n; if (!mini) tsPop(dx, gy - 100 * sc, "Desarme!", "#ff8aa0"); }
+    } else { // tiro de corrida
+      const T = 2, n = Math.floor(t / T); rep = n; u = (t % T) / T; const dir = n % 2 ? -1 : 1, k = ease(dir > 0 ? u : 1 - u); fl = dir < 0; x = lerp(U(0.08), U(0.92), k); key = "run"; fi = t * C.SPRITE_RUN_FPS * 1.4;
+      cone(U(0.06), false); cone(U(0.94), false); g.strokeStyle = "rgba(184,255,61,.5)"; g.lineWidth = 2; for (let s2 = 0; s2 < 4; s2++) { const yy = gy - (12 + s2 * 12) * sc; g.beginPath(); g.moveTo(x - dir * (20 + s2 * 4) * sc, yy); g.lineTo(x - dir * (48 + s2 * 8) * sc, yy); g.stroke(); }
+      if (u > 0.97 && tsUi.lastRep !== "s" + n) { tsUi.lastRep = "s" + n; if (!mini) tsPop(dir > 0 ? U(0.9) : U(0.1), gy - 85 * sc, ["4,8 s", "4,6 s", "4,7 s", "4,5 s"][n % 4], "#B8FF3D"); }
+    }
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, gy, 14 * sc, 4 * sc, 0, 0, 6.3); g.fill();
+    if (p.shiny) { const a = BL.shinyAuraHex ? BL.shinyAuraHex(p.charId) : "#ffd23f"; const rg = g.createRadialGradient(x, gy - 35 * sc, 4, x, gy - 35 * sc, 50 * sc); rg.addColorStop(0, a + "66"); rg.addColorStop(1, a + "00"); g.fillStyle = rg; g.fillRect(x - 60 * sc, gy - 95 * sc, 120 * sc, 100 * sc); }
+    if (!tsSpr(g, p, key, fi, x, gy, sc, fl)) { g.fillStyle = rar(p.rarity).color; g.beginPath(); g.arc(x, gy - 20 * sc, 14 * sc, 0, 6.3); g.fill(); }
+    return { rep, x, gy, sc };
+  }
+  function tsDraw(now) {
+    tsUi.raf = requestAnimationFrame(tsDraw);
+    const t = now / 1000, dt = Math.min(0.05, tsUi.last ? t - tsUi.last : 0); tsUi.last = t;
+    const p = tsPreview(); if (!p) return;
+    const big = $("tsCv"), mini = $("tsMini");
+    [[big, false], [mini, true]].forEach(([cv, m]) => {
+      if (!cv || !cv.offsetParent) return; if (m && t - tsUi.lastP < 1 / 20) return; if (m) tsUi.lastP = t; // mini a 20 quadros/s
+      const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pl = m ? (G.tsPlayer() || p) : p, d = tsDrillAt(t); tsScene(g, W, H, t, pl, m, d);
+      if (m) return;
+      const lab = $("tsDrillNow"); if (lab && d && lab.dataset.d !== d.id) { lab.dataset.d = d.id; lab.innerHTML = `${d.ic} ${esc(d.name)}`; }
+      tsUi.pops = tsUi.pops.filter((q) => (q.t += dt) < (q.big ? 2.4 : 1.1));
+      tsUi.pops.forEach((q) => { const k = q.t / (q.big ? 2.4 : 1.1); g.globalAlpha = Math.max(0, 1 - k * k); g.fillStyle = q.c; g.font = `900 ${q.big ? Math.round(H * 0.11) : Math.round(H * 0.06)}px "Saira Semi Condensed", sans-serif`; g.textAlign = "center"; g.strokeStyle = "rgba(5,10,31,.85)"; g.lineWidth = 4; const yy = q.y - k * (q.big ? 40 : 26); g.strokeText(q.txt, q.x, yy); g.fillText(q.txt, q.x, yy); g.globalAlpha = 1; g.textAlign = "left"; });
+      if (tsUi.flash > 0) { tsUi.flash -= dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, tsUi.flash) * 0.6})`; g.fillRect(0, 0, W, H); }
+    });
+  }
+  function tsLoop(on) { if (on && !tsUi.raf) tsUi.raf = requestAnimationFrame(tsDraw); if (!on && tsUi.raf) { cancelAnimationFrame(tsUi.raf); tsUi.raf = 0; } }
+  // painel pequeno na coluna da esquerda (abaixo de Meu time)
+  function tsPanel() {
+    const el = $("tsPanel"), s = G.state; if (!el || !s) return;
+    const show = s.roster.length >= 2 || s.treinoSolo; el.hidden = !show; if (!show) return;
+    const p = G.tsPlayer(), key = (s.treinoSolo ? 1 : 0) + "|" + (p ? p.uid + "|" + p.level + "|" + Math.floor((p.xp / C.playerXpToNext(p.level)) * 50) : "-");
+    if (el.dataset.k === key) return; el.dataset.k = key;
+    const need = p ? C.playerXpToNext(p.level) : 1;
+    el.innerHTML = `<button type="button" class="ts-mini${s.treinoSolo ? "" : " lk"}${p ? "" : " empty"}" data-open="treino" title="Abrir Treino Solo"><canvas id="tsMini"></canvas>
+      <span class="ts-mtag">${s.treinoSolo ? (p ? `<i class="ts-dot"></i>Treino Solo` : "Treino Solo · vazio") : `🔒 Treino Solo · 650 ◆`}</span>
+      ${p ? `<span class="ts-mtx"><b>${esc(p.short)}</b><small>Nv ${p.level}</small><span class="ts-mbar"><i style="width:${(p.xp / need) * 100}%"></i></span></span>` : `<span class="ts-mtx"><b>${s.treinoSolo ? "Escolha quem treina" : "1 jogador treina sozinho"}</b><small>${s.treinoSolo ? "Toque para abrir" : "XP de titular, com o jogo aberto"}</small></span>`}</button>`;
+  }
   const AJ_TUT = { inicio: ["⚽", "Seu jogador e o adversário"], fases: ["🗺️", "Como as fases avançam"], misericordia: ["🛑", "Jogo que acaba antes"], expedicao: ["🧭", "Mandar jogador viajar"], habilidade: ["✨", "Jogadas especiais"], ev: ["📈", "Deixar o jogador mais forte"], energia: ["🔋", "Cansaço e bebidas"], vestiario: ["🧃", "O intervalo"], bau: ["🎁", "Abrir baús"], missoes: ["📜", "Objetivos com história"], tecnico: ["🧑‍🏫", "Técnico e itens"], fichas: ["🔨", "Forjar equipamentos"], soneca: ["🌙", "XP com o jogo fechado"] };
   // v733 (Mickey 2026-12-15) · TRILHA de objetivos na barra do campo (C.TRAIL): passo atual, progresso, Ir e Pegar prêmio; depois dela, a Missão atual
   function goalBarDraw() { const gb = $("goalBar"); if (!gb) return; const s = G.state; if (!s || G.dev || !$("landing").hidden) { gb.hidden = true; return; }
@@ -2412,6 +2538,12 @@
   const dockKey = (b) => b.dataset.open || (b.hasAttribute("data-rmt-open") ? "rmt" : b.hasAttribute("data-clan-open") ? "clan" : b.hasAttribute("data-pvp-open") ? "pvp" : "");
   function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
   setInterval(dockLocks, 1500);
+  setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
+  DD_DROP.ts = (uid) => { const r = G.tsSet(uid); if (r.msg) toast(r.msg, r.ok ? "good" : "bad"); tsPanel(); if (currentModal === "Treino Solo") MODALS.treino(); };
+  G.on("treino", () => { const el = $("tsPanel"); if (el) el.dataset.k = ""; tsPanel(); });
+  G.on("treinoXp", (e) => { const el = $("tsPanel"); if (el) { el.dataset.k = ""; tsPanel(); const b = el.querySelector(".ts-mini"); if (b) { b.insertAdjacentHTML("beforeend", `<span class="ts-gain">+${fmt(e.xp)} XP${e.up ? ` · Nv +${e.up}` : ""}</span>`); setTimeout(() => { const x = b.querySelector(".ts-gain"); if (x) x.remove(); }, 2600); } }
+    const cv = $("tsCv"); if (cv && cv.offsetParent) { tsPop(cv.clientWidth / 2, cv.clientHeight * 0.3, `+${fmt(e.xp)} XP`, "#B8FF3D", true); if (e.up) tsPop(cv.clientWidth / 2, cv.clientHeight * 0.45, `NÍVEL +${e.up}`, "#ffd23f", true); tsUi.flash = 0.35; }
+    if (currentModal === "Treino Solo") MODALS.treino(); });
   window.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".dock-menu button.dk-lock"); if (!b || !G.state) return; const t = G.dockLock(dockKey(b)); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); toast(`🔒 ${t}`); }, true);
   // v734 · Ajuda: ver uma ficha agora (mesmo já vista) e religar o tutorial
   document.addEventListener("click", (e) => {
@@ -3890,7 +4022,10 @@
     if ("mailRef" in t.dataset) return MODALS.mail();
     if (t.dataset.dxCat) { dxUi.cat = t.dataset.dxCat; return MODALS.diamantes(); } // v502
     if (t.dataset.dxFit) { dxUi.fit = !dxUi.fit; t.classList.toggle("on", dxUi.fit); const l = $("dxList"); if (l) l.innerHTML = dxListHtml(); return; } // v503
-    if (t.dataset.dxBuy) { const r = G.buyDia(t.dataset.dxBuy); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) { renderTop(); renderChests(); } return MODALS.diamantes(); }
+    if (t.dataset.dxBuy) { const r = G.buyDia(t.dataset.dxBuy); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) { renderTop(); renderChests(); } if (r.ok && t.dataset.dxBuy === "treino-solo") { tsPanel(); return MODALS.treino(); } return MODALS.diamantes(); }
+    if (t.dataset.tsDrill) { tsUi.drill = t.dataset.tsDrill; document.querySelectorAll(".ts-dr").forEach((b) => b.classList.toggle("on", b === t)); return; } // v739 Treino Solo
+    if ("tsSet" in t.dataset) { const r = G.tsSet(t.dataset.tsSet || null); if (r.msg) toast(r.msg, r.ok ? "good" : "bad"); tsPanel(); return MODALS.treino(); }
+    if ("tsBuy" in t.dataset) { const r = G.buyDia("treino-solo"); toast(r.msg, r.ok ? "gold" : "bad"); if (r.ok) { renderTop(); tsPanel(); } return MODALS.treino(); }
     if (t.dataset.dmTab) { dmUi.tab = t.dataset.dmTab; return MODALS.buyDiamonds(); }
     if (t.dataset.dmPack) { dmUi.pack = t.dataset.dmPack; document.querySelectorAll(".dm-pk").forEach((b) => b.classList.toggle("on", b === t)); return; }
     if (t.dataset.dmStep || t.dataset.dmQ) { const qi = $("dmQty"); qi.value = t.dataset.dmQ ? +t.dataset.dmQ : (dmUi.qty + +t.dataset.dmStep); qi.oninput(); qi.value = dmUi.qty; return; }
