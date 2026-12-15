@@ -1053,7 +1053,7 @@
     .map(([ico, name, ch]) => `<span class="ex-lt" title="${name}: ${Math.round(ch * 100)}%"><span>${ico}</span><small>${Math.round(ch * 100)}%</small></span>`).join("");
   function expLeft(end) { const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return `${h ? `${h}h ` : ""}${m}min ${String(sec).padStart(2, "0")}s`; }
   const BETA_TAG = { "Líderes": "Beta · em teste", "Casa de Leilões": "Beta · em teste" }; // v718: "Comprar Diamantes" saiu (compra real ativa) · v680: selo nas telas que ainda não são entre pessoas reais
-  function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
+  function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Ajuda" || title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
   function closeModal() { if (rouletteLock) return; if (currentModal === "Escolher quem treina") trUi.a = null; if (currentModal === "Pausa tática") G.resumePause(); if (currentModal === "Vestiário" && G.vest) { currentModal = null; G.vestEnd(); } faseHome(); $("modal").hidden = true; currentModal = null; swapIn = null; }
   let currentModal = null;
   let bossTab = "world", bossChest = null, bossRk = null;
@@ -1532,11 +1532,17 @@
       openModal("Habilidades", `<div class="hb"><p class="hb-note">As habilidades são do time: arraste até ${S.length} para os espaços (ou toque). Para tirar, arraste de volta para a lista. Na partida, quem estiver na melhor posição usa, sozinho, quando a recarga acaba.</p><div class="hb-slots">${slots}</div><div class="hb-grid" data-dd-to="hbs">${cards}</div></div>`);
     },
     lideres() { gyOpen(); }, // v622
-    // v734 (Mickey) · botão ? no alto: objetivos já descobertos e fichas do tutorial (ver agora, a partir de onde está)
-    ajuda() { const t = tutSt(), tr = G.trail(), L = C.TRAIL || [], N = L.length;
-      const trail = L.map((q, i) => `<li class="${i < tr.i ? "ok" : i === tr.i ? "now" : "lk"}"><b>${i < tr.i ? "✓" : i === tr.i ? "▶" : "?"}</b><span>${i <= tr.i ? esc(q.t) : "Ainda não descoberto"}${i <= tr.i && q.why ? `<small>${esc(q.why)}</small>` : ""}</span></li>`).join("");
-      const fichas = TUT_SEQ.map((q) => `<div class="aj-f${t.done[q.id] ? " ok" : ""}"><span>${esc(TUT_NAMES[q.id] || q.id)}<small>${t.done[q.id] ? "Vista" : "Ainda não vista"}</small></span><button type="button" class="btn${t.done[q.id] ? "" : " btn-hot"}" data-tut-now="${q.id}">Ver agora</button></div>`).join("");
-      openModal("Ajuda", `<div class="aj">${t.done.all ? `<div class="aj-off"><span>O tutorial está <b>desligado</b>: as fichas novas não aparecem sozinhas.</span><button type="button" class="btn btn-hot" data-tut-on>Ligar de novo</button></div>` : ""}<h3>Seus objetivos <small>${Math.min(tr.i, N)}/${N}</small></h3><ol class="aj-tr">${trail}</ol><h3>Fichas do tutorial</h3><p class="note">Toque em <b>Ver agora</b> e o Mickey explica a partir de onde você está.</p><div class="aj-fs">${fichas}</div></div>`); },
+    // v736 (Mickey) · Ajuda (botão ?): menu com abas Objetivos e Tutorial, cartões com ícone, objetivo atual em destaque, fichas com prêmio
+    ajuda(tab) { if (tab) ajUi.tab = tab; const t = tutSt(), tr = G.trail(), L = C.TRAIL || [], N = L.length, cur = G.trailCur(), rwOk = t.rw || {};
+      const seen = TUT_SEQ.filter((q) => t.done[q.id]).length, tabs = [["obj", "🎯", "Objetivos", `${Math.min(tr.i, N)}/${N}`], ["tut", "📘", "Tutorial", `${seen}/${TUT_SEQ.length}`]];
+      const head = `<div class="aj-tabs">${tabs.map(([id, ic, nm, n]) => `<button type="button" class="aj-tab${ajUi.tab === id ? " on" : ""}" data-aj-tab="${id}"><i>${ic}</i><b>${nm}</b><small>${n}</small></button>`).join("")}</div>`;
+      let body = "";
+      if (ajUi.tab === "obj") { const pct = Math.round(Math.min(tr.i, N) / N * 100);
+        const hero = cur ? (() => { const p = Math.min(cur.n, G.trailProg(cur)), ok = p >= cur.n; return `<div class="aj-hero${ok ? " ok" : ""}"><i class="aj-ic big">${AJ_IC[cur.k] || "🎯"}</i><div class="aj-hx"><small>Objetivo atual · ${tr.i + 1} de ${N}</small><b>${esc(cur.t)}</b><p>${esc(cur.why || "")}</p>${cur.n > 1 ? `<span class="aj-bar"><i style="width:${Math.round(p / cur.n * 100)}%"></i></span><em>${p}/${cur.n}</em>` : ""}</div><div class="aj-hr"><span class="aj-rw">🎁 ${esc(G.rwText(cur.rw))}</span>${ok ? `<button type="button" class="btn btn-hot" data-aj-claim>Pegar prêmio</button>` : `<button type="button" class="btn btn-hot" data-aj-go>${cur.go ? "Ir agora" : "Jogar"}</button>`}</div></div>`; })() : `<div class="aj-hero ok"><i class="aj-ic big">🏆</i><div class="aj-hx"><small>Trilha completa</small><b>Você descobriu tudo!</b><p>Agora o caminho segue nas Missões e no Ranking.</p></div><div class="aj-hr"><button type="button" class="btn btn-hot" data-trail-mis>Ver Missões</button></div></div>`;
+        body = `<div class="aj-prog"><b>${Math.min(tr.i, N)}<small>/${N}</small></b><span class="aj-bar"><i style="width:${pct}%"></i></span><em>${pct}% da jornada</em></div>${hero}<div class="aj-grid">${L.map((q, i) => i < tr.i ? `<div class="aj-tile ok"><i class="aj-ic">${AJ_IC[q.k] || "🎯"}</i><b>${esc(q.t)}</b><span class="aj-pill ok">✓ Feito</span></div>` : i === tr.i ? `<div class="aj-tile now"><i class="aj-ic">${AJ_IC[q.k] || "🎯"}</i><b>${esc(q.t)}</b><span class="aj-pill now">Agora</span></div>` : `<div class="aj-tile lk"><i class="aj-ic">?</i><b>Ainda não descoberto</b><span class="aj-pill">🔒</span></div>`).join("")}</div>`; }
+      else body = `<p class="aj-tip">Cada ficha concluída dá um <b>prêmio</b>. Toque numa ficha para o Mickey explicar a partir de onde você está.</p><div class="aj-grid tut">${TUT_SEQ.map((q) => { const rw = (C.TUT_RW || {})[q.id], got = rwOk[q.id], v = t.done[q.id];
+          return `<button type="button" class="aj-tile tut${v ? " ok" : " new"}" data-tut-now="${q.id}"><i class="aj-ic">${AJ_TUT[q.id] ? AJ_TUT[q.id][0] : "📘"}</i><b>${esc(TUT_NAMES[q.id] || q.id)}</b><small>${esc(AJ_TUT[q.id] ? AJ_TUT[q.id][1] : "")}</small><span class="aj-pill${got ? " ok" : " rw"}">${got ? "✓ Prêmio pego" : rw ? `🎁 ${esc(G.rwText(rw))}` : v ? "✓ Vista" : "Nova"}</span></button>`; }).join("")}</div>`;
+      openModal("Ajuda", `<div class="aj2">${head}${body}</div>`); },
     ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
@@ -2373,7 +2379,7 @@
   }
   // v688 (Mickey): tutorial guiado. A cabecinha em pixel do Mickey congela a partida, aponta onde clicar e só solta quando o jogador faz.
   // Sequências em TUT_SEQ (uma por vez, na ordem); progresso em state.tut { n: partidas começadas, done: { id: 1 } }. Conta antiga (já jogou) nasce com done.all.
-  const tutSt = () => { const s = G.state; if (!s.tut) s.tut = { n: 0, done: (s.analyzer && s.analyzer.matches > 3) || (s.career && s.career.wins > 2) ? { all: 1 } : {} }; return s.tut; };
+  const tutSt = () => { const s = G.state; if (s.tut && s.tut.done && s.tut.done.all) { /* v736 (Mickey): não existe mais desligar o tutorial inteiro. Conta muito antiga marca cada ficha como vista; as outras voltam a ver */ delete s.tut.done.all; if (((s.career || {}).wins || 0) >= 100) TUT_SEQ.forEach((q) => { s.tut.done[q.id] = 1; (s.tut.rw = s.tut.rw || {})[q.id] = 1; }); } if (!s.tut) s.tut = { n: 0, done: (s.analyzer && s.analyzer.matches > 3) || (s.career && s.career.wins > 2) ? { all: 1 } : {} }; return s.tut; };
   const tutMine = () => $("myTeam").querySelector(".mini-card[data-ev]");
   const tutSkName = () => { const id = Object.keys(G.skLib() || {}).find((k) => C.SKILL_DEF[k]); return id ? C.SKILL_DEF[id].name : "uma habilidade"; };
   const tutEvBox = () => { const b = [...document.querySelectorAll("#modalBody [data-ev-add]")]; if (!b.length) return null; let a = b[0].parentNode; while (a && !a.contains(b[b.length - 1])) a = a.parentNode; return a; };
@@ -2381,6 +2387,9 @@
   const tutLow = () => (G.match ? G.activePlayers().find((q) => { const e = G.healEnt(q.uid); return e && e.energy < 50; }) : null);
   const tutVestHeal = () => (G.vest && currentModal === "Vestiário" ? document.querySelector("#modalBody [data-vest-heal]:not([disabled])") : null);
   const tutLowCard = () => { const p = tutLow(); return p ? $("myTeam").querySelector(`.mini-card[data-ev="${p.uid}"]`) : null; };
+  const ajUi = { tab: "obj" }; // v736: aba da Ajuda
+  const AJ_IC = { win: "🏆", stage: "🗺️", ev: "📈", chest: "🎁", steal: "📝", mis: "📜", daily: "📅", item: "👟", exp: "🧭", lvl: "⬆️", clear: "👑", skill: "✨", dex: "📚", flag: "🏅", roster: "👥" };
+  const AJ_TUT = { inicio: ["⚽", "Seu jogador e o adversário"], fases: ["🗺️", "Como as fases avançam"], misericordia: ["🛑", "Jogo que acaba antes"], expedicao: ["🧭", "Mandar jogador viajar"], habilidade: ["✨", "Jogadas especiais"], ev: ["📈", "Deixar o jogador mais forte"], energia: ["🔋", "Cansaço e bebidas"], vestiario: ["🧃", "O intervalo"], bau: ["🎁", "Abrir baús"], missoes: ["📜", "Objetivos com história"], tecnico: ["🧑‍🏫", "Técnico e itens"], fichas: ["🔨", "Forjar equipamentos"], soneca: ["🌙", "XP com o jogo fechado"] };
   // v733 (Mickey 2026-12-15) · TRILHA de objetivos na barra do campo (C.TRAIL): passo atual, progresso, Ir e Pegar prêmio; depois dela, a Missão atual
   function goalBarDraw() { const gb = $("goalBar"); if (!gb) return; const s = G.state; if (!s || G.dev || !$("landing").hidden) { gb.hidden = true; return; }
     const q = G.trailCur(), N = (C.TRAIL || []).length; let h = "";
@@ -2394,10 +2403,11 @@
   window.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#goalBar")) return; e.stopPropagation(); // v733: captura antes do clique do campo
     if (e.target.closest("[data-trail-claim]")) { const r = G.trailClaim(); if (r) { toast(`Objetivo cumprido! ${r.txt}`, "good"); } goalBarDraw(); return; }
     if (e.target.closest("[data-trail-mis]")) { MODALS.missoes(); return; }
-    if (e.target.closest("[data-trail-go]")) { const q = G.trailCur(); if (!q || !q.go) return; const el = document.querySelector(q.go); if (!el) { toast(q.why || "Continue jogando para cumprir este objetivo."); return; }
-      const lk = el.closest(".dock-menu button") && dockKey(el.closest(".dock-menu button")); if (lk && G.dockLock(lk)) { toast(G.dockLock(lk)); trailHl(el.closest("button")); return; }
-      (el.closest(".rail-btn") || el).click(); trailHl(el.closest(".rail-btn") || el.closest("button") || el); }
+    if (e.target.closest("[data-trail-go]")) trailGo();
   }, true);
+  function trailGo() { const q = G.trailCur(); if (!q) return; if (!q.go) { toast(q.why || "Continue jogando para cumprir este objetivo."); return; } const el = document.querySelector(q.go); if (!el) { toast(q.why || "Continue jogando para cumprir este objetivo."); return; }
+    const lk = el.closest(".dock-menu button") && dockKey(el.closest(".dock-menu button")); if (lk && G.dockLock(lk)) { toast(G.dockLock(lk)); trailHl(el.closest("button")); return; }
+    (el.closest(".rail-btn") || el).click(); trailHl(el.closest(".rail-btn") || el.closest("button") || el); }
   // v733 · dock que libera aos poucos (C.DOCK_LOCK): cadeado + aviso; o clique travado não abre nada
   const dockKey = (b) => b.dataset.open || (b.hasAttribute("data-rmt-open") ? "rmt" : b.hasAttribute("data-clan-open") ? "clan" : b.hasAttribute("data-pvp-open") ? "pvp" : "");
   function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
@@ -2405,7 +2415,9 @@
   window.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".dock-menu button.dk-lock"); if (!b || !G.state) return; const t = G.dockLock(dockKey(b)); if (!t) return; e.preventDefault(); e.stopImmediatePropagation(); toast(`🔒 ${t}`); }, true);
   // v734 · Ajuda: ver uma ficha agora (mesmo já vista) e religar o tutorial
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-tut-on]")) { delete tutSt().done.all; G.save(); toast("Tutorial ligado"); return MODALS.ajuda(); }
+    const at = e.target.closest("[data-aj-tab]"); if (at) return MODALS.ajuda(at.dataset.ajTab);
+    if (e.target.closest("[data-aj-go]")) { closeModal(); return trailGo(); }
+    if (e.target.closest("[data-aj-claim]")) { const r = G.trailClaim(); if (r) toast(`Objetivo cumprido! ${r.txt}`, "good"); goalBarDraw(); return MODALS.ajuda(); }
     const b = e.target.closest("[data-tut-now]"); if (!b) return; const q = TUT_SEQ.find((x) => x.id === b.dataset.tutNow); if (!q) return;
     if (!G.match || G.match.training) return toast("Abra uma partida para ver a ficha.");
     if (q.vest && !G.vest) { delete tutSt().done[q.id]; G.save(); closeModal(); return toast("Essa ficha aparece no próximo intervalo (Vestiário)."); }
@@ -2488,13 +2500,14 @@
     w.innerHTML = `<div class="tut-ring"></div><div class="tut-bub"><div class="tut-face"><i></i><u></u></div><div class="tut-tx"><b class="tut-nm">Mickey</b><p></p><div class="tut-ft"><button type="button" class="btn btn-hot tut-ok"></button><button type="button" class="tut-skip">Pular esta ficha</button></div></div></div>`;
     document.body.appendChild(w);
     w.querySelector(".tut-ok").addEventListener("click", () => { if (TUT.cur) tutNext(); });
-    w.querySelector(".tut-skip").addEventListener("click", () => { if (!TUT.cur) return; tutEnd(true); toast("Ficha pulada. Para ver de novo, toque no ? lá em cima."); }); // v734 (Mickey): pular é só esta ficha; antes desligava o tutorial inteiro
+    w.querySelector(".tut-skip").addEventListener("click", () => { if (!TUT.cur) return; tutEnd(true, true); toast("Ficha pulada (sem prêmio). Para ver de novo, toque no ? lá em cima."); }); // v734 (Mickey): pular é só esta ficha; antes desligava o tutorial inteiro
     return w;
   }
   function tutStep() { const c = TUT.cur; return c.q.steps[c.i]; }
   function tutEnter() { const c = TUT.cur, st = tutStep(); c.x = c.x || {}; c.miss = 0; c.key = null; if (st.enter) st.enter(c.x); }
   function tutNext() { const c = TUT.cur; do { if (++c.i >= c.q.steps.length) return tutEnd(true); } while (tutStep().skip && tutStep().skip()); tutEnter(); tutDraw(); } // v690: passo com skip() verdadeiro é pulado
-  function tutEnd(done) { const c = TUT.cur; TUT.cur = null; if (!c) return; if (done) tutSt().done[c.q.id] = 1; TUT.wait = Date.now() + 8000; G.save(); tutEl().hidden = true; if (G.match === c.m && c.m.paused && !G.vest && !G.prematch && currentModal !== "Pausa tática") c.m.paused = false; }
+  function tutEnd(done, skipped) { const c = TUT.cur; TUT.cur = null; if (!c) return; if (done) tutSt().done[c.q.id] = 1;
+    if (done && !skipped) { const t = tutSt(), rw = (C.TUT_RW || {})[c.q.id]; t.rw = t.rw || {}; if (rw && !t.rw[c.q.id]) { t.rw[c.q.id] = 1; const txt = G.grantRw(rw); G.emit("resources"); toast(`Ficha "${TUT_NAMES[c.q.id] || c.q.id}" concluída! 🎁 ${txt}`, "good"); } } /* v736 (Mickey): prêmio por ficha */ TUT.wait = Date.now() + 8000; G.save(); tutEl().hidden = true; if (G.match === c.m && c.m.paused && !G.vest && !G.prematch && currentModal !== "Pausa tática") c.m.paused = false; }
   function tutDraw() {
     const c = TUT.cur, st = tutStep(), w = tutEl();
     if (!G.match || G.match !== c.m || !$("landing").hidden) return tutEnd(false);
@@ -2916,14 +2929,12 @@
     // v717 (Mickey): animações e tutorial. Rever uma ficha tira ela da lista de vistas: aparece de novo na próxima partida em que a situação dela acontecer
     { id: "jogo", name: "Jogo", render(el) {
       const s = G.state; if (!s) { el.innerHTML = ""; return; }
-      const t = tutSt(), off = !!t.done.all;
+      tutSt();
       el.innerHTML = `<h3 class="set-h">Animações</h3><p class="note">Depois da primeira vez, um toque já pula a abertura do baú e o suspense do roubo. "Abrir todos" mostra o prêmio na hora.</p>
         <label class="set-chk"><input type="checkbox" id="fxFastChk"${s.fxFast ? " checked" : ""}> Pular sempre (vai direto ao resultado)</label>
-        <h3 class="set-h" style="margin-top:14px">Tutorial</h3><p class="note">${off ? "O tutorial está <b>desligado</b>." : "O tutorial está <b>ligado</b>: as fichas aparecem durante a partida quando a situação acontece."} Toque em <b>Rever</b> para ver uma ficha de novo.</p>
-        <div class="reveal-actions"><button type="button" class="btn" id="tutToggle">${off ? "Ligar tutorial" : "Desligar tutorial"}</button></div>
-        <div class="set-tut">${TUT_SEQ.map((q) => `<div class="set-tut-r"><span>${esc(TUT_NAMES[q.id] || q.id)}</span><small>${t.done[q.id] ? "Vista" : "Ainda não"}</small><button type="button" class="btn" data-tut-again="${q.id}"${t.done[q.id] ? "" : " disabled"}>Rever</button></div>`).join("")}</div>`;
+        <h3 class="set-h" style="margin-top:14px">Tutorial</h3><p class="note">As fichas aparecem durante a partida quando a situação acontece, e cada uma concluída dá um prêmio. Dá para pular uma ficha, não o tutorial inteiro. Todas ficam no botão <b>?</b> lá em cima.</p>
+        <div class="reveal-actions"><button type="button" class="btn btn-hot" data-open="ajuda">Abrir Ajuda</button></div>`; // v736 (Mickey): sem desligar o tutorial
       $("fxFastChk").onchange = (e) => { s.fxFast = !!e.target.checked; G.save(); };
-      $("tutToggle").onclick = () => { if (off) delete t.done.all; else t.done.all = 1; G.save(); toast(off ? "Tutorial ligado" : "Tutorial desligado"); SETTINGS_TABS.find((x) => x.id === "jogo").render(el); };
       el.querySelectorAll("[data-tut-again]").forEach((b) => { b.onclick = () => { delete t.done[b.dataset.tutAgain]; delete t.done.all; G.save(); toast(`"${TUT_NAMES[b.dataset.tutAgain] || b.dataset.tutAgain}" aparece de novo na próxima partida em que fizer sentido`); SETTINGS_TABS.find((x) => x.id === "jogo").render(el); }; });
     } },
   ];
