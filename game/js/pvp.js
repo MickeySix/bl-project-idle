@@ -72,7 +72,7 @@ window.BL = window.BL || {};
     if (!d || !d.ok) return toast((d && d.msg) || "Não achei adversário agora. Tente de novo.", "bad");
     const team = (d.team || []).filter((p) => p && BL.CHAR_BY_ID[p.charId] && p.stats).map((p) => ({ xp: 0, skills: [], ...p, items: { chuteira: null, caneleira: null, camisa: null, ...(p.items || {}) }, rarity: p.rarity || "comum", level: Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, p.level | 0 || 1)) })).slice(0, n);
     if (team.length < n) return toast("O time encontrado está incompleto. Tente de novo.", "bad");
-    const foe = String(d.name || "Treinador").slice(0, 24); go({ kind: "amistoso", size: n, name: `Amistoso · ${foe}`, foe, team }); }
+    const foe = String(d.name || "Treinador").slice(0, 24) + (d.fd ? ` 🏅#${String(d.fd).padStart(3, "0")}` : ""); /* v730: selo Fundador */ go({ kind: "amistoso", size: n, name: `Amistoso · ${foe}`, foe, team }); }
   function amiTab(p) { const n = G.map ? G.map.size : 1, on = BL.Online && BL.Online.on && BL.Online.user();
     return `<section class="pv-card pv-elo"><div class="pv-ring" style="--p:100"><b>${n}×${n}</b><small>modo</small></div><div><h3>🤝 Amistoso</h3><small>Jogue contra o time salvo de outro treinador de verdade, no modo do mapa em que você está. O time dele joga pela IA. Não vale prêmio, XP, roubo nem ranking: é só para testar o seu time.</small></div>
       <button type="button" class="pv-b go big" data-pv-ami ${on && !amiBusy ? "" : "disabled"}>${amiBusy ? "Procurando..." : "🤝 Procurar adversário"}</button></section>

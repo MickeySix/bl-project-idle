@@ -443,6 +443,7 @@
     $("accName").textContent = s.name;
     avatarInto($("accAvatar"), s); // v392: aparência salva ou as iniciais
     $("accLevel").textContent = `Lv ${s.account.level}`;
+    { const f = $("accFounder"); if (f) { const fd = s.wcFounder, show = !!fd || (C.WC_FOUNDER.on && G.wcLeft > 0); f.hidden = !show; if (show) { f.classList.toggle("own", !!fd); f.textContent = fd ? `🏅 Fundador #${String(fd.n).padStart(3, "0")}` : `Wildcard · restam ${G.wcLeft}`; } } } // v730
     $("accXpBar").style.width = `${(s.account.xp / C.accountXpToNext(s.account.level)) * 100}%`;
     $("resGold").textContent = fmt(s.gold);
     $("resDiamonds").textContent = fmt(s.diamonds || 0);
@@ -1282,7 +1283,7 @@
   // v725 (Mickey): Perfil com abas: Gols salvos (clipes de 5 s guardados no aparelho, IndexedDB) e Estatísticas (mapa de calor por tática, opcional)
   const pfUi = { tab: "perfil", heat: null };
   const pfTabs = () => `<div class="pf-tabs">${[["perfil", "Perfil"], ["gols", "Gols salvos"], ["stats", "Estatísticas"]].map(([k, n]) => `<button type="button" class="pf-tab${pfUi.tab === k ? " on" : ""}" data-pf-tab="${k}">${n}</button>`).join("")}</div>`;
-  const pfHead = () => `<div class="pf-h"><h2><i aria-hidden="true"></i>Perfil</h2>${pfTabs()}<button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>`;
+  const pfHead = () => `<div class="pf-h"><h2><i aria-hidden="true"></i>Perfil</h2>${G.state && G.state.wcFounder ? `<span class="acc-fd own pf-fd">🏅 Fundador #${String(G.state.wcFounder.n).padStart(3, "0")}</span>` : ""}${pfTabs()}<button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>`;
   let clipDbP = null; const clipUrls = [];
   function clipDb() { if (!clipDbP) clipDbP = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("sem IndexedDB")); const q = indexedDB.open("blpi_clips", 1); q.onupgradeneeded = () => q.result.createObjectStore("clips", { keyPath: "id" }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); return clipDbP; }
   function clipList() { return clipDb().then((db) => new Promise((res) => { const out = [], own = G.saveKey(), rq = db.transaction("clips").objectStore("clips").openCursor(); rq.onsuccess = () => { const c = rq.result; if (!c) return res(out.sort((a, b) => b.at - a.at)); if (c.value.owner === own) out.push(c.value); c.continue(); }; rq.onerror = () => res(out); })).catch(() => []); }
@@ -2012,10 +2013,10 @@
       const card = (p) => p.club
         ? `<button type="button" class="dm-pk dm-club ${dmUi.pack === p.id ? "on" : ""}" data-dm-pack="${p.id}"><span class="dm-rib">Clube Diamante</span><div class="dm-top"><span class="dm-crown">♛${gem()}</span><div><b>${p.n}</b><small>${p.now} na hora + ${p.daily} por dia · ${p.days} dias</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>por ${p.days} dias</small></div></div></button>`
         : `<button type="button" class="dm-pk ${p.best ? "dm-best" : ""} ${dmUi.pack === p.id ? "on" : ""}" data-dm-pack="${p.id}">${p.best ? `<span class="dm-rib">Melhor valor</span>` : ""}<i class="dm-ok" aria-hidden="true">✓</i><div class="dm-top">${gem()}<div><b>${fmt(p.n)}</b><small>Diamantes</small></div></div><div class="dm-bot"><div><b>${brl(p.price)}</b><small>${brl(p.price / p.n)} cada</small></div><span class="dm-off">-${p.off}%</span></div></button>`;
-      const stCard = starter ? `<button type="button" class="dm-pk dm-club dm-start ${dmUi.pack === SP.id ? "on" : ""}" data-dm-pack="${SP.id}"><span class="dm-rib">Pacote Inicial · só 1 vez</span><div class="dm-top">${gem()}<div><b>${brl(SP.price)}</b><small>${SP.dia} Diamantes · Cápsula ${SP.wcSlot} do Wildcard · ${SP.vipDays} dias de VIP · ${SP.boosts.xp}h Boost de XP · ${SP.boosts.gold}h Boost de Gold · ${SP.cons["pr-basica"]} Propostas Básicas</small></div></div></button>` : "";
+      const stCard = starter ? `<button type="button" class="dm-pk dm-club dm-start ${dmUi.pack === SP.id ? "on" : ""}" data-dm-pack="${SP.id}"><span class="dm-rib">Pacote Inicial · só 1 vez</span><div class="dm-top">${gem()}<div><b>${brl(SP.price)}</b><small>${SP.dia} Diamantes · ${SP.vipDays} dias de VIP · ${SP.boosts.xp}h Boost de XP · ${SP.boosts.gold}h Boost de Gold · ${SP.cons["pr-basica"]} Propostas Básicas</small></div></div></button>` : "";
       const q = Math.max(C.DIAMOND_EXACT_MIN || 1, dmUi.qty);
       const body = dmUi.tab === "packs"
-        ? `<div class="dm-grid">${stCard}${P.map(card).join("")}</div>`
+        ? `${C.WC_FOUNDER.on && !G.wcOwned() && G.wcLeft > 0 ? `<button type="button" class="dm-wc" data-open="wildcard">🏅 <b>Wildcard de Fundador</b><span>Restam <b>${G.wcLeft}</b> de ${C.WC_FOUNDER.total} · R$ ${C.WC_FOUNDER.brl}</span><i>Ver ›</i></button>` : ""}<div class="dm-grid">${stCard}${P.map(card).join("")}</div>`
         : `<div class="dm-ex"><div class="dm-exl">${gem("big")}<span class="dm-k">Compra avulsa</span><h3>Você escolhe a quantidade</h3><p>Qualquer número inteiro entre ${fmt(C.DIAMOND_EXACT_MIN || 1)} e ${fmt(C.DIAMOND_EXACT_MAX)}. O preço é ${brl(C.DIAMOND_UNIT_PRICE)} por diamante; os pacotes saem mais baratos.</p></div>
             <div class="dm-exr"><span class="dm-q">Quantos diamantes?</span><div class="dm-step"><button type="button" data-dm-step="-10">−</button><input id="dmQty" type="number" min="${C.DIAMOND_EXACT_MIN || 1}" max="${C.DIAMOND_EXACT_MAX}" value="${q}" inputmode="numeric"><button type="button" data-dm-step="10">+</button></div>
             <div class="dm-quick">${[10, 30, 50, 100, 200, 500].map((n) => `<button type="button" data-dm-q="${n}">${n}</button>`).join("")}</div>
@@ -2508,6 +2509,28 @@
       <div class="mdn-btns"><button type="button" class="btn btn-hot" data-map="${i}">Jogar ${m.mode} agora</button><button type="button" class="btn" data-mdn-stay>Continuar no ${cur.mode}</button></div></div>`);
   }
   setInterval(modeNotice, 2500);
+  // v730 (Mickey, ideia 4): oferta do Wildcard de fundador na hora certa, uma vez cada, só para quem não tem e enquanto houver unidades
+  let wcOfferShown = false;
+  function wcOffer() {
+    const s = G.state; if (!s || wcOfferShown || !C.WC_FOUNDER.on || G.wcOwned() || G.demo || !(G.wcLeft > 0) || TUT.cur || currentModal || rouletteLock || !$("landing").hidden || G.vest) return;
+    s.wcOffers = s.wcOffers || {}; const c = G.cons();
+    const why = !s.wcOffers.barou && G.mapUnlocked(1) ? ["barou", "Você venceu o Barou! Agora o elenco cresce rápido, e quem fica no banco pode treinar sozinho no Wildcard."]
+      : !s.wcOffers.reserva && s.account.level >= 3 && G.wcEligible().length ? ["reserva", "Tem jogador parado no banco. No Wildcard ele treina e sobe de nível sozinho, até com o jogo fechado."]
+      : !s.wcOffers.propostas && s.account.level >= 5 && !(c["pr-basica"] > 0) ? ["propostas", "Suas Propostas acabaram. No Wildcard você cria Propostas e contratos com Gold, sem comprar."] : null;
+    if (!why) return;
+    s.wcOffers[why[0]] = 1; wcOfferShown = true; G.save();
+    openModal("Wildcard de Fundador", wcPitchHtml(why[1]));
+  }
+  setInterval(wcOffer, 4000);
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-fd-buy]"); if (b && !b.closest("#wcHub")) founderBuy(b); });
+  // Hall da Fama (esgotado): lista pública dos 100 fundadores (número e nome do time), da função fundadores_lista
+  let hallCache = null;
+  async function wcHall() {
+    const el = document.querySelector("#fdpHall:not([data-ok])"), O = C.ONLINE; if (!el || !O || !O.on || !O.url) return; el.dataset.ok = "1";
+    try { if (!hallCache) { const r = await fetch(`${O.url}/rest/v1/rpc/fundadores_lista`, { method: "POST", headers: { apikey: O.key, Authorization: `Bearer ${O.key}`, "Content-Type": "application/json" }, body: "{}" }); if (r.ok) hallCache = await r.json(); } } catch (e) {}
+    if (Array.isArray(hallCache)) el.insertAdjacentHTML("beforeend", `<ol>${hallCache.map((f) => `<li><b>#${String(f.n).padStart(3, "0")}</b> ${esc(f.nome || "?")}</li>`).join("")}</ol>`);
+  }
+  setInterval(wcHall, 1000);
   document.addEventListener("click", (e) => { if (e.target.closest("[data-mdn-stay]")) closeModal(); });
   function mapaHtml() {
     const s = G.state, pr = s.progress, act = mpUi.act ?? pr.map, m = C.MAPS[act], diff = MP_DIFFS[mpUi.diff ?? G.diff()], cur = act === pr.map, open = G.mapUnlocked(act);
@@ -3233,7 +3256,7 @@
   const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   const WS = (n) => BL.WC_SPR[n] != null ? `src="${BLANK}" style="${BL.wcSprite(n)}"` : C.CONSUMABLES[n] ? `src="img/loja/${n}.png?v=${BL.BUILD}" style="object-fit:contain"` : `src="${WI(n)}"`; // v530: bebidas // v525: sub-itens e contratos vêm da folha img/wildcard/atlas.png
   const HUB_ARTCAP = [[15, 33], [23.5, 31], [31.5, 30], [38.5, 27]]; // v662: arte nova // vidro das 4 cápsulas na arte do HUB (% da imagem), para o +XP
-  const HUB_TITLE = { caps: "CÁPSULAS", farm: "FAZENDA", bench: "BANCADA" };
+  const HUB_TITLE = { caps: "CÁPSULAS", farm: "FAZENDA", bench: "BANCADA", ct: "CENTRO DE TREINAMENTO" };
   function hubLeft(ms) { if (ms < 60000) return `${Math.ceil(ms / 1000)} s`; const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min` : `${m} min`; }
   function hubStage(i) { const p = G.farm().plots[i]; if (!p) return 0; const tot = p.ready - p.at, k = tot > 0 ? 1 - Math.max(0, p.ready - Date.now()) / tot : 1; return k >= 1 ? 3 : k >= 0.5 ? 2 : 1; }
   const hubWait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -3262,12 +3285,12 @@
       el = document.createElement("div"); el.id = "wcHub"; el.className = "wch"; el.hidden = true;
       const steam = [[12.9, 26], [21.2, 23.8], [29.3, 22.1], [37.4, 20.4]] /* v662: arte nova */.map(([x, y], i) => `<i class="wch-steam" style="left:${x}%;top:${y}%;animation-delay:${-i * 0.9}s"></i><i class="wch-steam" style="left:${x + 0.8}%;top:${y}%;animation-delay:${-i * 0.9 - 1.6}s"></i>`).join("");
       const spark = [[72, 22], [80, 20], [88, 24], [71, 31], [87, 31], [78, 35], [93, 28]] /* v662 */.map(([x, y], i) => `<i class="wch-spark" style="left:${x}%;top:${y}%;animation-delay:${-i * 0.55}s"></i>`).join("");
-      el.innerHTML = `<div class="wch-top"><button type="button" class="wch-back" id="wchBack" data-hub="back">← Voltar ao jogo</button><h2 id="wchTitle">WILDCARD</h2><span class="wch-gold" id="wchGold"></span></div>
+      el.innerHTML = `<div class="wch-top"><button type="button" class="wch-back" id="wchBack" data-hub="back">← Voltar ao jogo</button><h2 id="wchTitle">WILDCARD</h2><span class="wch-fd" id="wchFd" hidden></span><span class="wch-gold" id="wchGold"></span></div>
         <div class="wch-stage"><div class="wch-art" id="wchArt"><img class="wch-bg" src="img/wildcard/hub.jpg?v=${BL.BUILD}" alt="Wildcard" draggable="false"><div class="wch-pods">${HUB_POD.map(([x, y], i) => `<i class="wch-pod" id="wchPod${i}" style="left:${x}%;top:${y}%">${HUB_SIL}${HUB_LOCK}</i>`).join("")}</div>
           <div class="wch-amb">${steam}<i class="wch-holo"></i><i class="wch-lamp"></i>${spark}</div>
-          <button type="button" class="wch-hot h-caps" data-hub="caps"><span>CÁPSULAS</span></button><button type="button" class="wch-hot h-farm" data-hub="farm"><span>FAZENDA</span></button><button type="button" class="wch-hot h-bench" data-hub="bench"><span>BANCADA</span></button></div>
-          <div class="wch-nav"><button type="button" data-hub="caps"><img src="${WI("cap-vazia")}" alt=""><b>Cápsulas</b></button><button type="button" data-hub="farm"><img src="${WI("canteiro-3")}" alt=""><b>Fazenda</b></button><button type="button" data-hub="bench"><img src="${WI("pr-elite")}" alt=""><b>Bancada</b></button></div>
-          <div class="wcs" id="wchScene" hidden></div></div><div class="wch-fx" id="wchFx"></div>`;
+          <button type="button" class="wch-hot h-caps" data-hub="caps"><span>CÁPSULAS</span></button><button type="button" class="wch-hot h-farm" data-hub="farm"><span>FAZENDA</span></button><button type="button" class="wch-hot h-bench" data-hub="bench"><span>BANCADA</span></button><button type="button" class="wch-hot h-ct" data-hub="ct"><b>🏗️ Centro de Treinamento</b><small id="wchCtLv"></small></button></div>
+          <div class="wch-nav"><button type="button" data-hub="caps"><img src="${WI("cap-vazia")}" alt=""><b>Cápsulas</b></button><button type="button" data-hub="farm"><img src="${WI("canteiro-3")}" alt=""><b>Fazenda</b></button><button type="button" data-hub="bench"><img src="${WI("pr-elite")}" alt=""><b>Bancada</b></button><button type="button" data-hub="ct"><span class="wch-ctic">🏗️</span><b>CT</b></button></div>
+          <div class="wcs" id="wchScene" hidden></div><div class="wch-pre" id="wchPre" hidden></div></div><div class="wch-fx" id="wchFx"></div>`;
       document.body.appendChild(el);
       el.addEventListener("click", hubClick);
     }
@@ -3276,18 +3299,24 @@
     if (!hub.timer) hub.timer = setInterval(hubTick, 250);
   }
   function closeHub() { hub.open = false; hub.area = null; hub.plot = null; hub.busy = false; clearInterval(hub.timer); hub.timer = null; const el = $("wcHub"); if (el) el.hidden = true; if ($("wchFx")) $("wchFx").innerHTML = ""; renderTop(); }
-  function hubTick() { if (!hub.open) return; hub.tick++; hubUpdate(); if (hub.tick % 4 === 0) hubRender(); if (hub.tick % 5 === 0) hubAmbient(); }
+  function hubTick() { if (!hub.open) return; hub.tick++; if (hub.area === "ct" && hub.tick % 4 === 0 && G.ctTick().length) hubRender(); hubUpdate(); if (hub.tick % 4 === 0) hubRender(); if (hub.tick % 5 === 0) hubAmbient(); }
   function hubGo(area) { hub.area = area; hub.plot = null; hub.enter = true; hubRender(true); hub.enter = false; if (area) $("wchScene").scrollTop = 0; }
   // assinatura do que a cena mostra: muda → redesenha; igual → só atualiza tempos e barras (hubUpdate)
   function hubSig() {
     if (hub.area === "caps") { const w = G.wc(); return "c" + JSON.stringify([w.slots, G.wcUnlocked(), G.wcEligible().map((p) => p.uid)]); }
     if (hub.area === "farm") { const f = G.farm(); return "f" + JSON.stringify([f.plots.map((p, i) => (p ? p.crop + hubStage(i) : 0)), G.farmUnlocked(), f.bag, hub.plot, hub.plot != null ? Math.floor(G.state.gold) : 0]); }
+    if (hub.area === "ct") { const c = G.ct(), K = Object.keys(C.WC_CT.builds); return "t" + JSON.stringify([c.lv, c.jobs.map((j) => j.b), K.map((k) => G.state.gold >= G.ctCost(k).gold), K.map((k) => G.ctStore(k))]); }
     return "b" + JSON.stringify([G.farm().bag, G.cons()]);
   }
   function hubPods() { const w = G.wc(), un = G.wcUnlocked(); HUB_POD.forEach((_, i) => { const p = $("wchPod" + i); if (p) { p.classList.toggle("on", i < un && !!w.slots[i]); p.classList.toggle("lock", i >= un); } }); } // v662 (Mickey): cápsula vazia; ocupada = só a sombra de alguém dentro
   function hubRender(force) {
     const el = $("wcHub"); if (!el || !hub.open || !G.state) return;
     hubPods();
+    const own = G.wcOwned(), fd = G.state.wcFounder; // v730: Wildcard de fundador
+    if (!own) hub.area = null;
+    $("wchFd").hidden = !fd; if (fd) $("wchFd").textContent = `🏅 Fundador #${String(fd.n).padStart(3, "0")}`;
+    { const l = $("wchCtLv"); if (l) l.textContent = own ? `Nível ${G.ctLv("ct")}` : "Só fundadores"; const vis = !own || G.ctOpen(); document.querySelectorAll('#wcHub [data-hub="ct"]').forEach((b) => (b.hidden = !vis)); if (!vis && hub.area === "ct") hub.area = null; }
+    const pre = $("wchPre"); pre.hidden = own; if (!own) { const k = "p" + G.wcLeft; if (pre.dataset.k !== k) { pre.dataset.k = k; pre.innerHTML = wcPitchHtml(""); } }
     if (hub.busy && force !== true) return; // animação em curso: redesenha no fim dela
     $("wchGold").innerHTML = `<i class="ic-coin"></i> ${fmt(G.state.gold)}`;
     $("wchTitle").textContent = hub.area ? HUB_TITLE[hub.area] : "WILDCARD";
@@ -3297,7 +3326,7 @@
     if (!hub.area) { hub.sig = ""; S.innerHTML = ""; return; }
     const sig = hubSig(); if (force !== true && sig === hub.sig) return hubUpdate();
     hub.sig = sig; S.className = `wcs is-${hub.area}${hub.enter ? " enter" : ""}`; // is-*: .bench já existe no CSS do time
-    S.innerHTML = hub.area === "caps" ? hubCapsHtml() : hub.area === "farm" ? hubFarmHtml() : hubBenchHtml();
+    S.innerHTML = hub.area === "caps" ? hubCapsHtml() : hub.area === "farm" ? hubFarmHtml() : hub.area === "ct" ? hubCtHtml() : hubBenchHtml();
     hub.flash = hub.fresh = hub.bump = null;
     hubUpdate();
   }
@@ -3327,6 +3356,7 @@
     shopBusy = false;
     if (!r.ok) return;
     const add = G.diaSync(r.diamonds);
+    if (r.fundador !== undefined) { const f = G.wcFounderSync(r.fundador, r.wcRestam); if (f) toast(`Bem-vindo, Fundador #${String(f.n).padStart(3, "0")}! O Wildcard é seu.`, "gold"); if (hub.open) hubRender(true); } // v730
     (r.entregas || []).forEach((e) => G.applyGrant(e.nsu, e.extras));
     if (r.clube) toast(`Clube Diamante: +${r.clube} Diamantes de hoje.`, "gold");
     if (r.pagos && r.pagos.length) { r.pagos.forEach((p) => toast(`Pagamento aprovado: ${p.nome}. Obrigado!`, "gold")); try { localStorage.removeItem("blpi_pedido"); } catch (e) {} renderTop(); }
@@ -3336,6 +3366,59 @@
     if (pend && (tries || 0) < 72) setTimeout(() => shopCheck((tries || 0) + 1), 5000); // espera o pagamento ser aprovado (até 6 min)
   }
   BL.shopCheck = shopCheck;
+  // v730 · Centro de Treinamento: construções sobem com Gold e tempo real; nenhuma passa do nível do CT
+  const CT_EFF = {
+    ct: (l) => `Construções até o Nv ${l}`,
+    caps: (l) => `+${5 * (l - 1)}% de XP/min`,
+    farm: (l) => `${Math.round(Math.min(45, 3 * (l - 1)))}% mais rápido`,
+    bench: (l) => `${3 * (l - 1)}% de criar 2`,
+    estadio: (l) => `${fmt(C.WC_CT.builds.estadio.goldH * l)} Gold por hora`,
+    olheiro: (l) => `${l} Proposta${l > 1 ? "s" : ""} Básica${l > 1 ? "s" : ""} por dia`,
+    medico: (l) => `${C.WC_CT.builds.medico.per * l} Águas a cada 12 h`,
+  };
+  function hubCtHtml() {
+    const B = C.WC_CT.builds, ctl = G.ctLv("ct"), c = G.ct(), busy = c.jobs.length;
+    const bld = Object.entries(B).map(([k, b]) => {
+      const lv = G.ctLv(k), need = G.ctNeed(k), locked = ctl < need, job = G.ctJob(k), max = lv >= G.ctMax(k), cost = G.ctCost(k), can = G.dev || G.state.gold >= cost.gold, tier = Math.min(4, Math.floor(lv / 5));
+      const store = lv > 0 && (b.goldH || b.every) ? G.ctStore(k) : 0;
+      let act;
+      if (locked) act = `<div class="ctb-lock">🔒 Libera com o CT no Nv ${need}</div>`;
+      else if (job) act = `<div class="ctb-job"><i class="ctb-ham">🔨</i><span class="ctb-bar"><i data-ct-p></i></span><small data-ct-t="${k}">${hubLeft(Math.max(0, job.end - Date.now()))}</small></div>`;
+      else if (max) act = `<div class="ctb-max">${k === "ct" ? "Nível máximo" : "Suba o CT para ir além"}</div>`;
+      else act = `<button type="button" class="btn ${can && G.ctFree() > 0 ? "btn-hot" : ""}" data-ct-up="${k}" ${can && G.ctFree() > 0 ? "" : "disabled"}>${lv ? "Melhorar" : "Construir"} · <i class="ic-coin"></i> ${fmt(cost.gold)} · ⏱ ${hubLeft(cost.min * 60000)}</button>`;
+      const coll = lv > 0 && (b.goldH || b.every) ? `<div class="ctb-store${store ? " ready" : ""}">${store ? `<button type="button" class="btn btn-gold" data-ct-get="${k}">Coletar ${b.goldH ? `<i class="ic-coin"></i> ${fmt(store)}` : `${store}×`}</button>` : b.goldH ? `<small>Rendendo…</small>` : `<small data-ct-n="${k}"></small>`}</div>` : "";
+      const next = !locked && !max && lv ? `<em>Próximo: ${CT_EFF[k](lv + 1)}</em>` : "";
+      return `<div class="ctb t${tier}${locked ? " locked" : ""}${lv ? "" : " new"}${job ? " building" : ""}${hub.fresh && hub.fresh.k === k ? " fresh" : ""}${k === "ct" ? " main" : ""}" data-ctb="${k}">
+        <div class="ctb-pad"><span class="ctb-ic">${b.icon}</span>${lv ? `<b class="ctb-lv">${lv}</b>` : ""}</div>
+        <div class="ctb-txt"><h4>${esc(b.name)}</h4><small>${esc(b.desc)}</small>${lv ? `<p>${CT_EFF[k](lv)}</p>` : `<p class="ctb-off">Ainda não construído</p>`}${next}</div>${coll}${act}</div>`;
+    }).join("");
+    const crew = Array.from({ length: C.WC_CT.builders }, (_, i) => `<i class="ctw${i < busy ? " on" : ""}" title="${i < busy ? "Construtor trabalhando" : "Construtor livre"}">👷</i>`).join("");
+    return `<div class="wcs-wrap"><div class="wcs-head"><div><h3>Centro de Treinamento · Nv ${ctl}</h3><p>Suba as construções com Gold. O tempo conta com o jogo fechado. Nenhuma construção passa do nível do CT.</p></div>
+      <div class="wcs-rate ct-crew"><span>${crew}</span><small>${C.WC_CT.builders - busy} de ${C.WC_CT.builders} construtores livres</small></div></div><div class="ctg">${bld}</div></div>`;
+  }
+  // v730 · prévia e oferta do Wildcard de fundador (Mickey: bem simples, só para ver e querer ter)
+  function wcPitchHtml(why) {
+    const L = G.wcLeft, sold = L === 0;
+    return `<div class="fdp"><span class="fdp-tag">Edição de Fundador · só 100</span><h3>WILDCARD</h3>${why ? `<p class="fdp-why">${why}</p>` : ""}
+      <ul class="fdp-list"><li><i>🧪</i><b>Cápsulas</b><span>Quem está fora do time treina e sobe de nível, até com o jogo fechado.</span></li>
+      <li><i>🌱</i><b>Fazenda e Bancada</b><span>Plante com Gold e crie Propostas, contratos e bebidas sem precisar comprar.</span></li>
+      <li><i>🏗️</i><b>Centro de Treinamento</b><span>Estádio, Olheiro, Dep. Médico e mais, subindo de nível sem fim.</span></li>
+      <li><i>🏅</i><b>Selo Fundador #001 a #100</b><span>Para sempre no seu perfil.</span></li></ul>
+      ${typeof L === "number" ? `<div class="fdp-left${sold ? " sold" : ""}">${sold ? "<b>Esgotado</b> · agora só no Leilão" : `Restam <b>${L}</b> de ${C.WC_FOUNDER.total}`}</div>` : ""}
+      ${sold ? `<div class="fdp-hall" id="fdpHall"><small>Hall da Fama dos 100 fundadores</small></div>` : `<button type="button" class="btn btn-gold fdp-buy" data-fd-buy>Quero o meu · R$ ${C.WC_FOUNDER.brl}</button>`}
+      <small class="fdp-fine">Pagamento único por Pix ou cartão. Pode revender no Leilão; quem compra de revenda começa do zero.</small></div>`;
+  }
+  async function founderBuy(btn) {
+    if (!G.online || !BL.Online) return toast("A compra só funciona no site oficial, entrando com a sua conta online.");
+    btn.disabled = true; btn.textContent = "Abrindo pagamento…"; G.saveNow();
+    const r = await BL.Online.call("loja", { acao: "criar", pacote: "wildcard", volta: location.origin + location.pathname });
+    if (!r.ok || !r.url) { btn.disabled = false; btn.textContent = `Quero o meu · R$ ${C.WC_FOUNDER.brl}`; return toast(r.msg || "Não deu para abrir o pagamento agora. Tente de novo."); }
+    try { localStorage.setItem("blpi_pedido", JSON.stringify({ nsu: r.nsu, t: Date.now() })); } catch (e) {}
+    const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.className = btn.className; a.textContent = "Pagar agora (Pix ou cartão) ↗";
+    a.onclick = () => { setTimeout(() => { a.textContent = "Esperando o pagamento…"; shopCheck(0); }, 300); };
+    btn.replaceWith(a);
+  }
+  BL.wcPitch = wcPitchHtml;
   function hubCapsHtml() {
     const w = G.wc(), un = G.wcUnlocked(), n = G.wcPlayers().length, free = w.slots.some((u, i) => i < un && !u), per = G.wcRate(n);
     const bay = (u, i) => {
@@ -3389,6 +3472,8 @@
     const S = $("wchScene"); if (!S || S.hidden || !G.state) return;
     S.querySelectorAll("[data-hub-t]").forEach((x) => { x.textContent = hubLeft(G.farmLeft(+x.dataset.hubT)); });
     S.querySelectorAll("[data-hub-p]").forEach((x) => { const p = G.farm().plots[+x.dataset.hubP]; if (p) x.style.width = `${Math.min(100, (1 - G.farmLeft(+x.dataset.hubP) / Math.max(1, p.ready - p.at)) * 100)}%`; });
+    S.querySelectorAll("[data-ct-t]").forEach((x) => { const j = G.ctJob(x.dataset.ctT); if (!j) return; x.textContent = hubLeft(Math.max(0, j.end - Date.now())); const bar = x.parentNode.querySelector("[data-ct-p]"); if (bar) bar.style.width = `${Math.min(100, ((Date.now() - j.at) / Math.max(1, j.end - j.at)) * 100)}%`; });
+    S.querySelectorAll("[data-ct-n]").forEach((x) => { const ms = G.ctNext(x.dataset.ctN); x.textContent = ms ? `Próximo em ${hubLeft(ms)}` : "Cheio: colete!"; });
     if (hub.area !== "caps") return;
     const w = G.wc(), rate = G.wcRate(G.wcPlayers().length) / 60000, dt = Math.max(0, Date.now() - (w.last || Date.now()));
     S.querySelectorAll("[data-hub-xp]").forEach((x) => {
@@ -3484,13 +3569,14 @@
     st.querySelectorAll("[data-ing]").forEach((c, k) => { const a = hubRect(c.querySelector("img")), n = Math.min(C.WC_RECIPES[id][c.dataset.ing], 3); for (let j = 0; j < n; j++) fl.push(hubFly(c.dataset.ing, a, b, (k * 3 + j) * 100, 34)); });
     await Promise.all(fl);
     hub.fresh = { k: id }; hub.bump = id; hub.busy = false; hubRender(true);
-    const ns = S.querySelector(`[data-st="${id}"] .wcs-stimg`); if (ns) hubPop(ns, "+1 Contrato!", "gold");
+    const ns = S.querySelector(`[data-st="${id}"] .wcs-stimg`); if (ns) hubPop(ns, `+${r.n || 1} ${r.n > 1 ? "Bancada caprichou!" : "Criado!"}`, "gold");
   }
   function hubClick(ev) {
     if (ev.target.classList && ev.target.classList.contains("wcs-pick")) { ev.stopPropagation(); if (!hub.busy) { hub.plot = null; hubRender(true); } return; } // toque fora da caixa fecha a escolha de semente
     const t = ev.target.closest("button"); if (!t) return; ev.stopPropagation();
     const d = t.dataset; if (hub.busy) return;
     if (d.hub === "back") return hub.area ? hubGo(null) : closeHub();
+    if (d.hub && !G.wcOwned()) { const b = $("wchPre").querySelector(".fdp"); if (b) { b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); } return; } // v730: prévia
     if (d.hub) return hubGo(d.hub);
     if (d.hubAdd) return hubEnter(d.hubAdd, t.closest(".wcs-card"));
     if (d.hubDel) return hubLeave(+d.hubDel);
@@ -3501,6 +3587,9 @@
     if (d.hubHarvest) return hubHarvest(+d.hubHarvest);
     if (d.hubUnlock) return hubUnlock(+d.hubUnlock);
     if (d.hubCraft) return hubCraft(d.hubCraft);
+    if (d.ctUp) { const r = G.ctUp(d.ctUp); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) { renderTop(); hub.fresh = { k: d.ctUp }; } return hubRender(true); } // v730
+    if (d.ctGet) { const r = G.ctCollect(d.ctGet); if (r.ok) { hubRender(true); const nc = $("wchScene").querySelector(`[data-ctb="${d.ctGet}"] .ctb-pad`); if (nc) hubPop(nc, d.ctGet === "estadio" ? `+${fmt(r.n)} Gold` : `+${r.n}`, "gold"); renderTop(); } toast(r.msg, r.ok ? "gold" : undefined); return; }
+    if (d.fdBuy !== undefined) return founderBuy(t);
   }
   // v158 · Expedição: contagem ao vivo no pop-up, aviso quando volta e resgate automático do VIP
   function expToast(r) { return `${r.name} ${r.fail ? "falhou na expedição, trouxe só" : "voltou da expedição:"} ${fmt(r.gold)} gold, +${fmt(r.xp)} XP${r.item && BL.anyItem(r.item) ? `, ${BL.anyItem(r.item).name}` : ""}${r.cons ? `, ${C.CONSUMABLES[r.cons].name}` : ""}`; }
@@ -4241,6 +4330,8 @@
   async function realStats() {
     const O = C.ONLINE; let st = null;
     try { if (O && O.on && O.url && O.key) { const r = await fetch(`${O.url}/rest/v1/rpc/stats_publicos`, { method: "POST", headers: { apikey: O.key, Authorization: `Bearer ${O.key}`, "Content-Type": "application/json" }, body: "{}" }); if (r.ok) st = await r.json(); } } catch (e) { st = null; }
+    if (st && typeof st.wildcard === "number") G.wcLeft = st.wildcard; // v730: contador real do Wildcard de fundador
+    document.querySelectorAll(".js-wcleft").forEach((e) => { const on = C.WC_FOUNDER.on && typeof G.wcLeft === "number"; e.hidden = !on; if (on) e.querySelector("b").textContent = G.wcLeft ? `${G.wcLeft} de ${C.WC_FOUNDER.total}` : "Esgotado"; });
     const ok = !!(st && typeof st.contas === "number" && typeof st.online === "number");
     document.querySelectorAll(".ld-online, #sbLive, #cmOnline").forEach((e) => (e.hidden = !ok));
     if (!ok) return;

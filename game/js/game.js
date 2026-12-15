@@ -1016,7 +1016,7 @@ window.BL = window.BL || {};
     wcLineup() { return this.dev ? new Set() : new Set(this.activePlayers().map((p) => p.uid)); },
     wcEligible() { const on = this.wcLineup(), w = this.wc(), pool = this.dev ? this.state.roster.concat((this.devFill || []).filter(Boolean)) : this.state.roster; return pool.filter((p) => !on.has(p.uid) && !w.slots.includes(p.uid) && !this.isAway(p.uid)); },
     // v124 (Mickey): o XP do Wildcard é dividido entre quem treina (1 = 100%, 2 = 50% cada, 3 = 33,3%, 4 = 25%)
-    wcRate(n) { return C.WILDCARD_XP_PER_MIN / Math.max(1, n); },
+    wcRate(n) { return (C.WILDCARD_XP_PER_MIN * (1 + C.WC_CT.builds.caps.xp * (this.ctLv("caps") - 1))) / Math.max(1, n); }, // v730: Cápsulas do CT dão +5%/nível
     wcPlayers() { const w = this.wc(); return w.slots.map((u) => u && this.player(u)).filter(Boolean); },
     wcAdd(uid) {
       const w = this.wc(); this.wcTick();
@@ -1034,7 +1034,7 @@ window.BL = window.BL || {};
     farmPlant(i, crop) { const f = this.farm(), cr = C.WC_FARM.crops[crop];
       if (!cr || i < 0 || i >= this.farmUnlocked() || f.plots[i]) return { ok: false, msg: "Canteiro indisponível." };
       if (!this.dev && this.state.gold < cr.seed) return { ok: false, msg: `Precisa de ${cr.seed} Gold para a semente.` };
-      if (!this.dev) this.state.gold -= cr.seed; const now = Date.now(); f.plots[i] = { crop, at: now, ready: now + cr.min * 60000 * (this.dev ? 0.01 : 1) };
+      if (!this.dev) this.state.gold -= cr.seed; const now = Date.now(); f.plots[i] = { crop, at: now, ready: now + cr.min * 60000 * (this.dev ? 0.01 : 1) * this.ctFarmK() }; // v730: Fazenda do CT acelera
       this.save(); this.emit("wildcard"); return { ok: true }; },
     farmLeft(i) { const p = this.farm().plots[i]; return p ? Math.max(0, p.ready - Date.now()) : 0; }, // ms até colher
     farmHarvest(i) { const f = this.farm(), p = f.plots[i]; if (!p || Date.now() < p.ready) return { ok: false, msg: "Ainda não está pronto." };
@@ -1049,10 +1049,56 @@ window.BL = window.BL || {};
     craft(id) { const r = C.WC_RECIPES[id], q = C.SUPPLIES[id] || C.CONSUMABLES[id]; /* v530: bebidas de energia também */ if (!r || !q) return { ok: false, msg: "Receita inexistente." };
       if (!this.dev && !this.canCraft(id)) return { ok: false, msg: "Faltam insumos." };
       const bag = this.farm().bag; if (!this.dev) Object.entries(r).forEach(([k, n]) => { bag[k] -= n; });
-      const c = this.cons(); c[id] = (c[id] || 0) + 1; this.misEv("craft"); this.save(); this.emit("wildcard"); return { ok: true, msg: `Criou 1× ${q.name}` }; },
+      const c = this.cons(), dup = Math.random() < C.WC_CT.builds.bench.dup * (this.ctLv("bench") - 1) ? 2 : 1; /* v730: Bancada do CT */ c[id] = (c[id] || 0) + dup; this.misEv("craft"); this.save(); this.emit("wildcard"); return { ok: true, n: dup, msg: dup > 1 ? `Bancada caprichou: criou 2× ${q.name}!` : `Criou 1× ${q.name}` }; },
+    // ---------- v730 · Wildcard de fundador + Centro de Treinamento (CT) ----------
+    // Acesso: com C.WC_FOUNDER.on, só quem tem state.wcFounder ({ n: número do fundador, at }) entra; esse dado vem só do servidor (loja).
+    wcOwned() { return !C.WC_FOUNDER.on || this.dev || !!(this.state && this.state.wcFounder); },
+    ctOpen() { return this.dev || (C.WC_FOUNDER.on ? this.wcOwned() : !!(this.state && this.state.wcFounder)); }, // venda desligada: CT só no modo dev
+    ct() { const w = this.wc(), B = C.WC_CT.builds, now = Date.now();
+      if (!w.ct) w.ct = { lv: {}, jobs: [], last: {} };
+      Object.entries(B).forEach(([k, b]) => { if (w.ct.lv[k] == null) w.ct.lv[k] = b.start; if (b.every || b.goldH) { if (w.ct.last[k] == null) w.ct.last[k] = now; } });
+      return w.ct; },
+    ctLv(b) { const c = this.state && this.state.wildcard && this.state.wildcard.ct; return c && c.lv[b] != null ? c.lv[b] : C.WC_CT.builds[b].start; },
+    ctMax(b) { return b === "ct" ? C.WC_CT.maxLv : this.ctLv("ct"); },
+    ctNeed(b) { return C.WC_CT.builds[b].ct || 1; }, // nível do CT que libera a construção
+    ctCost(b) { const T = C.WC_CT, L = this.ctLv(b) + 1, e = Math.max(0, L - 2), k = (b === "ct" ? 1 : T.bGold) * (L === 1 ? 0.5 : 1);
+      return { gold: Math.round((T.gold * Math.pow(T.grow, e) * k) / 50) * 50, min: Math.min(T.maxMin, Math.round(T.min * Math.pow(T.tgrow, e) * (L === 1 ? 0.5 : 1))) }; },
+    ctJob(b) { return this.ct().jobs.find((j) => j.b === b) || null; },
+    ctFree() { return C.WC_CT.builders - this.ct().jobs.length; },
+    ctUp(b) { const c = this.ct(), B = C.WC_CT.builds[b]; if (!B) return { ok: false, msg: "Construção inexistente." };
+      if (!this.ctOpen()) return { ok: false, msg: "O Centro de Treinamento é do Wildcard de fundador." };
+      if (this.ctLv("ct") < this.ctNeed(b)) return { ok: false, msg: `Libera com o CT no nível ${this.ctNeed(b)}.` };
+      if (this.ctJob(b)) return { ok: false, msg: "Já está em obra." };
+      if (this.ctLv(b) >= this.ctMax(b)) return { ok: false, msg: b === "ct" ? "O CT já está no nível máximo." : "Suba o CT para ir além deste nível." };
+      if (this.ctFree() <= 0) return { ok: false, msg: "Todos os construtores estão ocupados." };
+      const k = this.ctCost(b); if (!this.dev && this.state.gold < k.gold) return { ok: false, msg: `Precisa de ${k.gold} Gold.` };
+      if (!this.dev) this.state.gold -= k.gold; const now = Date.now(); c.jobs.push({ b, at: now, end: now + k.min * 60000 * (this.dev ? 0.01 : 1) });
+      this.save(); this.emit("wildcard"); return { ok: true, msg: `${B.name}: obra começou.` }; },
+    ctTick() { if (!this.state) return []; const c = this.ct(), now = Date.now(), done = [];
+      c.jobs = c.jobs.filter((j) => { if (j.end > now) return true; c.lv[j.b] = (c.lv[j.b] || 0) + 1; if (c.lv[j.b] === 1 && c.last[j.b] != null) c.last[j.b] = now; done.push(j.b); return false; });
+      if (done.length) { done.forEach((b) => this.pushLog(`Wildcard: ${C.WC_CT.builds[b].name} chegou ao nível ${c.lv[b]}`, "sys")); this.save(); this.emit("wildcard"); }
+      return done; },
+    // v730: o servidor (loja status) diz quem é fundador. Ganhou agora (compra ou revenda): o CT começa do zero
+    wcFounderSync(f, left) { const s = this.state; if (typeof left === "number") this.wcLeft = left; if (!s) return null; const had = s.wcFounder;
+      if (!f) { if (had) { delete s.wcFounder; this.save(); } return null; }
+      if (had && had.n === f.n && had.at === f.at) return null;
+      s.wcFounder = { n: f.n, at: f.at }; if (s.wildcard) delete s.wildcard.ct; this.pushLog(`Você é o Fundador #${f.n} do Wildcard`, "steal"); this.saveNow(); this.emit("wildcard"); this.emit("resources"); return s.wcFounder; },
+    ctFarmK() { const F = C.WC_CT.builds.farm; return 1 - Math.min(F.growMax, F.grow * (this.ctLv("farm") - 1)); },
+    // pronto para coletar: Estádio = Gold; Olheiro e Médico = itens (até 3 ciclos guardados)
+    ctStore(b) { const B = C.WC_CT.builds[b], lv = this.ctLv(b); if (!lv || !this.ctOpen()) return 0; const t = Math.max(0, Date.now() - (this.ct().last[b] || Date.now())) / 60000;
+      if (B.goldH) return Math.floor((Math.min(t, B.capH * 60) / 60) * B.goldH * lv);
+      return Math.min(3, Math.floor(t / B.every)) * lv * (B.per || 1); },
+    ctCollect(b) { const B = C.WC_CT.builds[b], n = this.ctStore(b); if (n <= 0) return { ok: false, msg: "Nada para coletar ainda." };
+      const c = this.ct(), now = Date.now();
+      if (B.goldH) { this.state.gold += n; c.last[b] = now; }
+      else { const cyc = Math.floor((now - c.last[b]) / 60000 / B.every); c.last[b] = cyc > 3 ? now : c.last[b] + cyc * B.every * 60000; const k = this.cons(); k[B.item] = (k[B.item] || 0) + n; }
+      this.save(); this.emit("wildcard"); return { ok: true, n, msg: B.goldH ? `+${n} Gold do Estádio` : `+${n}× ${(C.SUPPLIES[B.item] || C.CONSUMABLES[B.item]).name}` }; },
+    ctNext(b) { const B = C.WC_CT.builds[b], c = this.ct(); if (!B.every) return 0; const t = (Date.now() - c.last[b]) / 60000; return t >= 3 * B.every ? 0 : (B.every - (t % B.every)) * 60000; }, // ms até o próximo ciclo
     // Soma o XP do tempo passado (inclusive offline) e sorteia drops. Devolve o resumo para avisar o jogador.
     wcTick() {
       const s = this.state; if (!s) return null;
+      if (!this.wcOwned()) { if (s.wildcard) s.wildcard.last = Date.now(); return null; } // v730: sem Wildcard de fundador as cápsulas param
+      if (this.ctOpen()) this.ctTick();
       const w = this.wc(), now = Date.now();
       const min = Math.min(Math.max(0, now - (w.last || now)) / 60000, C.WILDCARD_OFFLINE_MAX_MIN);
       w.last = now;
