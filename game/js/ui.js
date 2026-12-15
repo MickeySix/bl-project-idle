@@ -45,14 +45,21 @@
       <div class="cbx-stage"><div class="cbx-rays"></div><div class="cbx-glow"></div><div class="cbx-floor"></div><i class="cbx-ring"></i><i class="cbx-ring r2"></i><i class="cbx-ring r3"></i><div class="cbx-beam"></div><div class="cbx-chest">${chestArt(kind, "big")}</div><div class="cbx-flash"></div>${Array.from({ length: 16 }, (_, i) => `<i class="cbx-p" style="--a:${Math.round(i * 22.5 + Math.random() * 14)}deg;--d:${110 + Math.round(Math.random() * 110)}px"></i>`).join("")}
       <div class="cbx-item"><small class="cbx-pz">Prêmio!</small><i class="cbx-ic">${BL.itemSvg(best.item) || CH_SLOT_IC[best.item.slot] || "🎁"}</i><b>${esc(best.item.name)}</b><span class="cbx-rar">${rar(best.item.rarity).name}</span><em><u></u>+${fmt(gold)} Gold</em></div></div>
       <small class="cbx-tap">Toque para continuar</small>`;
+    if (list.length > 1) { // v728 (Mickey): Abrir todos mostra TODOS os itens, do mais raro ao mais comum; se não couber na tela, ficam os mais raros e um "+N"
+      const grp = {}; list.forEach((x) => { const k = x.item.id || x.item.name; (grp[k] = grp[k] || { it: x.item, n: 0 }).n++; });
+      const G2 = Object.values(grp).sort((a, b) => ord.indexOf(b.it.rarity) - ord.indexOf(a.it.rarity) || b.n - a.n);
+      const W = Math.min(innerWidth * 0.94, 1000) - 28, H = innerHeight * 0.74 - 130, cap = Math.max(1, Math.floor((W + 8) / 96)) * Math.max(1, Math.floor((H + 8) / 116));
+      const show = G2.length > cap ? G2.slice(0, cap - 1) : G2, rest = G2.slice(show.length).reduce((n, g) => n + g.n, 0);
+      el.classList.add("multi"); el.insertAdjacentHTML("beforeend", `<div class="cbx-loot"><small class="cbx-pz">Prêmios!</small><b class="cbx-lt">${list.length} itens</b><div class="cbx-lg">${show.map((g, i) => { const R = rar(g.it.rarity); return `<div class="cbx-lc" style="--rc:${R.color};--i:${i}"><i class="cbx-li">${BL.itemSvg(g.it) || CH_SLOT_IC[g.it.slot] || "🎁"}</i>${g.n > 1 ? `<u>×${g.n}</u>` : ""}<b>${esc(g.it.name)}</b><span>${R.name}</span></div>`; }).join("")}${rest ? `<div class="cbx-lc more" style="--i:${show.length}"><b>+${rest}</b><span>itens mais comuns</span></div>` : ""}</div><em class="cbx-lgold"><u></u>+${fmt(gold)} Gold</em></div>`);
+    }
     const t0 = Date.now(), close = () => { if (!el.isConnected) return; el.classList.add("out"); setTimeout(() => el.remove(), 250); };
     // v717 (Mickey): depois do primeiro baú, um toque pula a espera; "Abrir todos" (ou "Pular sempre" em Configurações > Jogo) já mostra o prêmio
     const seen = fxSeen("bau"), now = seen && (list.length > 1 || fxFast()); let tb = now ? Date.now() : 0, tS = 0, tC = 0;
-    const boom = () => { if (tb && !now) return; clearTimeout(tS); tb = Date.now(); el.classList.add("boom"); clearTimeout(tC); tC = setTimeout(close, 4600); };
+    const boom = () => { if (tb && !now) return; clearTimeout(tS); tb = Date.now(); el.classList.add("boom"); clearTimeout(tC); tC = setTimeout(close, list.length > 1 ? 10000 : 4600); };
     el.addEventListener("click", () => { if (el.classList.contains("boom")) { if (Date.now() - tb > 500) close(); } else if (seen) { fxSnd("bau-abre"); boom(); } else if (Date.now() - t0 > 2400) close(); });
     if (seen) { el.classList.add("skip"); el.insertAdjacentHTML("beforeend", `<small class="cbx-skip">Toque para pular</small>`); }
     document.body.appendChild(el); fxSeen("bau", 1);
-    if (now) { el.classList.add("boom"); fxSnd("bau-abre"); tC = setTimeout(close, 4600); return; }
+    if (now) { el.classList.add("boom"); fxSnd("bau-abre"); tC = setTimeout(close, list.length > 1 ? 10000 : 4600); return; }
     setTimeout(() => { if (el.isConnected && !el.classList.contains("boom")) boom(); }, 1900);
     tS = setTimeout(() => { if (el.isConnected) fxSnd("bau-abre"); }, 750); // v693: o estouro do áudio (1,15 s) cai junto com a explosão
   }
@@ -3171,28 +3178,36 @@
     const s = G.state, A = C.AWAY || { min: 10 }, last = s.seenAt || 0, mins = last ? (Date.now() - last) / 60000 : 0;
     if (!last || mins < A.min || G.dev || TUT.cur || currentModal || G.prematch || G.vest || rouletteLock) return false;
     const gp = BL.GamePass && BL.GamePass.state() ? BL.GamePass.avail(BL.GamePass.state()) : 0, L = [];
-    if (r && (r.xp || r.items.length)) L.push(`<li><b>Wildcard</b><span>+${fmt(r.xp)} XP${r.items.length ? ` e ${r.items.length} item(ns)` : ""}</span></li>`);
-    if (G.expDone()) L.push(`<li><b>Expedição</b><span>Voltou com prêmios</span><button type="button" class="btn" data-open="expedicao">Resgatar</button></li>`);
-    if (G.bossDone()) L.push(`<li><b>Boss</b><span>A equipe terminou</span><button type="button" class="btn" data-open="boss">Ver baú</button></li>`);
-    if (G.dailyCan()) L.push(`<li><b>Diária</b><span>Prêmio de hoje liberado</span><button type="button" class="btn" data-open="diaria">Pegar</button></li>`);
-    if (G.mailPending()) L.push(`<li><b>Correio</b><span>${G.mailPending()} presente(s)</span><button type="button" class="btn" data-open="mail">Abrir</button></li>`);
-    if (gp) L.push(`<li><b>Game Pass</b><span>${gp} recompensa(s)</span><button type="button" class="btn" data-gp-open>Abrir</button></li>`);
-    if ((s.chests || []).length) L.push(`<li><b>Espólios</b><span>${s.chests.length} baú(s) esperando</span><button type="button" class="btn" data-aw-esp>Abrir</button></li>`); // v723
-    if (G.welcomeCan && G.welcomeCan().length) L.push(`<li><b>Presente de boas-vindas</b><span>Dia ${G.welcomeCan().map((g) => g.day).join(", ")} liberado</span></li>`);
+    // v728 (Mickey): tela com "dopamina": cartões com a arte do jogo, entrada em sequência, brilho e Coletar tudo que voa para o topo
+    const card = (img, t, sub, btn, all) => `<li class="aw2-c${all ? " aw2-all" : ""}" style="--i:${L.length}"><span class="aw2-ic">${img.startsWith("<") ? img : `<img src="${img}" alt="">`}</span><div class="aw2-tx"><b>${t}</b><span>${sub}</span></div>${btn || ""}<i class="aw2-shine"></i></li>`;
+    if (r && (r.xp || r.items.length)) L.push(card("img/menu/wildcard.png", "Wildcard", `<em>+${fmt(r.xp)} XP</em>${r.items.length ? ` e ${r.items.length} item(ns)` : ""}`));
+    if (G.expDone()) L.push(card("img/menu/expedicao.png", "Expedição", "Voltou com prêmios", `<button type="button" class="btn" data-open="expedicao">Resgatar</button>`, 1));
+    if (G.bossDone()) L.push(card("img/menu/boss.png", "Boss", "A equipe terminou", `<button type="button" class="btn" data-open="boss">Ver baú</button>`));
+    if (G.dailyCan()) L.push(card("img/menu/diaria.png", "Diária", "Prêmio de hoje liberado", `<button type="button" class="btn" data-open="diaria">Pegar</button>`, 1));
+    if (G.mailPending()) L.push(card(`<i class="aw2-emo">📬</i>`, "Correio", `<em>${G.mailPending()}</em> presente(s)`, `<button type="button" class="btn" data-open="mail">Abrir</button>`, 1));
+    if (gp) L.push(card("img/menu/gamepass.png", "Game Pass", `<em>${gp}</em> recompensa(s)`, `<button type="button" class="btn" data-gp-open>Abrir</button>`));
+    if ((s.chests || []).length) L.push(card("img/baus/bau-epico.png", "Espólios", `<em>${s.chests.length}</em> baú(s) esperando`, `<button type="button" class="btn" data-aw-esp>Abrir</button>`)); // v723
+    if (G.welcomeCan && G.welcomeCan().length) L.push(card("img/baus/bau-lendario.png", "Presente de boas-vindas", `Dia ${G.welcomeCan().map((g) => g.day).join(", ")} liberado`, "", 1));
     if (!L.length) return false;
     const all = G.expDone() || G.dailyCan() || G.mailPending() || (G.welcomeCan && G.welcomeCan().length); // v723 (Mickey): Coletar tudo
     const h = Math.floor(mins / 60), m = Math.round(mins % 60), fora = h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
-    openModal("Bem-vindo de volta", `<div class="aw-sum"><p class="note">Você ficou fora <b>${fora}</b>. Enquanto isso:</p><ul>${L.join("")}</ul><div class="reveal-actions">${all ? `<button type="button" class="btn btn-hot" data-aw-all>Coletar tudo</button>` : ""}<button type="button" class="btn${all ? "" : " btn-hot"}" data-aw-ok>Continuar</button></div></div>`);
+    openModal("Bem-vindo de volta", `<div class="aw-sum aw2"><div class="aw2-hero"><i class="aw2-rays"></i><small>Você ficou fora</small><b class="aw2-time">${fora}</b><span>Seu time não parou. Olha o que te espera:</span></div><ul>${L.join("")}</ul><div class="reveal-actions">${all ? `<button type="button" class="btn btn-hot aw2-go" data-aw-all><i class="aw2-shine"></i>Coletar tudo</button>` : ""}<button type="button" class="btn${all ? "" : " btn-hot"}" data-aw-ok>Continuar</button></div></div>`);
     $("modalBody").querySelector("[data-aw-ok]").onclick = () => closeModal();
     { const e = $("modalBody").querySelector("[data-aw-esp]"); if (e) e.onclick = () => { closeModal(); MODALS.espolios(); }; }
     { const a = $("modalBody").querySelector("[data-aw-all]"); if (a) a.onclick = () => { const got = [];
       if (G.expDone() && G.expClaim()) got.push("Expedição"); if (G.dailyCan() && G.dailyClaim()) got.push("Diária");
       const ml = G.mail().filter((m) => m.gift && !m.claimed); ml.forEach((m) => G.mailClaim(m.id)); if (ml.length) got.push("Correio");
       (G.welcomeCan ? G.welcomeCan() : []).forEach((g) => { if (G.welcomeClaim(g.day)) got.push(`Presente do dia ${g.day}`); });
-      closeModal(); renderAll(); if (got.length) toast(`Coletado: ${got.join(", ")}`, "gold"); }; }
+      a.disabled = true; awBurst(a); $("modalBody").querySelectorAll(".aw2-all").forEach((c) => c.classList.add("got"));
+      setTimeout(() => { closeModal(); renderAll(); if (got.length) toast(`Coletado: ${got.join(", ")}`, "gold"); }, 950); }; }
     { const g = $("modalBody").querySelector("[data-gp-open]"); if (g) g.addEventListener("pointerdown", () => closeModal()); }
     return true;
   }
+  // v728: moedas saem do botão e voam até o Gold do topo
+  function awBurst(from) { const r = from.getBoundingClientRect(), to = document.querySelector(".tb-gold, .res-gold, [data-res=gold]") || document.querySelector(".topbar"), t = to ? to.getBoundingClientRect() : { left: innerWidth - 200, top: 20, width: 40, height: 20 };
+    for (let k = 0; k < 16; k++) { const c = document.createElement("img"); c.src = "img/gold.png"; c.className = "aw2-coin"; const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+      c.style.left = x0 + "px"; c.style.top = y0 + "px"; document.body.appendChild(c);
+      c.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 0 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(calc(-50% + ${t.left + t.width / 2 - x0}px), calc(-50% + ${t.top + t.height / 2 - y0}px)) scale(.5)`, opacity: .9 }], { duration: 750 + k * 18, easing: "cubic-bezier(.3,.7,.4,1)", fill: "forwards" }).finished.then(() => c.remove()); } }
   // v722 (Mickey): presente de boas-vindas (dia 1, 2, 3 e 7 de acesso)
   function welcomeGift(force) {
     const s = G.state; if (!s || !C.WELCOME_GIFT) return false;
