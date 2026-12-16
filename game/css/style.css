@@ -5811,3 +5811,11 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .dock-chat .chat-k { font-size: 0; }
 .dock-chat .chat-k::before { content: ""; display: block; width: 26px; height: 22px; margin: 0 auto 2px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M3 2h20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H11l-6 4v-4H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' fill='%230a1a4a' stroke='%2326D9FF' stroke-width='1.8'/%3E%3Ccircle cx='8' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3Ccircle cx='13' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3Ccircle cx='18' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3C/svg%3E"); }
 .dock-chat b { font-size: 13px; }
+
+/* v744 (Mickey): selo do 1×1 no placar no lugar das estrelas */
+.sb-stk { flex-direction: row; gap: 6px; min-width: 0; padding: 4px 10px; }
+.sb-stk .stk-ic { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
+.sb-stk .stk-ic svg { width: 20px; height: 20px; }
+.sb-stk small { font: 800 10px var(--f-body); letter-spacing: .04em; margin: 0; color: #9fb4e6; }
+.sb-stk.ok small { color: #7ff0c4; }
+.sb-stk.ok { border-color: #2bd98a; box-shadow: 0 0 12px rgba(43,217,138,.4); }
