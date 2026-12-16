@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "745";
+BL.BUILD = "746";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1283,7 +1283,8 @@ BL.CONFIG = {
     flair: { k: 0.7, pow: 2, t: [0.8, 1.6], walk: 0.6 },
     combo: { win: 1.4, chain: 2.6, k: 1.6, hax: 3, minFol: 15, stack: 1, blade2: 0.6 }, // v570: blade2 × Drible/31 = chance de emendar outro blade
     mood: [0.4, 1.6], // v565: cada jogador sorteia, por partida, um peso para cada truque (X1 mais aleatório)
-    xp: { goalK: 0.3, drib: 0.8 } },
+    xp: { goalK: 0.3, drib: 0.8 },
+    flow: { stat: 0.008, xp: 0.025 } }, // v746 (Mickey: stack sem nada na tela, o jogador só sente o time evoluindo): cada stack de estilo dá +stat nos status de quem tem a bola do time (até o máximo de stacks, zera ao perder a bola ou marcar) e o maior stack da partida dá +xp × stacks no XP final
   HEAL_ONLY_HALFTIME: true, // v690 (Mickey): Água, Gatorade e as outras bebidas só no intervalo (Vestiário); a cura automática do VIP continua durante a partida
   STEAL_SUSPENSE_MS: 2600, // v690 (Mickey): tempo do contrato tremendo antes de mostrar se roubou
   STEAL_GIFT: { id: "pr-basica", n: 5 }, // v690 (Mickey): as +200 da v680 agora chegam pelo Correio de boas-vindas, junto com 10 Águas

@@ -867,7 +867,7 @@ window.BL = window.BL || {};
       let xp = this.matchXpBase(stage) * this.rarXp() * ((C.XP_RULE && C.XP_RULE.early || [])[pr.map] || 1); // v585 (Mickey): pelo nível, raridade e mapa · v664: começo acelerado (1×1, 2×2, 3×3)
       const accK = (C.XP_BASE + C.XP_PER_STAGE * (stage - 1)) / xp; // v585: a conta (técnico) segue no ritmo antigo, para os goleiros não subirem cedo demais
       let gold = C.GOLD_BASE + C.GOLD_PER_STAGE * (stage - 1);
-      if (C.X1 && this.map.size === 1) { const g = xp * C.X1.xp.goalK; xp += g * (r.score[0] + C.X1.xp.drib * (this.x1Drib || 0)); } // v561 (Mickey): no X1 cada gol e cada drible (0,8 de um gol) dão XP
+      if (C.X1 && this.map.size === 1) { const g = xp * C.X1.xp.goalK; xp += g * (r.score[0] + C.X1.xp.drib * (this.x1Drib || 0)); if (C.X1.flow && this.match && this.match.stackBest) xp *= 1 + C.X1.flow.xp * (this.match.stackBest[0] || 0); } /* v746: maior stack da partida rende XP extra (escondido) */ // v561 (Mickey): no X1 cada gol e cada drible (0,8 de um gol) dão XP
       if (boss) { xp *= C.BOSS_REWARD_MULT; gold *= C.BOSS_REWARD_MULT; }
       if (!r.win) { xp *= C.LOSS_REWARD_MULT; gold *= C.LOSS_REWARD_MULT; }
       const dm = C.DIFFICULTIES[this.diff()].reward; xp *= dm; gold *= dm; // v264
