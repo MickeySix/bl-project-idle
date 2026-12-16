@@ -1366,12 +1366,16 @@ window.BL = window.BL || {};
               if (e.holdT < HD.t) { hold = true; off = HD.gap; tx = c.x + Math.cos(ang) * off; ty = c.y + Math.sin(ang) * off; ty += (sec.y - ty) * HD.lean; }
             } else e.holdOf = null;
           }
+          let jk = false; const JK = this.x1() && !c.virt && C.X1.smart && C.X1.smart.jockey; // v748 (Mickey): no 1×1 o marcador recua e espera o erro em vez de dar bote toda hora
+          if (JK && !hold) { if (e.jkOf !== c || e.duelCd > 0) { e.jkOf = e.duelCd > 0 ? null : c; e.jkT = 0; e.jkMax = U.rand(JK.t[0], JK.t[1]) * (1 + JK.defK * (this.iv(e, "defesa") / 31 - 0.5)); }
+            e.jkT += dt; const cg = hyp(this.goalX(c.team) - c.x, H / 2 - c.y);
+            if (!(e.jkT > e.jkMax || this.folLow(c) || (this.x1ShotOk(c, cg) && this.x1Lane(c)))) { jk = true; off = Math.max(off, JK.gap); } }
           if (!hold) { tx = c.x + Math.cos(ang) * off; ty = c.y + Math.sin(ang) * off; }
           if ((e.x - c.x) * d > 40) sp *= 1.12; // ficou para trás na jogada: volta correndo de verdade
           e.mode = "press";
           // v188 · 1×1: correndo atrás de quem roubou, chega perto e se joga no carrinho (arriscado: se errar, fica no chão)
           const cd = hyp(c.x - e.x, c.y - e.y);
-          if (this.duelMode && !hold && !c.virt && !(e.slideCd > 0) && !(e.duelCd > 0) && !(c.duelCd > 0) && cd > 26 && cd < 72 && (e.x - c.x) * d > -10 && Math.random() < dt * C.DUEL_SLIDE_RATE) return this.startSlide(e, c);
+          if (this.duelMode && !hold && !jk && !c.virt && !(e.slideCd > 0) && !(e.duelCd > 0) && !(c.duelCd > 0) && cd > 26 && cd < 72 && (e.x - c.x) * d > -10 && Math.random() < dt * C.DUEL_SLIDE_RATE) return this.startSlide(e, c);
         } else if (this.time - (c.dribT ?? -9) < C.DRIB_CLOSE.t && hyp(c.x - gx, c.y - H / 2) < W * C.DRIB_CLOSE.zone && this.closeHelper(t, c, presser) === e) {
           // v443 (Mickey): passou o drible, o mais perto (fora quem levou o drible) fecha na hora entre ele e o gol e segue tentando o bote
           const a = Math.atan2(H / 2 - c.y, gx - c.x); tx = c.x + Math.cos(a) * C.DRIB_CLOSE.gap; ty = c.y + Math.sin(a) * C.DRIB_CLOSE.gap;
@@ -1722,7 +1726,7 @@ window.BL = window.BL || {};
       const chainGo = e.chainGo; e.chainGo = false; // v474: tabela em cadeia (decidido ao receber)
       const x1Shot = !this.x1() || this.x1ShotOk(e, distGoal); // v563 (Mickey): no X1 só chuta com 3 stacks e perto do gol
       if (distGoal < C.SHOT_CLOSE && x1Shot) return this.shoot(e, distGoal, distO); // v213: na cara do gol não conduz mais: chuta
-      { const X1g = this.x1(); if (X1g && X1g.shotGo && x1Shot && Math.random() < X1g.shotGo) return this.shoot(e, distGoal, distO); } // v564: no X1, com 3 stacks e perto do gol, quase sempre já chuta
+      { const X1g = this.x1(); if (X1g && X1g.shotGo && x1Shot && Math.random() < (X1g.smart ? (this.x1Lane(e) ? X1g.smart.shotOpen : X1g.smart.shotBlock) : X1g.shotGo)) /* v748 (Mickey): chuta quando o ângulo abre, com o marcador na frente prefere driblar */ return this.shoot(e, distGoal, distO); } // v564: no X1, com 3 stacks e perto do gol, quase sempre já chuta
       { const WG = (this.sdyn() || {}).wing; if (WG && !this.training && (e.heldT || 0) < 0.3 && e.wingAt !== e.recoverT + "|" + e.recvT) { e.wingAt = e.recoverT + "|" + e.recvT; e.wingRun = Math.random() < WG.p; e.wingSd = Math.abs(e.y - H / 2) > 30 ? Math.sign(e.y - H / 2) : Math.random() < 0.5 ? -1 : 1; } } // v704b: sorteia ala ou meio a cada posse
       const opts = [];
       const chute = this.iv(e, "chute"), passe = this.iv(e, "passe"), drible = this.iv(e, "drible");
@@ -1753,7 +1757,7 @@ window.BL = window.BL || {};
       const X1 = this.x1(), fol = e.fol ?? 100;
       if (X1) { // v561 (Mickey) · X1: push ball, blade por cima do marcador e água na ala
         const front = o && (o.x - e.x) * d > 0 && (o.x - e.x) * d < X1.push.front && Math.abs(o.y - e.y) < 60;
-        if (fol > X1.push.minFol && !(e.pushCd > 0) && distGoal > X1.push.minGoal && !front) opts.push({ v: "push", w: X1.push.w * (0.6 + this.iv(e, "velocidade") / 31) });
+        if (fol > X1.push.minFol && !(e.pushCd > 0) && distGoal > X1.push.minGoal && !front) opts.push({ v: "push", w: X1.push.w * (0.6 + this.iv(e, "velocidade") / 31) * (X1.smart && (!o || distO > X1.smart.freeR || (o.x - e.x) * d < 0) ? X1.smart.pushFree : 1) }); // v748: com espaço livre empurra a bola mais vezes
         if (o && fol > X1.blade.minFol && !(e.bladeCd > 0) && (o.x - e.x) * d > 15 && distO < X1.blade.near && distGoal > 220) opts.push({ v: "blade", w: X1.blade.w * (0.5 + drible / 31) });
         const TR = X1.trick; // v564 (Mickey): caneta e drible da vaca (a bola sai do pé e ele pega do outro lado)
         if (TR && o && fol > TR.minFol && !(e.trickCd > 0) && (o.x - e.x) * d > 10 && distO < TR.near) { opts.push({ v: "caneta", w: TR.caneta * (0.5 + drible / 31) }); if (Math.abs(o.y - H / 2) < H / 2 - 90) opts.push({ v: "vaca", w: TR.vaca * (0.5 + this.iv(e, "velocidade") / 31) }); }
@@ -2035,7 +2039,15 @@ window.BL = window.BL || {};
       else if (this.wingRun(e)) ty = H / 2 + Math.sign(e.y - H / 2) * C.POS_AI.wingY; // v452: Ala Of na ala conduz pela lateral até a linha de fundo para cruzar
       e.tx = U.clamp(e.x + d * 140, 30, W - 30); e.ty = U.clamp(ty, 30, H - 30);
       if (this.x1() && o && !this.golden && ((this.stack || [])[t] || 0) < C.X1.style.shotMin) { // v693 (Mickey): já driblou, segue para o gol e chuta; não volta para driblar de novo só por estar longe · v563 (Mickey): sem stack para chutar, vai para cima do marcador (quer driblar)
-        const near = Math.abs(gx - e.x) < C.X1.style.turnX; e.tx = U.clamp(near ? o.x - d * 40 : o.x, 30, W - 30); e.ty = U.clamp(o.y + (e.y > o.y ? 25 : -25), 30, H - 30); }
+        const near = Math.abs(gx - e.x) < C.X1.style.turnX, SM = C.X1.smart; let sd = e.y > o.y ? 1 : -1, off = 25;
+        if (SM) { // v748 (Mickey): lê o lado do marcador (vai por onde ele não cobre) e finta antes do drible
+          const lineY = e.y + (gy - e.y) * U.clamp((o.x - e.x) / ((gx - e.x) || 1), 0, 1), lean = o.y - lineY; if (Math.abs(lean) > SM.lean) sd = lean > 0 ? -1 : 1;
+          const F = SM.feint, dO = hyp(o.x - e.x, o.y - e.y);
+          if (e.fintaT > this.time) { sd = e.fintaSd; off = F.fake; }
+          else if (e.fintaGo) { sd = e.fintaGo; e.fintaGo = 0; e.fintaBon = this.time + F.win; }
+          else if (F && dO > F.d[0] && dO < F.d[1] && !(e.fintaCd > this.time) && (e.fol ?? 100) > C.X1.fol.low) { e.fintaCd = this.time + F.cd; if (Math.random() < F.p * (0.5 + this.iv(e, "drible") / 31)) { e.fintaGo = sd; e.fintaSd = -sd; sd = -sd; off = F.fake; e.fintaT = this.time + F.t; e.think = F.t; } }
+        }
+        e.tx = U.clamp(near ? o.x - d * 40 : o.x, 30, W - 30); e.ty = U.clamp(o.y + sd * off, 30, H - 30); }
     }
     bladeSeek(e) { const BD = C.REPERT && C.REPERT.blade, P = this.rplays && this.rplays[e.team]; return !!(BD && BD.seek && P && e.alaOf && (P.used.blade || 0) < BD.max && Math.abs(e.y - H / 2) > 60 && Math.abs(this.goalX(e.team) - e.x) < W * 0.55); } // v498 (Mickey): com blade sobrando, o Ala Of procura a linha de fundo pela ala para puxar o blade
     wingRun(e) { return e.alaOf && !this.training && Math.abs(e.y - H / 2) > 80 && Math.abs(this.goalX(e.team) - e.x) < W * 0.45 && !this.crossSpot(e); }
@@ -2831,6 +2843,7 @@ window.BL = window.BL || {};
       c.stun = K.stun ?? (C.STEAL_LOST ? C.STEAL_LOST.stun : 0.5) + this.st4(); c.mode = "idle"; e.stun = Math.max(e.stun, K.self); if (SDk && SDk.recov && !this.x1()) c.recov = this.time + c.stun + SDk.recov.t; /* v704: levanta e volta para a cobertura antes do bote */ return true;
     }
     x1ShotOk(e, distGoal) { const X = this.x1(); return !X || ((this.stack ? this.stack[e.team] || 0 : 0) >= (this.golden ? 0 : X.style.shotMin) && distGoal < X.style.shotDist); } // v565 (Mickey): no gol de ouro do X1 qualquer chute vale, sem stack
+    x1Lane(e) { const t = e.team, gx = this.goalX(t), gy = H / 2, vx = gx - e.x, vy = gy - e.y, L2 = vx * vx + vy * vy || 1, w = (C.X1.smart || {}).laneW || 42; return !this.field(1 - t).some((q) => { if (q.gk || q.stun > 0) return false; const u = ((q.x - e.x) * vx + (q.y - e.y) * vy) / L2; if (u <= 0 || u >= 1) return false; return hyp(e.x + vx * u - q.x, e.y + vy * u - q.y) < w; }); } // v748: caminho do chute livre (sem jogador de linha na frente; o goleiro não conta)
     folLow(e) { const X = this.x1(); return !!X && !e.gk && (e.fol ?? 100) < X.fol.low; }
     comboRole(e) { return e.fixo ? "fixo" : e.alaDef ? "alaDef" : e.alaOf ? "alaOf" : e.pivo ? "pivo" : e.gk ? "gk" : null; } // v600
     comboWho(t, r) { return r === "gk" ? this.gks[t] : this.field(t).find((x) => this.comboRole(x) === r && x.stun <= 0) || null; }
@@ -2959,7 +2972,7 @@ window.BL = window.BL || {};
           const a = Math.atan2(e.y - c.y, e.x - c.x); e.vx = Math.cos(a) * 140; e.vy = Math.sin(a) * 140;
           this.fx.push({ kind: "text", x: c.x, y: c.y - 30, text: "NO ÚLTIMO SEGUNDO!", t: 0.9, color: "#9dff6a" }); this.fx.push({ kind: "swoosh", x: c.x, y: c.y, t: 0.4, col: this.teamRGB(c.team), d: this.dir(c.team) }); this.shake(5, 0.2);
           this.chemEv(c, "drib"); this.onEvent("dribble", { team: c.team, name: c.p.short, vs: e.p.short }); this.x1Flair(c); if (X.boost) { c.burst = Math.max(c.burst, X.boost); c.dribSlow = false; } return; } }
-      let p = (1 - (1 - U.clamp(this.duelOdds(c, e), C.DICE ? C.DICE.min : 0.08, C.DICE ? C.DICE.max : 0.92)) * (this.pfx.tackle || 1)) * this.dribChainK(c) * ((this.x1() || {}).atk || 1); // v564: X1 mais drible
+      let p = (1 - (1 - U.clamp(this.duelOdds(c, e), C.DICE ? C.DICE.min : 0.08, C.DICE ? C.DICE.max : 0.92)) * (this.pfx.tackle || 1)) * this.dribChainK(c) * ((this.x1() || {}).atk || 1) * (c.fintaBon > this.time && this.x1() && C.X1.smart ? C.X1.smart.feint.k : 1); // v564: X1 mais drible · v748: logo depois da finta
       { const A = this.ifx(c), D = this.ifx(e); // v524: efeitos dos equipamentos no duelo
         p *= (1 + (A.dribK || 0)) * (1 + (A.chain || 0) * Math.min(A.chainMax || 0, this.dribChainN(c))) * (1 - (D.shadow || 0)) * this.captK(c.team); // Sangue Frio, Ritmo, Sombra, Capitão
         p = U.clamp(1 - (1 - p) * (1 + (D.tackle || 0) + ((this.tfx[e.team] || {}).tackle || 0)) * this.captK(e.team), 0.02, 0.98); } // Teimosa, Capitão // v312: na Street o bote erra mais · v488: dribles seguidos ficam mais difíceis

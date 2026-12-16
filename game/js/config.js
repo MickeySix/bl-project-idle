@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "747";
+BL.BUILD = "748";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1272,6 +1272,10 @@ BL.CONFIG = {
     shotGo: 0.5, // v565: 50% · v564: com 3 stacks e perto do gol, 60% das decisões já viram chute (mais chutes)
     atk: 1.8, // v564: chance de drible no duelo do X1 × 1,8
     chain: [1, 0.9, 0.8, 0.7], // v564: no X1 os dribles seguidos perdem pouca chance (fora do X1 vale IVX.dribChain)
+    // v748 (Mickey): bonecos mais espertos no 1×1 (goleiro igual). lean: vai pelo lado que o marcador não cobre; feint: finta antes do drible (p por aproximação, a d px, dura t s, depois drible × k por win s, cd s);
+    // chute: com o caminho para o gol livre (faixa laneW px) chuta com shotOpen, fechado com shotBlock; push × pushFree com espaço (marcador a mais de freeR px ou para trás);
+    // jockey: o marcador fica a gap px na frente esperando o erro e só dá o bote depois de t s (× defesa), se o atacante cansar ou puder chutar
+    smart: { lean: 10, feint: { p: 0.5, d: [70, 150], t: 0.24, k: 1.2, win: 0.7, cd: 2.2, fake: 45 }, laneW: 42, shotOpen: 0.85, shotBlock: 0.2, pushFree: 2.5, freeR: 170, jockey: { gap: 52, t: [0.45, 1.2], defK: 0.8 } },
     trick: { caneta: 6, vaca: 5.5, puxada: 2.5, puxEdge: 1.1, back: 70, backSide: 70, backSpeed: 230, minFol: 15, near: 80, behind: 35, side: 45, speed: 250, edge: 1.6, ignore: 0.9, stun: 0.3, cd: 0.4, react: 0.04 },
     // v565 (Mickey): combos: depois de um truque que deu certo, por win s os truques pesam × k e entra o haxball (hax); truques pegos a menos de chain s um do outro = COMBO xN (+stack)
     tackle: { speed: [220, 320], spread: 0.35, stun: 0.8, self: 0.15 }, // v567 (Mickey): desarme no X1 espirra a bola para o lado oposto do bote (speed px/s, spread rad); quem tomou fica stun 0,8 s; quem deu, self s
