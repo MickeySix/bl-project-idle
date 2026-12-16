@@ -916,6 +916,8 @@
   }
   // v563 (Mickey) · X1: stack de estilo de cada time ao lado do placar, subindo a cada ganho
   const stkLast = [0, 0];
+  const STK_IC = { lock: `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="#2a3a6a" stroke="#9fb4e6" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="#9fb4e6" stroke-width="1.8"/><circle cx="10" cy="13.5" r="1.4" fill="#9fb4e6"/></svg>`,
+    ok: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#0d3a2a" stroke="#2bd98a" stroke-width="1.8"/><path d="M6 10.5l2.6 2.6L14.2 7" fill="none" stroke="#7ff0c4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` };
   function renderStack() {
     const m = G.match, on = !!(m && m.x1 && m.x1());
     ["stkA", "stkB"].forEach((id, t) => {
@@ -926,8 +928,10 @@
       if (k === stkLast[t] && el.dataset.k === k + (m.golden ? "g" : "")) return; // v565: no gol de ouro o texto muda
       const v = m.goalValue(t), need = m.golden ? 0 : C.X1.style.shotMin;
       el.dataset.k = k + (m.golden ? "g" : ""); el.classList.toggle("hot", v > 1); el.classList.toggle("ok", k >= need);
-      el.innerHTML = `<b>★ ${k}</b><small>${v > 1 ? `GOL x${v}` : k >= need ? "CHUTE LIBERADO" : `${need - k} P/ CHUTAR`}</small>`;
-      if (k > stkLast[t]) { el.classList.remove("up"); void el.offsetWidth; el.classList.add("up"); }
+      // v744 (Mickey: as estrelas confundiam): em vez do número, um selo claro: cadeado "Drible para liberar o chute" ou chuteira verde "Pode chutar"
+      const ok = k >= need; el.title = ok ? "Já pode chutar. Se perder a bola, precisa driblar de novo." : "No 1×1 o chute só libera depois de 1 drible. Perdeu a bola, volta a travar.";
+      el.innerHTML = `<i class="stk-ic">${ok ? STK_IC.ok : STK_IC.lock}</i><small>${m.golden ? "GOL DE OURO" : v > 1 ? `GOL VALE ${v}` : ok ? "PODE CHUTAR" : "DRIBLE P/ CHUTAR"}</small>`;
+      if (k >= need && stkLast[t] < need) { el.classList.remove("up"); void el.offsetWidth; el.classList.add("up"); }
       stkLast[t] = k;
     });
   }
