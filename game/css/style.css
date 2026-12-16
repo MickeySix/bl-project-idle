@@ -349,7 +349,7 @@ table.t th { color: var(--mute); font-weight: 700; font-size: 11px; text-transfo
 }
 @media (prefers-reduced-motion: reduce) {
   /* v697: o Mickey joga com "reduzir animações" ligado. Baú (.cbx/.cfx), contrato do roubo (.ctx), tutorial (#tut) e aviso de habilidade (.sk-new) dependem da animação para mostrar o resultado, então ficam de fora do corte */
-  *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *)), *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *))::before, *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *))::after { animation: none !important; transition: none !important; }
+  *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *, .sb-rpop)), *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *, .sb-rpop))::before, *:not(:is(.cbx, .cbx *, .ctx, .ctx *, [id="tut"], [id="tut"] *, .sk-new, .sk-new *, .cfx, .cfx *, .aw2, .aw2 *, .sb-rpop))::after { animation: none !important; transition: none !important; }
 }
 
 /* ---------- táticas, adversários múltiplos e modo dev ---------- */
@@ -5819,3 +5819,16 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .sb-stk small { font: 800 10px var(--f-body); letter-spacing: .04em; margin: 0; color: #9fb4e6; }
 .sb-stk.ok small { color: #7ff0c4; }
 .sb-stk.ok { border-color: #2bd98a; box-shadow: 0 0 12px rgba(43,217,138,.4); }
+
+/* v745 (Mickey): "?" das regras do modo acima do placar, com fade */
+.sb-score { position: relative; }
+.sb-rules { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1.5px solid #26D9FF; background: #050a2a; color: #26D9FF; font: 900 12px/1 var(--f-body); cursor: help; z-index: 6; box-shadow: 0 0 8px rgba(38,217,255,.45); display: grid; place-items: center; }
+.sb-rules:hover, .sb-rules:focus-visible { background: #10265a; color: #fff; }
+.sb-rpop { position: fixed; top: 0; left: 50%; width: min(420px, 92vw); transform: translate(-50%, -6px); padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(38,217,255,.45); background: linear-gradient(180deg, rgba(10,22,60,.97), rgba(5,10,36,.97)); box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 18px rgba(38,217,255,.18); text-align: left; z-index: 9000; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
+.sb-rpop.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .22s ease, transform .22s ease, visibility 0s; }
+.sb-rpop .sr-k { display: block; font: italic 900 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: #8fa6d8; }
+.sb-rpop .sr-t { display: block; margin: 2px 0 8px; font: italic 900 20px var(--f-display); text-transform: uppercase; color: #fff; }
+.sb-rpop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.sb-rpop li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; font: 600 12.5px/1.4 var(--f-body); color: #c9d6f5; letter-spacing: 0; }
+.sb-rpop li i { font-style: normal; font-size: 15px; line-height: 1.2; }
+.sb-rpop li b { color: #fff; }
