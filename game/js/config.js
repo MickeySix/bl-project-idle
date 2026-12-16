@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "741";
+BL.BUILD = "742";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1208,6 +1208,7 @@ BL.CONFIG = {
   ],
   STEAL_PITY: { add: 0.25, max: 12, sure: 100, near: 6, bossSure: false }, // v709 (Mickey): Boss e Mini Boss nunca viram roubo garantido pela sorte (o bônus de até +max ainda vale)
   // v708 (Mickey: "gostei, mas não deixe fácil"): cada roubo com Proposta que falha soma add pontos na chance (até +max); na falha número sure o próximo é garantido; zera ao roubar. near = falhou por menos que isso → "Quase! Faltou X%"
+  WC_OFFER_POPUP: false, // v742 (Mickey: "parece desespero"): sem o pop-up de oferta do Wildcard na tela; a oferta continua no próprio Wildcard e na Loja
   CHEST_PITY: { lendario: 80 }, // v708 (Mickey: "não deixe fácil"): a cada baú ganho sem Lendário soma 1; ao chegar no número, o próximo baú vira Lendário (zera ao ganhar um Lendário)
   CHEST_ON_WIN: 0.10,        // chance de baú azul ao vencer a partida (v477: era 0.25)
   CHEST_STD_PER_10S: 0.01,   // chance de baú padrão a cada 10 s de partida (fora do treino) ≈ 3,5 por hora (v477: era 0.02)
@@ -1220,8 +1221,8 @@ BL.CONFIG = {
     lendario: { name: "Baú lendário", gold: [150, 400], weights: { comum: 0, incomum: 8, raro: 27, epico: 40, lendario: 25 } },
     // v741 (Mickey): baús comprados nos Espólios, com limite por mês. Gigante = muitos itens fracos + insumos do Wildcard (bom para a Bancada); Mágico = poucos itens de qualidade.
     // Sem Master Contract, Treino Particular, livro, habilidade ou bebida; não contam para a Sorte do Baú Lendário. n = itens por baú; sub = insumos da Fazenda (quantidade e peso por raridade). Números são proposta do Claude.
-    gigante: { name: "Baú Gigante", gold: [60, 150], n: 8, weights: { comum: 60, incomum: 30, raro: 9.5, epico: 0.5, lendario: 0 }, sub: { n: [4, 6], w: { comum: 70, incomum: 30 } }, buy: { dia: 40, month: 10 } },
-    magico: { name: "Baú Mágico", gold: [80, 200], n: 2, weights: { comum: 0, incomum: 15, raro: 50, epico: 30, lendario: 5 }, buy: { dia: 80, month: 5 } },
+    gigante: { name: "Baú Gigante", gold: [200, 450], n: 15, /* v742 (Mickey: é pago, tem que valer a pena): 8 → 15 itens, insumos 4-6 → 8-12, Gold maior; chances iguais */ weights: { comum: 60, incomum: 30, raro: 9.5, epico: 0.5, lendario: 0 }, sub: { n: [8, 12], w: { comum: 70, incomum: 30 } }, buy: { dia: 40, month: 10 } },
+    magico: { name: "Baú Mágico", gold: [200, 400], n: 3, /* v742: 2 → 3 itens */ weights: { comum: 0, incomum: 15, raro: 50, epico: 30, lendario: 5 }, buy: { dia: 80, month: 5 } },
   },
   CHEST_EPIC_ON_WIN: 0.06,   // v380: chance de baú épico ao vencer (fora do treino)
   CHEST_LEG_ON_WIN: 0.015,   // v380: chance de baú lendário ao vencer
