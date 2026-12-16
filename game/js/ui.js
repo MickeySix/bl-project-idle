@@ -949,7 +949,7 @@
     if (size === 1) R.push(["chute", "Chute", "Libera após 1 drible. Perdeu a bola, trava."]);
     else if (size < 4) R.push(["tatica", "Tática", "Vem do estilo dos jogadores. 1 pausa tática."]);
     else R.push(["formacao", "Formação", "Toque › Muralha › Blitz › Toque. 1 pausa tática."]);
-    R.push(["tempo", "Tempo", `2 × ${C.HALF_SECONDS} s, Vestiário no intervalo.`], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
+    R.push(["tempo", "Tempo", "2 tempos de 45 min, Vestiário no intervalo."], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
     if (boss) R.push(["boss", "Boss", "Nível alto e buff em casa. Vencer libera o próximo Ato."]);
     if (pvp) R.push(["amistoso", pvp.kind === "amistoso" ? "Amistoso" : "PvP", pvp.kind === "amistoso" ? "Sem prêmio, nada muda no time." : "Contra o time salvo de outro jogador."]);
     else if (!tr) R.push(["vitoria", "Vitória", "XP, Gold, próxima fase e chance de roubo."]);
