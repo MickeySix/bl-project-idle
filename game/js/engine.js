@@ -1675,6 +1675,7 @@ window.BL = window.BL || {};
       if (e.recov) { const RC = (this.sdyn() || {}).recov; if (!RC || this.time > e.recov || b.owner === e || (b.owner && b.owner.team === t) || (b.pass && b.pass.to === e)) e.recov = 0; else { // v704 (Mickey): levou o tackle, levanta e corre para ficar entre a bola e o próprio gol; só depois volta a dar bote
           const og = this.ownGoalX(t), ux = og - b.x, uy = H / 2 - b.y, L = hyp(ux, uy) || 1, g = Math.min(RC.gap, L * 0.5), qx = b.x + (ux / L) * g, qy = b.y + (uy / L) * g;
           if (hyp(qx - e.x, qy - e.y) < RC.near) e.recov = 0; else { tx = U.clamp(qx, 30, W - 30); ty = U.clamp(qy, 30, H - 30); e.mode = "recov"; } } }
+      if (!e.gk && b.owner !== e && !(b.pass && b.pass.to === e)) { const q = this.smartPos(e, tx, ty); if (q) { tx = q.x; ty = q.y; } } // v749 (Mickey): espaço vazio, troca de marcação e bloco junto
       e.goalTx = tx; e.goalTy = ty;
       const dx = tx - e.x, dy = ty - e.y, dist = hyp(dx, dy);
       if (dist > 2) {
@@ -1784,6 +1785,7 @@ window.BL = window.BL || {};
       const vis = this.ifx(e).freePass ? this.field(t).filter((m) => m !== e && m.stun <= 0).reduce((a, m) => (!a || this.openness(m) > this.openness(a) ? m : a), null) : null; // v524: Camisa Visão de Jogo
       this.field(t).forEach((m) => { if (m !== e && m.stun <= 0) opts.push({ v: { pass: m }, w: (m === vis ? 1 + this.ifx(e).freePass : 1) * pz * (0.7 + passe / 25) * ((m.x - e.x) * d > 0 ? 1.5 : attackHalf ? 0.2 : 0.6) * (this.openness(m) > 70 ? 1.2 : 0.5) * (!this.isAtk(e) && this.isAtk(m) ? 1.6 : 1) * (this.laneBlocked(e, m) ? 0.2 : 1) }); });
       if (clear) opts.forEach((op) => { if (op.v.pass) op.w *= (op.v.pass.x - e.x) * d > 80 ? 0.15 : 0.02; });
+      { const SG = this.smartOn(t) && C.SMART_TEAM.gg, r = e.tabTo; if (SG && r && this.time - (e.tabT ?? -9) < SG.t && r.stun <= 0 && (r.x - e.x) * d > 20 && !this.laneBlocked(e, r) && this.openness(r) > SG.open) opts.forEach((op) => { if (op.v && op.v.pass === r) op.w *= SG.back; }); } // v749 (Mickey): tabela de verdade, devolve para quem tocou e correu
       if (wingGoing) opts.forEach((op) => { if (op.v && op.v.pass) op.w *= SD.wing.passK; }); // livre: só toca se for para alguém bem à frente
       if (!this.training && blocked && !clear && distGoal > 420 && distO < 90 && !this.gkLock[t]) opts.push({ v: "back", w: 0.45 + passe / 40 }); // v603: goleiro que já soltou a bola não recebe de novo
       // Oblivion: lançamento longo para quem está esperando lá na frente (o jeito de um time todo defensivo chegar ao gol)
@@ -2015,6 +2017,7 @@ window.BL = window.BL || {};
           if (plan === "attack") { e.ggx = U.clamp(e.x + this.dir(t) * 160, 60, W - 60); e.ggy = U.clamp(e.y + (H / 2 - e.y) * 0.3, 60, H - 60); }
           else { e.ggx = U.clamp(m.x + this.dir(t) * C.BUILD_STEP, 60, W - 60); e.ggy = U.clamp(e.y + (m.y - e.y) * 0.3, 60, H - 60); } // passa à frente de quem recebeu, pelo lado dele
         }
+        { const SG = this.smartOn(t) && C.SMART_TEAM.gg; if (SG && !act.long && !act.ot && !act.chain && !e.gk && (m.x - e.x) * d > -60 && Math.random() < SG.p * (0.5 + passe / 31)) { const mk = this.field(1 - t).filter((o) => !o.gk).sort((p1, p2) => hyp(p1.x - e.x, p1.y - e.y) - hyp(p2.x - e.x, p2.y - e.y))[0], sd = mk && Math.abs(mk.y - e.y) > 8 ? (mk.y > e.y ? -1 : 1) : (e.y < H / 2 ? 1 : -1); e.ggT = this.time; e.ggUntil = this.time + SG.t; e.ggx = U.clamp(e.x + d * SG.run, 60, W - 60); e.ggy = U.clamp(e.y + sd * 50 + (H / 2 - e.y) * 0.2, 60, H - 60); m.tabTo = e; m.tabT = this.time; } } // v749 (Mickey): tabela de verdade, toca e corre passando do marcador
         if (act.chain) { e.ggT = this.time; e.ggUntil = this.time + CH.t; e.ggx = U.clamp(e.x + d * CH.run, 60, W - 60); e.ggy = U.clamp(e.y + (H / 2 - e.y) * 0.4, 60, H - 60); } // tocou e sai para receber de novo
         if (act.long) this.onEvent("log", { team: t, text: `${e.p.short} lançou para ${m.p.short}` });
         return;
@@ -2843,6 +2846,33 @@ window.BL = window.BL || {};
       c.stun = K.stun ?? (C.STEAL_LOST ? C.STEAL_LOST.stun : 0.5) + this.st4(); c.mode = "idle"; e.stun = Math.max(e.stun, K.self); if (SDk && SDk.recov && !this.x1()) c.recov = this.time + c.stun + SDk.recov.t; /* v704: levanta e volta para a cobertura antes do bote */ return true;
     }
     x1ShotOk(e, distGoal) { const X = this.x1(); return !X || ((this.stack ? this.stack[e.team] || 0 : 0) >= (this.golden ? 0 : X.style.shotMin) && distGoal < X.style.shotDist); } // v565 (Mickey): no gol de ouro do X1 qualquer chute vale, sem stack
+    setPlayOn(t) { return !!((this.combo && this.combo[t]) || (this.plays && this.plays[t] && this.plays[t].st) || (this.pplays && this.pplays[t] && this.pplays[t].st)); } // v749: jogada setada, ensaiada ou combo em andamento
+    smartOn(t) { if (!C.SMART_TEAM || this.training || this.x1()) return false; const n = this.field(0).length; return n >= 2 && n === this.field(1).length && !this.setPlayOn(t); }
+    smartPos(e, tx, ty) { // v749 (Mickey): jogadores mais espertos (2×2 ao 4×4)
+      const t = e.team, S = C.SMART_TEAM, b = this.ball, own = b.owner, d = this.dir(t); if (!own || own.gk || !this.smartOn(t) || this.setPlayOn(1 - t)) return null;
+      const busy = ["press", "close", "chase", "runTo", "slide", "double", "go", "diag", "tri", "combo", "last", "fixoDuel", "alaFixo", "recov", "box", "boxCover", "carry", "cort", "parede"];
+      if (busy.includes(e.mode)) return null;
+      const opp = this.field(1 - t).filter((o) => !o.gk && o.stun <= 0), near = (x, y) => opp.reduce((a, o) => Math.min(a, hyp(o.x - x, o.y - y)), 1e9), og = this.ownGoalX(t), dep = (x) => (x - og) * d;
+      if (own.team === t) {
+        if (e.role === "def" && S.block && dep(own.x) - dep(tx) > W * S.block.gap) { const nx = own.x - d * W * S.block.gap; if (!opp.some((o) => dep(o.x) < dep(nx) + S.block.safe)) tx = nx; } // bloco sobe junto
+        const SP = S.space; if (SP) {
+          if (!(e.spT > this.time)) { e.spT = this.time + SP.every; e.spDx = 0; e.spDy = 0;
+            if (near(tx, ty) < SP.crowd) { let best = -1e9;
+              const lane = (x, y) => { const vx = x - own.x, vy = y - own.y, L2 = vx * vx + vy * vy || 1; return opp.some((o) => { const u = ((o.x - own.x) * vx + (o.y - own.y) * vy) / L2; return u > 0.1 && u < 0.95 && hyp(own.x + vx * u - o.x, own.y + vy * u - o.y) < 28; }); };
+              for (let k = -1; k < 8; k++) { const x = U.clamp(tx + (k < 0 ? 0 : Math.cos(k * Math.PI / 4) * SP.r), 40, W - 40), y = U.clamp(ty + (k < 0 ? 0 : Math.sin(k * Math.PI / 4) * SP.r), 40, H - 40);
+                const sc = Math.min(SP.cap, near(x, y)) - (lane(x, y) ? SP.lane : 0) - hyp(x - tx, y - ty) * SP.pull + (x - tx) * d * SP.fwd; if (sc > best) { best = sc; e.spDx = x - tx; e.spDy = y - ty; } } } }
+          tx = U.clamp(tx + (e.spDx || 0), 40, W - 40); ty = U.clamp(ty + (e.spDy || 0), 40, H - 40); }
+        return { x: tx, y: ty };
+      }
+      // defendendo
+      const mates = this.field(t).filter((m) => m !== e && !m.gk && m.stun <= 0), M = S.mark;
+      if (M && !["outlet"].includes(e.mode)) {
+        const dup = mates.find((m) => !busy.includes(m.mode) && m.goalTx != null && hyp(m.goalTx - tx, m.goalTy - ty) < M.dup);
+        if (dup) { const gx = og, free = opp.filter((o) => o !== own && Math.abs(o.x - gx) < W * M.half && hyp(tx - o.x, ty - o.y) > M.r && !mates.some((m) => m.goalTx != null && hyp(m.goalTx - o.x, m.goalTy - o.y) < M.r)).sort((p1, p2) => Math.abs(p1.x - gx) - Math.abs(p2.x - gx))[0];
+          if (free && hyp(free.x - e.x, free.y - e.y) <= hyp(free.x - dup.x, free.y - dup.y)) { const a = Math.atan2(H / 2 - free.y, gx - free.x); tx = free.x + Math.cos(a) * 30; ty = free.y + Math.sin(a) * 30; e.mode = "switch"; return { x: tx, y: ty }; } } }
+      if (S.block && e.mode !== "outlet" && dep(tx) - dep(b.x) > W * S.block.gap) tx = b.x + d * W * S.block.gap; // bloco recua junto
+      return { x: tx, y: ty };
+    }
     x1Lane(e) { const t = e.team, gx = this.goalX(t), gy = H / 2, vx = gx - e.x, vy = gy - e.y, L2 = vx * vx + vy * vy || 1, w = (C.X1.smart || {}).laneW || 42; return !this.field(1 - t).some((q) => { if (q.gk || q.stun > 0) return false; const u = ((q.x - e.x) * vx + (q.y - e.y) * vy) / L2; if (u <= 0 || u >= 1) return false; return hyp(e.x + vx * u - q.x, e.y + vy * u - q.y) < w; }); } // v748: caminho do chute livre (sem jogador de linha na frente; o goleiro não conta)
     folLow(e) { const X = this.x1(); return !!X && !e.gk && (e.fol ?? 100) < X.fol.low; }
     comboRole(e) { return e.fixo ? "fixo" : e.alaDef ? "alaDef" : e.alaOf ? "alaOf" : e.pivo ? "pivo" : e.gk ? "gk" : null; } // v600
