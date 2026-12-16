@@ -716,7 +716,7 @@
   }
   // v381 (Mickey): Mochila no layout da ref (abas por categoria, grade, item escolhido em destaque à esquerda)
   const shopUi = { mode: "comprar", cat: "todos", sel: null, owned: false, q: "", qty: 1 }; const coachUi = { all: false }; // v424: caixinhas "Exibir habilitados" / "Exibir não habilitados" // v419: Loja (v420 sem aba Todos)
-  const bagUi = { mode: "ativos", cat: "todos", q: "", rar: "", ord: "raridade", sel: null, who: null, eqp: null, slot: null }; // v721 (Mickey): Todos | Ativos; Ativos = bonecos + espaços estilo Archero
+  const bagUi = { mode: "ativos", cat: "todos", q: "", rar: "", ord: "raridade", sel: null, who: null, eqp: null, slot: null, acc: {} }; // v721 (Mickey): Todos | Ativos; Ativos = bonecos + espaços estilo Archero
   // v475 (Mickey): Loja nova. Entradas de compra (energia, roubo, XP, equipamentos, treinador, técnicos) ou de venda (o que está na Mochila)
   const CONS_RAR = { agua: "comum", isotonico: "incomum", gatorade: "raro", suco: "comum", coco: "incomum", vitamina: "raro" };
   const SHOP_ART = ["agua", "isotonico", "gatorade", "suco", "coco", "vitamina", "pr-basica", "pr-forte", "pr-elite", "pr-bluelock", "cb-passe", "cb-chute", "cb-fisico", "cb-velocidade", "cb-defesa", "cb-drible"]; // v481 (Mickey): desenhos pixel art em img/loja
@@ -792,11 +792,11 @@
   function bagAtivosHtml() { return `<div class="bg-ativ"><div class="bg-ativ-eq"><h4 class="bg-ativ-h">Equipamentos</h4>${bagEqHtml()}</div><div class="bg-ativ-ot"><h4 class="bg-ativ-h">Outros ativos</h4>${activeHtml()}</div></div>`; }
   function activeHtml() {
     const s = G.state, c = G.cons(), hm = (ms) => { const m = Math.ceil(ms / 60000); return m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h` : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}min` : `${m} min`; };
-    const sec = (t, sub, body) => `<div class="bg-act"><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}<div class="bg-act-l">${body}</div></div>`;
+    const sec = (k, t, sum, on, body) => { const op = !!bagUi.acc[k]; return `<div class="bg-act ba-acc${op ? " open" : ""}"><button type="button" class="ba-h" data-bag-acc="${k}" aria-expanded="${op}"><b>${t}</b><span class="ba-sum${on ? " on" : ""}">${sum}</span><i class="ba-chev" aria-hidden="true"></i></button>${op ? `<div class="bg-act-l">${body}</div>` : ""}</div>`; }; // v742 (Mickey): categorias minimizadas, clique abre
     const row = (icon, name, info, on, btn) => `<div class="bg-act-r ${on ? "on" : ""}"><i>${icon}</i><span><b>${esc(name)}</b><small>${info}</small></span>${btn || ""}</div>`;
     const arm = G.stealArmed(), roubo = Object.entries(C.SUPPLIES).filter(([id, q]) => q.cat === "roubo" && c[id] > 0);
-    const steal = (arm ? row(shopArt(arm, C.SUPPLIES[arm].icon), C.SUPPLIES[arm].name, `Equipada · sobram ${fmt(c[arm])} · usada no roubo da próxima vitória`, true) : row("🎯", "Nenhuma proposta equipada", "Sem proposta equipada, você não rouba jogador nas vitórias.", false))
-      + roubo.filter(([id]) => id !== arm).map(([id, q]) => row(shopArt(id, q.icon), q.name, `${fmt(c[id])} na mochila · ${esc(q.desc)}`, false, `<button type="button" class="bg-go" data-bag-arm="${id}">Equipar</button>`)).join("");
+    const steal = `<div class="ba-arm${arm ? " on" : ""}" data-dd-to="bagarm"><small>Proposta ativa</small>${arm ? `<span class="ba-armi">${shopArt(arm, C.SUPPLIES[arm].icon)}</span><b>${esc(C.SUPPLIES[arm].name)}</b><em>ATIVA</em><i>Sobram ${fmt(c[arm])} · gasta 1 no roubo de cada vitória</i><button type="button" class="ba-x" data-bag-arm="${arm}" title="Desequipar" aria-label="Desequipar">✕</button>` : `<b>Nenhuma</b><i>Sem proposta ativa você não rouba jogador. Arraste uma para cá.</i>`}</div>`
+      + `<div class="ba-props">${roubo.filter(([id]) => id !== arm).map(([id, q]) => `<button type="button" class="ba-prop" data-dd="bagarm" data-dd-v="${id}" data-bag-arm="${id}" title="${esc(q.desc)}"><span>${shopArt(id, q.icon)}</span><b>${esc(q.name)}</b><small>× ${fmt(c[id])}</small><em>Ativar</em></button>`).join("") || `<p class="bg-empty">Nenhuma outra proposta na mochila.</p>`}</div>`;
     const en = Object.entries(C.CONSUMABLES).map(([id, q]) => row(shopArt(id, q.icon), q.name, `${fmt(c[id] || 0)} na mochila · ${esc(q.desc)}`, (c[id] || 0) > 0)).join("")
       + row("💊", "Cura automática (VIP)", s.vip ? `Ligada${s.vipUntil ? ` · acaba em ${hm(s.vipUntil - Date.now())}` : ""}: usa a bebida sozinho abaixo de ${C.HEAL_AUTO_BELOW}% de energia` : "Desligada · vem com o VIP (Loja de Diamantes)", !!s.vip)
       + row("🛏️", "Módulo de Descanso", s.healModule ? "Ativo para sempre: energia cheia em todo intervalo" : "Não tem · Loja de Diamantes", !!s.healModule);
@@ -804,31 +804,33 @@
     const bo = Object.keys(BN).map((k) => { const l = G.boostLeft(k); return row("⚡", BN[k], l ? `Ativo · acaba em ${hm(l)}` : "Desligado", !!l); }).join("");
     const mg = G.mgrEq().map((id, i) => { const it = id && BL.MGR_BY_ID[id]; return it ? row(shopArt(id, BL.itemSvg(it) || "🧢"), it.name, `Espaço ${i + 1} do treinador · ${esc(Object.entries(it.fx).map(([k, v]) => BL.mgrFxTxt(k, v)).join(", "))}`, true) : row("🧢", `Espaço ${i + 1} do treinador`, "Vazio", false); }).join("");
     const SL = BL.ITEM_SLOTS || {}, eq = false && G.activePlayers().map((p) => { const its = Object.entries(p.items || {}); return row("👤", p.short || p.name, its.map(([k, id]) => `${SL[k] || k}: ${id && BL.ITEM_BY_ID[id] ? `<b style="color:${rar(BL.ITEM_BY_ID[id].rarity).color}">${esc(BL.ITEM_BY_ID[id].name)}</b>` : "—"}`).join(" · "), its.some(([, id]) => id)); }).join("");
-    return sec("Proposta de roubo", "A proposta equipada é gasta no roubo de cada vitória.", steal) + sec("Energia", "", en) + sec("Boosts", "", bo) + sec("Itens do treinador", "", mg);
+    const drinks = Object.keys(C.CONSUMABLES).reduce((n, id) => n + (c[id] || 0), 0), bOn = Object.keys(BN).filter((k) => G.boostLeft(k)).length, mOn = G.mgrEq().filter(Boolean).length;
+    return sec("roubo", "Propostas", arm ? `Ativa: ${esc(C.SUPPLIES[arm].name)}` : "Nenhuma ativa", !!arm, steal) + sec("energia", "Energia", `${fmt(drinks)} bebidas${s.vip ? " · VIP" : ""}${s.healModule ? " · Módulo" : ""}`, drinks > 0, en) + sec("boosts", "Boosts", `${bOn} de ${Object.keys(BN).length} ativos`, bOn > 0, bo) + sec("treinador", "Itens do treinador", `${mOn} de ${G.mgrEq().length}`, mOn > 0, mg);
   }
   function bagEqPlayers() { const act = G.activePlayers(), rest = G.state.roster.filter((p) => !act.includes(p)).sort((a, b) => BL.power(b) - BL.power(a)); return act.concat(rest); }
-  function bagEqHtml() { // v721 (Mickey): escolhe o boneco, clica no espaço, abre a lista daquele tipo; arrastar o item para o boneco também equipa
+  function bagEqHtml() { // v742 (Mickey): troca o jogador pelas setas, vê o que ele usa e arrasta itens da mochila para equipar (ou do espaço para a mochila para tirar)
     const ros = bagEqPlayers(), act = G.activePlayers(); if (!ros.some((p) => p.uid === bagUi.eqp)) bagUi.eqp = (ros[0] || {}).uid || null;
     const p = G.player(bagUi.eqp); if (!p) return `<p class="bg-empty">Nenhum jogador no time.</p>`;
-    const inv = G.state.inventory, has = (q) => Object.values(q.items || {}).some(Boolean);
+    const inv = G.state.inventory, at = ros.indexOf(p);
     const okFor = (it, k) => it && !it.mgr && it.slot === k && (!it.ci || BL.charItemOk(p, it));
     const keys = ["camisa", "caneleira", "chuteira"].filter((k) => k in BL.ITEM_SLOTS); if (p.items.personagem || inv.some((id) => okFor(BL.ITEM_BY_ID[id], "personagem"))) keys.push("personagem");
     const SLN = Object.assign({ personagem: "Personagem" }, BL.ITEM_SLOTS), SLI = { camisa: "👕", chuteira: "👟", caneleira: "🛡️", personagem: "⭐" };
     if (bagUi.slot && !keys.includes(bagUi.slot)) bagUi.slot = null;
-    const pls = ros.map((q) => `<button type="button" class="bge-pl${q.uid === p.uid ? " on" : ""}" data-bag-eqp="${q.uid}" data-bag-drop="" title="${esc(q.name)} · Nv ${q.level}">${tok(q.charId, q.initials, rar(q.rarity).color)}${has(q) ? `<i class="eq-dot" aria-label="Tem item equipado"></i>` : ""}<small>${esc(q.short || q.name)}</small>${act.includes(q) ? `<em>Em campo</em>` : ""}</button>`).join("");
-    const slot = (k) => { const id = p.items[k], it = id && BL.ITEM_BY_ID[id], n = inv.filter((x) => okFor(BL.ITEM_BY_ID[x], k)).length;
-      return `<button type="button" class="bge-slot${it ? " full" : ""}${bagUi.slot === k ? " on" : ""}" data-bag-slot="${k}" data-bag-drop="${k}" style="--rc:${it ? rar(it.rarity).color : "rgba(160,190,255,.35)"}"><span class="bge-art">${it ? shopArt(it.id, BL.itemSvg(it)) : SLI[k]}</span><span class="bge-t"><small>${SLN[k]}</small><b>${it ? esc(it.name) : "Vazio"}</b>${it ? `<i>${esc(itFx(it))}</i>` : `<i>${n ? `${n} na mochila` : "nenhum na mochila"}</i>`}</span></button>`; };
-    const half = Math.ceil(keys.length / 2);
-    let pick = "";
-    if (bagUi.slot) { const k = bagUi.slot, cnt = {}; inv.forEach((id) => { if (okFor(BL.ITEM_BY_ID[id], k)) cnt[id] = (cnt[id] || 0) + 1; });
-      const ids = Object.keys(cnt).sort((a, b) => C.RARITIES.findIndex((r) => r.id === BL.ITEM_BY_ID[b].rarity) - C.RARITIES.findIndex((r) => r.id === BL.ITEM_BY_ID[a].rarity));
-      const cur = p.items[k];
-      pick = `<div class="bge-pick"><div class="bge-ph"><b>${SLI[k]} ${SLN[k]} · ${esc(p.short || p.name)}</b><small>Clique no item ou arraste até o boneco.</small>${cur ? `<button type="button" class="btn" data-bag-unq="${p.uid}|${k}">Retirar</button>` : ""}<button type="button" class="eq-x" data-bag-slot="" aria-label="Fechar">✕</button></div>
-        <div class="bge-list">${ids.length ? ids.map((id) => { const it = BL.ITEM_BY_ID[id], r = rar(it.rarity); return `<button type="button" class="bge-it" draggable="true" data-bag-put="${id}" style="--rc:${r.color}"><span class="bge-art">${shopArt(id, BL.itemSvg(it))}</span><b>${esc(it.name)}</b><small>${r.name}${cnt[id] > 1 ? ` · × ${cnt[id]}` : ""}</small><i>${esc(itFx(it))}</i></button>`; }).join("") : `<p class="bg-empty">Nenhum${k === "camisa" ? "a" : ""} ${SLN[k].toLowerCase()} na mochila. Abra baús no Espólios ou compre na Loja.</p>`}</div></div>`; }
-    return `<div class="bge"><div class="bge-pls">${pls}</div>
+    const slot = (k) => { const id = p.items[k], it = id && BL.ITEM_BY_ID[id];
+      return `<div class="bge-slot${it ? " full" : ""}${bagUi.slot === k ? " on" : ""}" data-dd-to="bageq" data-dd-id="${k}" style="--rc:${it ? rar(it.rarity).color : "rgba(160,190,255,.35)"}"><button type="button" class="bge-sb" data-bag-slot="${k}" ${it ? `data-dd="bagun" data-dd-v="${k}"` : ""} title="${it ? "Arraste para a mochila para tirar" : "Filtrar a mochila por este espaço"}"><span class="bge-art">${it ? shopArt(it.id, BL.itemSvg(it)) : SLI[k]}</span><span class="bge-t"><small>${SLN[k]}</small><b>${it ? esc(it.name) : "Vazio"}</b>${it ? `<i>${esc(itFx(it))}</i>` : `<i>Arraste um item</i>`}</span></button>${it ? `<button type="button" class="ba-x" data-bag-unq="${p.uid}|${k}" title="Tirar" aria-label="Tirar">✕</button>` : ""}</div>`; };
+    const half = Math.ceil(keys.length / 2), cnt = {}; inv.forEach((id) => { const it = BL.ITEM_BY_ID[id]; if (it && keys.some((k) => okFor(it, k)) && (!bagUi.slot || it.slot === bagUi.slot)) cnt[id] = (cnt[id] || 0) + 1; });
+    const ord = (id) => C.RARITIES.findIndex((r) => r.id === BL.ITEM_BY_ID[id].rarity), ids = Object.keys(cnt).sort((a, b) => ord(b) - ord(a));
+    const fil = [["", "Todos"], ...keys.map((k) => [k, SLN[k]])].map(([k, n]) => `<button type="button" class="bge-f${(bagUi.slot || "") === k ? " on" : ""}" data-bag-slot="${k}">${k ? SLI[k] + " " : ""}${n}</button>`).join("");
+    const st = act.includes(p) ? "Em campo" : (G.state.bench || []).includes(p.uid) ? "Reserva" : "Elenco";
+    return `<div class="bge">
+      <div class="bge-nav"><button type="button" class="bge-ar" data-bag-step="-1" aria-label="Jogador anterior" ${ros.length > 1 ? "" : "disabled"}>‹</button>
+        <div class="bge-who"><b>${esc(p.name)}</b><small><span style="color:${rar(p.rarity).color}">${rar(p.rarity).name}</span> · Nv ${p.level} · <em class="${st === "Em campo" ? "on" : ""}">${st}</em> · ${at + 1}/${ros.length}</small></div>
+        <button type="button" class="bge-ar" data-bag-step="1" aria-label="Próximo jogador" ${ros.length > 1 ? "" : "disabled"}>›</button></div>
       <div class="bge-stage"><div class="bge-col">${keys.slice(0, half).map(slot).join("")}</div>
-        <div class="bge-hero" data-bag-drop=""><span class="bge-big">${tokP(p, p.initials, rar(p.rarity).color)}</span><b>${esc(p.name)}</b><small style="color:${rar(p.rarity).color}">${rar(p.rarity).name} · Nv ${p.level}</small></div>
-        <div class="bge-col">${keys.slice(half).map(slot).join("")}</div></div>${pick}</div>`;
+        <div class="bge-hero" data-dd-to="bageq" data-dd-id=""><span class="bge-big">${tokP(p, p.initials, rar(p.rarity).color)}</span></div>
+        <div class="bge-col">${keys.slice(half).map(slot).join("")}</div></div>
+      <div class="bge-inv" data-dd-to="bagun"><div class="bge-ih"><b>Mochila</b><small>Arraste até o jogador para equipar · arraste um item dele para cá para tirar</small></div><div class="bge-fs">${fil}</div>
+        <div class="bge-list">${ids.length ? ids.map((id) => { const it = BL.ITEM_BY_ID[id], r = rar(it.rarity); return `<button type="button" class="bge-it" data-dd="bageq" data-dd-v="${id}" data-bag-put="${id}" style="--rc:${r.color}" title="${esc(itFx(it))}"><span class="bge-art">${shopArt(id, BL.itemSvg(it))}</span><b>${esc(it.name)}</b><small>${r.name}${cnt[id] > 1 ? ` · × ${cnt[id]}` : ""}</small></button>`; }).join("") : `<p class="bg-empty">Nenhum item para ${bagUi.slot ? SLN[bagUi.slot].toLowerCase() : "este jogador"} na mochila. Abra baús no Espólios ou compre na Loja.</p>`}</div></div></div>`;
   }
   function bagEqPut(id, k) { // equipa no boneco escolhido; k vazio = o espaço do próprio item
     const p = G.player(bagUi.eqp), it = BL.ITEM_BY_ID[id], i = G.state.inventory.indexOf(id); if (!p || !it || i < 0) return;
@@ -2577,6 +2579,9 @@
   function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
   setInterval(dockLocks, 1500);
   setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
+  DD_DROP.bageq = (id, k) => bagEqPut(id, k || ""); // v742: Mochila > Ativos
+  DD_DROP.bagun = (k) => { const p = G.player(bagUi.eqp), id = p && p.items[k]; if (id) { G.unequip(p.uid, k); toast(`${BL.ITEM_BY_ID[id].name} voltou para a Mochila`); } MODALS.mochila(); };
+  DD_DROP.bagarm = (id) => { if (G.stealArmed() !== id) G.armSteal(id); toast(`${C.SUPPLIES[id].name} ativa para roubar`); MODALS.mochila(); };
   DD_DROP.ts = (uid) => { const r = G.tsSet(uid); if (r.msg) toast(r.msg, r.ok ? "good" : "bad"); tsPanel(); if (currentModal === "Treino Solo") MODALS.treino(); };
   G.on("treino", () => { const el = $("tsPanel"); if (el) el.dataset.k = ""; tsPanel(); });
   G.on("treinoXp", (e) => { const el = $("tsPanel"); if (el) { el.dataset.k = ""; tsPanel(); const b = el.querySelector(".ts-mini"); if (b) { b.insertAdjacentHTML("beforeend", `<span class="ts-gain">+${fmt(e.xp)} XP${e.up ? ` · Nv +${e.up}` : ""}</span>`); setTimeout(() => { const x = b.querySelector(".ts-gain"); if (x) x.remove(); }, 2600); } }
@@ -2756,7 +2761,7 @@
   // v730 (Mickey, ideia 4): oferta do Wildcard de fundador na hora certa, uma vez cada, só para quem não tem e enquanto houver unidades
   let wcOfferShown = false;
   function wcOffer() {
-    const s = G.state; if (!s || wcOfferShown || !C.WC_FOUNDER.on || G.wcOwned() || G.demo || !(G.wcLeft > 0) || TUT.cur || currentModal || rouletteLock || !$("landing").hidden || G.vest) return;
+    const s = G.state; if (!C.WC_OFFER_POPUP || !s || wcOfferShown || !C.WC_FOUNDER.on || G.wcOwned() || G.demo || !(G.wcLeft > 0) || TUT.cur || currentModal || rouletteLock || !$("landing").hidden || G.vest) return;
     s.wcOffers = s.wcOffers || {}; const c = G.cons();
     const why = !s.wcOffers.barou && G.mapUnlocked(1) ? ["barou", "Você venceu o Barou! Agora o elenco cresce rápido, e quem fica no banco pode treinar sozinho no Wildcard."]
       : !s.wcOffers.reserva && s.account.level >= 3 && G.wcEligible().length ? ["reserva", "Tem jogador parado no banco. No Wildcard ele treina e sobe de nível sozinho, até com o jogo fechado."]
@@ -4024,6 +4029,8 @@
     if (t.dataset.bagCat) { bagUi.mode = "todos"; bagUi.cat = t.dataset.bagCat === "ativos" ? "todos" : t.dataset.bagCat; bagUi.sel = null; return MODALS.mochila(); } // v381
     if (t.dataset.bagMode) { bagUi.mode = t.dataset.bagMode; bagUi.slot = null; return MODALS.mochila(); } // v721
     if (t.dataset.bagEqp) { bagUi.eqp = t.dataset.bagEqp; return MODALS.mochila(); }
+    if (t.dataset.bagStep) { const ros = bagEqPlayers(), i = ros.findIndex((q) => q.uid === bagUi.eqp); bagUi.eqp = (ros[(i + +t.dataset.bagStep + ros.length) % ros.length] || {}).uid; bagUi.slot = null; return MODALS.mochila(); } // v742
+    if (t.dataset.bagAcc) { bagUi.acc[t.dataset.bagAcc] = !bagUi.acc[t.dataset.bagAcc]; return MODALS.mochila(); } // v742
     if (t.dataset.bagSlot !== undefined) { bagUi.slot = t.dataset.bagSlot && bagUi.slot !== t.dataset.bagSlot ? t.dataset.bagSlot : null; return MODALS.mochila(); }
     if (t.dataset.bagPut) return bagEqPut(t.dataset.bagPut, "");
     if (t.dataset.bagPick) { bagUi.sel = t.dataset.bagPick; document.querySelectorAll(".bg-card.on").forEach((c) => c.classList.remove("on")); t.classList.add("on"); const l = $("bagLeft"); if (l) l.innerHTML = bagLeftHtml(bagEntries().find((e) => e.key === bagUi.sel)); return; }
