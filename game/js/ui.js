@@ -8,9 +8,11 @@
   const posName = (id) => C.POSITIONS.find((p) => p.id === id)?.name || id;
 
   // v265 · baús em pixel art dentro de um card (padrão = madeira em card branco; azul = card azul). Tampa em <g class="ch-lid"> para abrir.
-  const CH_PAL = { padrao: { O: "#2a1608", M: "#8a4b1c", L: "#c27a34", D: "#5e3210", B: "#b9bccb" }, azul: { O: "#071538", M: "#1f5fd6", L: "#5aa6ff", D: "#123c94", B: "#e8eeff" }, epico: { O: "#1e0638", M: "#7a2fd6", L: "#c48bff", D: "#4d1694", B: "#f2e6ff" }, lendario: { O: "#3a2000", M: "#e09a1a", L: "#ffe27a", D: "#9a5a00", B: "#fff6d6" } };
+  const CH_PAL = { padrao: { O: "#2a1608", M: "#8a4b1c", L: "#c27a34", D: "#5e3210", B: "#b9bccb" }, azul: { O: "#071538", M: "#1f5fd6", L: "#5aa6ff", D: "#123c94", B: "#e8eeff" }, epico: { O: "#1e0638", M: "#7a2fd6", L: "#c48bff", D: "#4d1694", B: "#f2e6ff" }, lendario: { O: "#3a2000", M: "#e09a1a", L: "#ffe27a", D: "#9a5a00", B: "#fff6d6" }, gigante: {}, magico: {} }; // v741: Baú Gigante e Mágico (só a arte img/baus/)
   // v692 (Mickey): baú 3D da arte dele (img/baus/bau-KIND.png, uma cor por tipo). Continua num <svg viewBox 16x15> para os tamanhos antigos valerem; a tampa (.ch-lid) e o corpo (.ch-body) são a mesma imagem com recortes, para a tampa voar na animação
-  const CH_KC = { padrao: "#d49a5c", azul: "#4d94ff", epico: "#b872ff", lendario: "#ffc83f" };
+  const CH_KC = { padrao: "#d49a5c", azul: "#4d94ff", epico: "#b872ff", lendario: "#ffc83f", gigante: "#3fd88a", magico: "#ff5fc8" };
+  // v741: Baú Gigante/Mágico trazem vários itens: vira uma entrada por item (Gold, insumos e extras só na primeira)
+  const chExp = (list) => (list || []).filter(Boolean).flatMap((r) => r.items ? r.items.map((it, i) => (i ? { kind: r.kind, item: it, gold: 0 } : Object.assign({}, r, { item: it }))) : [r]);
   function chestArt(kind = "padrao", cls = "") {
     if (!CH_PAL[kind]) kind = "padrao";
     if (!document.getElementById("chClips") && document.body) document.body.insertAdjacentHTML("beforeend", `<svg id="chClips" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="chClipL"><polygon points="0,0 16,0 16,6.6 12.7,7.2 12.7,8.5 8.6,8.9 8.6,7.9 3.3,7.9 0,6.3"/></clipPath><clipPath id="chClipB"><polygon points="0,6.3 3.3,7.9 8.6,7.9 8.6,8.9 12.7,8.5 12.7,7.2 16,6.6 16,15 0,15"/></clipPath></defs></svg>`);
@@ -37,8 +39,8 @@
   const fxFast = () => !!(G.state && G.state.fxFast);
   // v690 (Mickey): abrir baú com suspense. v692: segue o storyboard dele em 4 tempos: pulsa e treme, carrega energia (anéis fechando), explode e abre (a tampa voa), prêmio (item, raridade, Gold, "Toque para continuar"). list = resultados de G.openChest (1 ou vários: mostra o melhor item e o total)
   function chestBoom(list) {
-    list = (list || []).filter(Boolean); if (!list.length) return;
-    const ord = C.RARITIES.map((x) => x.id), best = list.slice().sort((a, b) => ord.indexOf(b.item.rarity) - ord.indexOf(a.item.rarity))[0], kb = ["padrao", "azul", "epico", "lendario"], kind = list.map((x) => x.kind || "azul").sort((a, b) => kb.indexOf(b) - kb.indexOf(a))[0];
+    const subN = (list || []).reduce((n, r) => n + (r && r.subs ? Object.values(r.subs).reduce((a, b) => a + b, 0) : 0), 0); list = chExp(list); if (!list.length) return;
+    const ord = C.RARITIES.map((x) => x.id), best = list.slice().sort((a, b) => ord.indexOf(b.item.rarity) - ord.indexOf(a.item.rarity))[0], kb = ["padrao", "azul", "gigante", "epico", "magico", "lendario"], kind = list.map((x) => x.kind || "azul").sort((a, b) => kb.indexOf(b) - kb.indexOf(a))[0];
     const gold = list.reduce((n, x) => n + (x.gold || 0), 0), rc = rar(best.item.rarity).color, old = document.querySelector(".cbx"); if (old) old.remove();
     const el = document.createElement("div"); el.className = "cbx"; el.style.setProperty("--rc", rc); el.style.setProperty("--kc", CH_KC[kind] || CH_KC.azul);
     el.innerHTML = `<div class="cbx-title"><small>Abrindo</small><b>${esc((C.CHEST_KINDS[kind] || {}).name || "Baú")}${list.length > 1 ? ` ×${list.length}` : ""}</b></div>
@@ -50,7 +52,7 @@
       const G2 = Object.values(grp).sort((a, b) => ord.indexOf(b.it.rarity) - ord.indexOf(a.it.rarity) || b.n - a.n);
       const W = Math.min(innerWidth * 0.94, 1000) - 28, H = innerHeight * 0.74 - 130, cap = Math.max(1, Math.floor((W + 8) / 96)) * Math.max(1, Math.floor((H + 8) / 116));
       const show = G2.length > cap ? G2.slice(0, cap - 1) : G2, rest = G2.slice(show.length).reduce((n, g) => n + g.n, 0);
-      el.classList.add("multi"); el.insertAdjacentHTML("beforeend", `<div class="cbx-loot"><small class="cbx-pz">Prêmios!</small><b class="cbx-lt">${list.length} itens</b><div class="cbx-lg">${show.map((g, i) => { const R = rar(g.it.rarity); return `<div class="cbx-lc" style="--rc:${R.color};--i:${i}"><i class="cbx-li">${BL.itemSvg(g.it) || CH_SLOT_IC[g.it.slot] || "🎁"}</i>${g.n > 1 ? `<u>×${g.n}</u>` : ""}<b>${esc(g.it.name)}</b><span>${R.name}</span></div>`; }).join("")}${rest ? `<div class="cbx-lc more" style="--i:${show.length}"><b>+${rest}</b><span>itens mais comuns</span></div>` : ""}</div><em class="cbx-lgold"><u></u>+${fmt(gold)} Gold</em></div>`);
+      el.classList.add("multi"); el.insertAdjacentHTML("beforeend", `<div class="cbx-loot"><small class="cbx-pz">Prêmios!</small><b class="cbx-lt">${list.length} itens${subN ? ` + ${subN} insumos do Wildcard` : ""}</b><div class="cbx-lg">${show.map((g, i) => { const R = rar(g.it.rarity); return `<div class="cbx-lc" style="--rc:${R.color};--i:${i}"><i class="cbx-li">${BL.itemSvg(g.it) || CH_SLOT_IC[g.it.slot] || "🎁"}</i>${g.n > 1 ? `<u>×${g.n}</u>` : ""}<b>${esc(g.it.name)}</b><span>${R.name}</span></div>`; }).join("")}${rest ? `<div class="cbx-lc more" style="--i:${show.length}"><b>+${rest}</b><span>itens mais comuns</span></div>` : ""}</div><em class="cbx-lgold"><u></u>+${fmt(gold)} Gold</em></div>`);
     }
     const t0 = Date.now(), close = () => { if (!el.isConnected) return; el.classList.add("out"); setTimeout(() => el.remove(), 250); };
     // v717 (Mickey): depois do primeiro baú, um toque pula a espera; "Abrir todos" (ou "Pular sempre" em Configurações > Jogo) já mostra o prêmio
@@ -693,7 +695,7 @@
   }
   // v380 (Mickey): ao abrir baús, só itens raros para cima avisam, no canto da tela, por 2 s com fade (Web Animations: roda com "reduzir animações")
   function lootNotes(res) {
-    const ord = C.RARITIES.map((r) => r.id), min = ord.indexOf(C.LOOT_NOTE_MIN);
+    res = chExp(res); const ord = C.RARITIES.map((r) => r.id), min = ord.indexOf(C.LOOT_NOTE_MIN);
     const good = (res || []).filter((r) => r && ord.indexOf(r.item.rarity) >= min).sort((a, b) => ord.indexOf(b.item.rarity) - ord.indexOf(a.item.rarity));
     const dr = {}; (res || []).forEach((r) => (r && r.drinks || []).forEach((d) => { dr[d] = (dr[d] || 0) + 1; })); // v522: bebidas de baú também avisam
     (res || []).forEach((r) => { if (r && r.sub) good.push({ sub: r.sub, item: { name: C.WC_FARM.crops[r.sub].name, rarity: C.WC_FARM.crops[r.sub].rarity } }); }); // v525: sub-item raro do baú
@@ -874,8 +876,15 @@
       <div class="bg-box"><small class="bg-k">Efeito</small><p>${esc(e.eff)}</p>${e.desc ? `<p class="bg-lore">${esc(e.desc)}</p>` : ""}</div>${act}`;
   }
   // v382 (Mickey): Espólios no mesmo estilo da Mochila (abas por tipo de baú, grade, baú em destaque à esquerda)
-  const CH_ORDER = ["lendario", "epico", "azul", "padrao"], CH_TAB = { padrao: "Comuns", azul: "Raros", epico: "Épicos", lendario: "Lendários" };
-  const CH_COLOR = { padrao: "#e8eeff", azul: "#3f9bff", epico: "#b06bff", lendario: "#ffb02e" };
+  const CH_ORDER = ["magico", "gigante", "lendario", "epico", "azul", "padrao"], CH_TAB = { padrao: "Comuns", azul: "Raros", epico: "Épicos", lendario: "Lendários", gigante: "Gigantes", magico: "Mágicos" }; // v741: Gigante e Mágico (compra) primeiro
+  const CH_COLOR = { padrao: "#e8eeff", azul: "#3f9bff", epico: "#b06bff", lendario: "#ffb02e", gigante: "#3fd88a", magico: "#ff5fc8" };
+  const chGem = `<img class="es-gem" src="img/menu/diamantes.png" alt="Diamantes">`, chRw = (K) => `${K.n > 1 ? K.n + " itens" : "1 item"} + ${K.gold[0]} a ${K.gold[1]} Gold${K.sub ? ` + ${K.sub.n[0]} a ${K.sub.n[1]} insumos do Wildcard` : ""}`;
+  function espBuyHtml(k) { // v741 (Mickey): compra do Baú Gigante / Mágico, com limite por mês
+    const K = C.CHEST_KINDS[k], B = K.buy, left = G.chestBuyLeft(k), used = B.month - left, have = G.state.diamonds || 0, ok = left > 0 && have >= B.dia;
+    return `<div class="bg-box es-buy" style="--rc:${CH_COLOR[k]}"><small class="bg-k">Loja de baús · ${k === "gigante" ? "quantidade" : "qualidade"}</small><p class="es-bpitch">${k === "gigante" ? "Muitos itens simples e insumos para fabricar na Bancada do Wildcard." : "Poucos itens, mas com chance bem maior de Raro e Épico."}</p>
+      <div class="es-odd es-mo" style="--rc:${CH_COLOR[k]}"><span>Este mês ${used}/${B.month}</span><i><b style="width:${(used / B.month) * 100}%"></b></i><em>${left ? `faltam ${left}` : "esgotado"}</em></div>
+      <button type="button" class="bg-go es-bbtn" data-esp-buy="${k}" ${left ? "" : "disabled"}>${left ? (have >= B.dia ? `Comprar 1 ${chGem}<b>${B.dia}</b>` : `Faltam ${chGem}<b>${B.dia - have}</b>`) : "Volta no dia 1"}</button>${!ok && left ? `<button type="button" class="es-bget" data-open="diamantes">Pegar Diamantes</button>` : ""}</div>`;
+  }
   const espUi = { cat: "todos", sel: null };
   const ESB = { lendario: 0, epico: 1, azul: 2, padrao: 3 }, esChest = (k) => `<i class="esb" style="background:url('img/baus/bau-${CH_PAL[k] ? k : "padrao"}.png?v=${BL.BUILD}') center / contain no-repeat" aria-hidden="true"></i>`; // v692: baú 3D (img/baus/), o mesmo da animação de abrir; // v666 (Mickey): baús da arte dele (img/baus.png)
   const espCount = (k) => G.state.chests.filter((c) => (c.kind || "azul") === k).length;
@@ -885,8 +894,8 @@
       return `<div class="es-odd" style="--rc:${rr.color}"><span>${rr.name}</span><i><b style="width:${pct}%"></b></i><em>${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%</em></div>`; }).join("");
     return `<small class="bg-k c">Espólios</small><h4 class="bg-name">${K.name}</h4><div class="bg-have"><small>Guardados</small><b>× ${fmt(n)}</b></div>
       <div class="bg-stage es-stage" style="--rc:${CH_COLOR[k]}"><i class="es-ring"></i>${esChest(k, true)}<span class="bg-rar">${CH_TAB[k].replace(/s$/, "")}</span></div>
-      <div class="bg-box"><small class="bg-k">Recompensa</small><p>1 item + ${K.gold[0]} a ${K.gold[1]} Gold</p><div class="es-odds">${odds}</div></div>
-      ${C.CHEST_PITY ? (() => { const N = C.CHEST_PITY.lendario, v = Math.min(N, G.state.chestPity || 0); return `<div class="bg-box"><small class="bg-k">Sorte do Baú Lendário</small><div class="es-odd" style="--rc:#ffd23f" title="Ao completar, o próximo baú que você ganhar vira Lendário"><span>${v}/${N} baús</span><i><b style="width:${(v / N) * 100}%"></b></i><em>${Math.round((v / N) * 100)}%</em></div></div>`; })() : ""}
+      ${K.buy ? espBuyHtml(k) : ""}<div class="bg-box"><small class="bg-k">Recompensa</small><p>${chRw(K)}</p><div class="es-odds">${odds}</div></div>
+      ${C.CHEST_PITY && !K.buy ? (() => { const N = C.CHEST_PITY.lendario, v = Math.min(N, G.state.chestPity || 0); return `<div class="bg-box"><small class="bg-k">Sorte do Baú Lendário</small><div class="es-odd" style="--rc:#ffd23f" title="Ao completar, o próximo baú que você ganhar vira Lendário"><span>${v}/${N} baús</span><i><b style="width:${(v / N) * 100}%"></b></i><em>${Math.round((v / N) * 100)}%</em></div></div>`; })() : ""}
       <div class="es-acts"><button type="button" class="bg-go es-one" data-esp-open="${k}" ${n ? "" : "disabled"}>Abrir 1</button><button type="button" class="bg-go" data-chest-all="${k}" ${n ? "" : "disabled"}>Abrir todos</button></div>`;
   }
   function bagRegrid() { const all = bagEntries(), g = $("bagGrid"); if (g) g.innerHTML = bagGridHtml(all); }
@@ -1747,7 +1756,7 @@
       const tabs = [["todos", "Todos", "🧰"], ...CH_ORDER.slice().reverse().map((k) => [k, CH_TAB[k], ""])].map(([id, nm, ic]) => { const n = id === "todos" ? s.chests.length : espCount(id);
         return `<button type="button" class="bg-tab ${espUi.cat === id ? "on" : ""}" data-esp-cat="${id}">${ic ? `<i>${ic}</i>` : `<i class="es-dot" style="--rc:${CH_COLOR[id]}"></i>`}${nm}<span>${fmt(n)}</span></button>`; }).join("");
       const cards = kinds.map((k) => { const n = espCount(k), K = C.CHEST_KINDS[k];
-        return `<button type="button" class="bg-card es-card ${k === espUi.sel ? "on" : ""} ${n ? "" : "zero"}" data-esp-pick="${k}" style="--rc:${CH_COLOR[k]}"><b>${K.name}</b><small>Espólios · ${CH_TAB[k]}</small><span class="bg-art">${esChest(k)}</span><span class="bg-qty">Guardados <em>× ${fmt(n)}</em></span><span class="bg-desc">${K.gold[0]}–${K.gold[1]} Gold + 1 item</span></button>`; }).join("");
+        return `<button type="button" class="bg-card es-card ${k === espUi.sel ? "on" : ""} ${n || K.buy ? "" : "zero"}${K.buy ? " buy" : ""}" data-esp-pick="${k}" style="--rc:${CH_COLOR[k]}"><b>${K.name}</b><small>Espólios · ${CH_TAB[k]}</small><span class="bg-art">${esChest(k)}</span><span class="bg-qty">Guardados <em>× ${fmt(n)}</em></span><span class="bg-desc">${K.buy ? `${K.n} itens · ${chGem}${K.buy.dia} · ${G.chestBuyLeft(k)}/${K.buy.month}` : `${K.gold[0]}–${K.gold[1]} Gold + 1 item`}</span>${K.buy ? `<span class="es-tag">À venda</span>` : ""}</button>`; }).join("");
       openModal("Espólios", `<div class="pc bg esx">
         <div class="pct-h bg-h"><span class="bg-ico">${esChest("azul")}</span><div><small class="bg-k">Recompensas</small><h3>Espólios</h3></div><p class="esx-sub">Baús das partidas. Itens raros para cima avisam no canto.</p>
           <button type="button" class="bg-go es-all" data-chest-all="*" ${s.chests.length ? "" : "disabled"}>Abrir todos (${fmt(s.chests.length)})</button>
@@ -3867,7 +3876,7 @@
   G.on("resources", () => { renderDock(); renderTop(); renderMyTeam(); renderChests(); if (currentModal === "Itens") MODALS.items(); });
   G.on("chest", () => { if (currentModal === "Espólios") MODALS.espolios(); }); // v382
   G.on("resources", () => { if (currentModal === "Mochila") { const sc = $("bagGrid") && $("bagGrid").scrollTop; MODALS.mochila(); if ($("bagGrid")) $("bagGrid").scrollTop = sc || 0; } }); // v381
-  G.on("chest", (ch) => { renderChests(); toast(`${C.CHEST_KINDS[ch.kind].name} no Espólios`); });
+  G.on("chest", (ch) => { renderChests(); if ((C.CHEST_KINDS[ch.kind] || {}).buy) return; /* v741: a compra já avisa */ toast(`${C.CHEST_KINDS[ch.kind].name} no Espólios`); });
   setInterval(() => G.stdChestTick(), 10000);
   // v723 (Mickey): nota de 0 a 10 e craque da partida. Só visual: aparece por alguns segundos no canto do campo e não segura nada
   function rateCard(r) {
@@ -4010,6 +4019,7 @@
     if (t.dataset.pcPick) { pcUi.sel = t.dataset.pcPick; return MODALS.players(); } // v281
     if (t.dataset.espCat) { espUi.cat = t.dataset.espCat; espUi.sel = null; return MODALS.espolios(); } // v382
     if (t.dataset.espPick) { espUi.sel = t.dataset.espPick; return MODALS.espolios(); }
+    if (t.dataset.espBuy) { const r = G.buyChest(t.dataset.espBuy); toast(r.msg || "", r.ok ? "gold" : ""); if (r.ok) renderChests(); return MODALS.espolios(); } // v741
     if (t.dataset.espOpen) { const c = G.state.chests.find((x) => (x.kind || "azul") === t.dataset.espOpen); if (c) { const o = G.openChest(c.id); chestBoom([o]); lootNotes([o]); renderChests(); } return MODALS.espolios(); }
     if (t.dataset.bagCat) { bagUi.mode = "todos"; bagUi.cat = t.dataset.bagCat === "ativos" ? "todos" : t.dataset.bagCat; bagUi.sel = null; return MODALS.mochila(); } // v381
     if (t.dataset.bagMode) { bagUi.mode = t.dataset.bagMode; bagUi.slot = null; return MODALS.mochila(); } // v721

@@ -5726,3 +5726,16 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 @media (max-width: 1100px) { .ts-main { grid-template-columns: minmax(0, 1fr); } .ts-stage { min-height: 260px; } .ts-drills { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ts-hd { flex-wrap: wrap; padding: 12px; } .ts-hr { margin-left: 0; width: 100%; } .ts-ht h3 { font-size: 24px; } .ts-drills { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ts-stage { min-height: 220px; } .ts-offer h3 { font-size: 23px; } .ts-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ts-pr b { font-size: 26px; } }
 @media (max-width: 560px) { .ts-dnow { display: none !important; } .ts-hud > span { font-size: 10px; padding: 4px 8px; } .modal-box:has(.ts) .modal-h { top: 18px; right: 18px; } }
+
+/* v741 (Mickey): Baú Gigante e Mágico à venda nos Espólios */
+.es-card.buy { position: relative; }
+.es-card.buy .bg-art { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--rc) 28%, transparent), transparent 70%); }
+.es-tag { position: absolute; top: 96px; right: 10px; font: 700 10px/1 "Chakra Petch", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #1a1000; background: linear-gradient(180deg, #ffe48a, #f0b429); padding: 4px 7px; border-radius: 6px; box-shadow: 0 0 10px rgba(255,200,60,.45); }
+.es-gem { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin: 0 2px; }
+.es-buy { border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 16%, #081430), #071028); box-shadow: inset 0 0 18px color-mix(in srgb, var(--rc) 18%, transparent); }
+.es-bpitch { margin: 2px 0 8px; font-size: 12px; color: #d8e4ff; }
+.es-mo { grid-template-columns: auto 1fr auto; }
+.es-bbtn { width: 100%; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(180deg, #ffe48a, #f0b429) !important; color: #1a1000 !important; font-weight: 800; border: 0; box-shadow: 0 0 14px rgba(255,200,60,.35); }
+.es-bbtn .es-gem { width: 18px; height: 18px; }
+.es-bbtn:disabled { filter: grayscale(.8); opacity: .6; box-shadow: none; }
+.es-bget { width: 100%; margin-top: 6px; background: transparent; border: 1px solid rgba(160,190,255,.35); color: #cfe0ff; border-radius: 8px; padding: 6px; font: 600 12px/1 "Chakra Petch", sans-serif; cursor: pointer; }
