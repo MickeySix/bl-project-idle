@@ -936,6 +936,26 @@
     });
   }
   setInterval(renderStack, 120);
+  // v745 (Mickey): "?" acima do placar com as regras do modo que está rolando; aparece ao passar o mouse (ou tocar) e some com fade
+  function rulesHtml() {
+    const m = G.match, size = (G.map && G.map.size) || 1, boss = G.isBoss && G.isBoss(), pvp = G.pvpFight, tr = G.state && G.state.training;
+    const mode = pvp ? (pvp.kind === "amistoso" ? `Amistoso ${size}×${size}` : `PvP ${size}×${size}`) : tr ? "Treino" : boss ? `Boss · ${size}×${size}` : `${size}×${size}`;
+    const R = [["⏱️", `Dois tempos de ${C.HALF_SECONDS} s. No intervalo abre o <b>Vestiário</b>: bebidas de energia${size > 1 ? " e troca com as reservas" : ""}.`],
+      ["⚖️", "Empate no fim vai para o <b>gol de ouro</b>: quem marcar primeiro vence."],
+      ["🛑", `<b>Misericórdia</b>: ${C.MERCY_DIFF} gols de diferença encerram a partida na hora.`],
+      ["⚡", "Toda ação gasta <b>energia</b>. Abaixo de 50% o jogador rende menos."]];
+    if (size === 1) R.unshift(["🔒", "<b>Chute travado</b> até o seu jogador driblar 1 vez. Perdeu a bola, trava de novo. Cada drible também dá XP."]);
+    else if (size < 4) R.unshift(["🧠", "A tática vem do <b>estilo dos jogadores</b>: quem joga fora do setor natural rende um pouco menos. 1 <b>Pausa tática</b> por partida."]);
+    else R.unshift(["🪨", "Formações em <b>pedra, papel e tesoura</b>: Toque de bola vence Muralha, Blitz vence Toque de bola, Muralha vence Blitz. 1 <b>Pausa tática</b> por partida."]);
+    if (boss) R.push(["👑", "O <b>Boss</b> tem nível alto, aura e buff no estádio dele. Vencer libera o próximo Ato."]);
+    if (pvp) R.push(["🤝", pvp.kind === "amistoso" ? "Amistoso não vale prêmio nem muda nada no seu time." : "Partida contra o time salvo de outro jogador."]);
+    else if (!tr) R.push(["🎯", "Vencendo: XP, Gold, próxima fase e chance de <b>roubar</b> um adversário se tiver Proposta equipada."]);
+    return `<small class="sr-k">Regras do modo</small><b class="sr-t">${esc(mode)}</b><ul>${R.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join("")}</ul>`;
+  }
+  { const b = $("sbRules"), pop = document.createElement("div"); pop.className = "sb-rpop"; pop.id = "sbRulesPop"; pop.setAttribute("role", "tooltip"); document.body.appendChild(pop);
+    if (b) { const show = () => { pop.innerHTML = rulesHtml(); const r = b.getBoundingClientRect(); pop.style.left = Math.max(10 + Math.min(210, innerWidth * 0.46), Math.min(innerWidth - 10 - Math.min(210, innerWidth * 0.46), r.left + r.width / 2)) + "px"; pop.style.top = r.bottom + 8 + "px"; pop.classList.add("on"); }, hide = () => pop.classList.remove("on");
+    b.addEventListener("pointerenter", show); b.addEventListener("pointerleave", hide); b.addEventListener("focus", show); b.addEventListener("blur", hide);
+    b.addEventListener("click", (e) => { e.stopPropagation(); pop.classList.contains("on") ? hide() : show(); }); document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#sbRules")) hide(); }); } }
   function renderScore() {
     const m = G.match; if (!m) return;
     $("sbScore").textContent = `${m.score[0]} × ${m.score[1]}`;
