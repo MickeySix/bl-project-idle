@@ -1543,26 +1543,33 @@
       else body = `<p class="aj-tip">Cada ficha concluída dá um <b>prêmio</b>. Toque numa ficha para o Mickey explicar a partir de onde você está.</p><div class="aj-grid tut">${TUT_SEQ.map((q) => { const rw = (C.TUT_RW || {})[q.id], got = rwOk[q.id], v = t.done[q.id];
           return `<button type="button" class="aj-tile tut${v ? " ok" : " new"}" data-tut-now="${q.id}"><i class="aj-ic">${AJ_TUT[q.id] ? AJ_TUT[q.id][0] : "📘"}</i><b>${esc(TUT_NAMES[q.id] || q.id)}</b><small>${esc(AJ_TUT[q.id] ? AJ_TUT[q.id][1] : "")}</small><span class="aj-pill${got ? " ok" : " rw"}">${got ? "✓ Prêmio pego" : rw ? `🎁 ${esc(G.rwText(rw))}` : v ? "✓ Vista" : "Nova"}</span></button>`; }).join("")}</div>`;
       openModal("Ajuda", `<div class="aj2">${head}${body}</div>`); },
-    treino() { // v739 (Mickey 2026-12-15): Treino Solo, tela com cena animada, exercícios em botões e escolha do jogador
+    treino() { // v739 (Mickey 2026-12-15): Treino Solo · v740 (Mickey 2026-12-16): visual no padrão da Loja de Diamantes, ícones do jogo e vitrine de venda
       const s = G.state, own = !!s.treinoSolo, p = G.tsPlayer(), t = G.ts(), el = G.tsEligible(), pv = tsPreview(), price = G.diaPrice("treino-solo") || (C.TREINO_SOLO || {}).dia || 650;
       if (t.day !== G.dayKey()) { t.day = G.dayKey(); t.dxp = 0; }
-      const drills = TS_D().map((d) => `<button type="button" class="ts-dr${tsUi.drill === d.id ? " on" : ""}" data-ts-drill="${d.id}"><i>${d.ic}</i><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></button>`).join("");
+      const an = s.analyzer || {}, avg = an.matches > 0 ? Math.round(an.xp / an.matches) : 0, have = s.diamonds || 0, gem = `<img class="ts-gem" src="img/menu/diamantes.png?v=${BL.BUILD}" alt="">`;
+      const drills = TS_D().map((d) => `<button type="button" class="ts-dr${tsUi.drill === d.id ? " on" : ""}" data-ts-drill="${d.id}"><span class="ts-ic">${TS_IC[d.id] || TS_IC.auto}</span><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></button>`).join("");
+      const head = `<header class="ts-hd"><span class="ts-hic">${TS_IC.logo}</span><div class="ts-ht"><small>BL PROJECT IDLE · Centro de treinamento</small><h3>Treino Solo</h3><p>O jogador do banco evolui junto com o seu time, sem entrar em campo.</p></div>
+        <div class="ts-hr">${own ? `<span class="ts-own">${TS_IC.check}<b>Permanente</b><small>ativo na conta</small></span>` : `<span class="ts-bal">${gem}<span><small>Seu saldo</small><b>${fmt(have)}</b></span></span>`}</div></header>`;
+      const stage = `<div class="ts-stage"><canvas id="tsCv"></canvas><div class="ts-hud"><span class="ts-live${own && p ? "" : " off"}">${own && p ? "● Treinando" : own ? "○ Vaga livre" : "Prévia"}</span><span class="ts-name">${pv ? esc(pv.short) : ""}${pv ? ` <i>Nv ${pv.level}</i>` : ""}</span><span class="ts-dnow" id="tsDrillNow"></span></div></div>`;
+      const ben = (ic, b, sm) => `<li><span class="ts-ic">${TS_IC[ic]}</span><span><b>${b}</b><small>${sm}</small></span></li>`;
+      const offer = `<aside class="ts-offer"><div class="ts-otag"><span class="ts-rar">★ Lendário</span><span class="ts-stars">★★★</span><span class="ts-perm">∞ Compra única</span></div>
+          <h3>Libere o Treino Solo</h3>
+          <ul class="ts-ben">${ben("person", "1 jogador a mais evoluindo", "Quem está no banco treina sozinho")}${ben("star", "XP igual ao de titular", "No fim de toda partida do seu time")}${ben("monitor", "Rende com o jogo aberto", "Quanto mais você joga, mais ele sobe")}</ul>
+          <div class="ts-est"><small>Seu jogador do banco ganharia</small><b>${avg ? `+${fmt(avg)} XP` : "XP de titular"}</b><small>${avg ? "por partida, na média das suas partidas" : "em cada partida que o time jogar"}</small></div>
+          <div class="ts-pay"><span class="ts-pr">${gem}<b>${fmt(price)}</b></span>${have >= price ? `<button type="button" class="ts-cta" data-ts-buy><span>Liberar agora</span></button>` : `<button type="button" class="ts-cta" data-open="diamantes"><span>Pegar Diamantes</span></button>`}</div>
+          <div class="ts-meter"><span class="bar"><i style="width:${Math.min(100, (have / price) * 100)}%"></i></span><small>${have >= price ? "Você já tem Diamantes para liberar" : `Faltam ${fmt(price - have)} Diamantes`}</small></div></aside>`;
       const need = p ? C.playerXpToNext(p.level) : 1, r = p ? rar(p.rarity) : null;
-      const who = !own ? "" : p ? `<div class="ts-who" data-dd-to="ts" data-dd-id="slot" style="--rc:${r.color}">${tokP(p, p.initials, r.color, "ts-tok")}<div class="ts-wx"><small>Treinando agora</small><b>${esc(p.name)}</b><span class="ts-tags"><em style="color:${r.color}">${esc(r.name)}</em><em>${esc(posName(p.position))}</em><em>Nv ${p.level}</em></span>
-          <div class="ts-xp"><span class="bar"><i style="width:${(p.xp / need) * 100}%"></i></span><small>${fmt(p.xp)} / ${fmt(need)} XP para o Nv ${p.level + 1}</small></div></div><button type="button" class="btn ts-out" data-ts-set="">Tirar</button></div>`
-        : `<div class="ts-who empty" data-dd-to="ts" data-dd-id="slot"><span class="ts-plus">+</span><div class="ts-wx"><b>Vaga de treino livre</b><small>Toque num jogador abaixo ou arraste ele para cá</small></div></div>`;
-      const tile = (ic, v, l) => `<div class="ts-st"><i>${ic}</i><b>${v}</b><small>${l}</small></div>`;
-      const stats = own ? `<div class="ts-stats">${tile("⭐", fmt(t.dxp || 0), "XP hoje")}${tile("🏟️", fmt(t.n || 0), "Partidas treinadas")}${tile("⬆️", "+" + fmt(t.lv || 0), "Níveis ganhos")}${tile("⏱️", t.last ? `+${fmt(t.last.xp)}` : "—", "Último treino")}</div>` : "";
-      const pick = own ? (el.length ? `<div class="ts-pick">${el.sort((a, b) => b.level - a.level).map((q) => { const rr = rar(q.rarity), on = p && p.uid === q.uid; return `<button type="button" class="ts-pc${on ? " on" : ""}" data-ts-set="${q.uid}" data-dd="ts" data-dd-v="${q.uid}" style="--rc:${rr.color}">${tokP(q, q.initials, rr.color)}<b>${esc(q.short)}</b><small>Nv ${q.level} · ${esc(posName(q.position))}</small>${on ? `<i class="ts-on">✓ Treinando</i>` : ""}</button>`; }).join("")}</div>`
-        : `<p class="ts-none">Ninguém disponível: todo o elenco está no time titular, numa Cápsula do Wildcard, na Expedição ou no Boss. Roube mais jogadores ou tire alguém do time.</p>`) : "";
-      const rules = `<div class="ts-rules"><span><i>🧍</i><b>1 jogador por vez</b><small>Quem está fora do time titular</small></span><span><i>⭐</i><b>XP de titular</b><small>Ganha o mesmo XP no fim de cada partida</small></span><span><i>🖥️</i><b>Só com o jogo aberto</b><small>Não conta no Modo Soneca</small></span></div>`;
-      const lock = own ? "" : `<div class="ts-lock"><div class="ts-lk-in"><small>Permanente · Loja de Diamantes</small><h3>Centro de Treino Solo</h3><p>Coloque 1 jogador do banco para treinar sozinho. A cada partida do seu time, ele ganha o mesmo XP de um titular.</p>
-          <div class="ts-buy"><span class="ts-price">${price} <i>◆</i></span><button type="button" class="btn btn-hot" data-ts-buy>Comprar</button>${(s.diamonds || 0) < price ? `<button type="button" class="btn" data-open="diamantes">Pegar Diamantes</button>` : ""}</div><small class="ts-have">Você tem ${fmt(s.diamonds || 0)} ◆</small></div></div>`;
-      openModal("Treino Solo", `<div class="ts${own ? "" : " ts-locked"}">
-        <div class="ts-stage"><canvas id="tsCv"></canvas><div class="ts-hud"><span class="ts-live${own && p ? "" : " off"}">${own && p ? "● TREINANDO" : own ? "○ SEM JOGADOR" : "PRÉVIA"}</span><span class="ts-name">${pv ? esc(pv.short) : ""}</span><span class="ts-dnow" id="tsDrillNow"></span></div></div>${lock}
-        <div class="ts-sec"><h4>Exercício na tela</h4><div class="ts-drills">${drills}</div></div>
-        ${own ? `<div class="ts-row">${who}${stats}</div><div class="ts-sec"><h4>Escolha quem treina <small>${el.length} disponíve${el.length === 1 ? "l" : "is"}</small></h4>${pick}</div>` : ""}
-        ${rules}</div>`);
+      const who = p ? `<div class="ts-who" data-dd-to="ts" data-dd-id="slot" style="--rc:${r.color}"><div class="ts-plat">${tokP(p, p.initials, r.color, "ts-tok")}</div><div class="ts-wx"><small>Treinando agora</small><b>${esc(p.name)}</b><span class="ts-tags"><em class="ts-rr">${esc(r.name)}</em><em>${esc(posName(p.position))}</em><em>Nv ${p.level}</em></span>
+          <div class="ts-xp"><span class="bar"><i style="width:${(p.xp / need) * 100}%"></i></span><small><b>${fmt(p.xp)}</b> / ${fmt(need)} XP para o Nv ${p.level + 1}</small></div></div><button type="button" class="ts-out" data-ts-set="">Tirar</button></div>`
+        : `<div class="ts-who empty" data-dd-to="ts" data-dd-id="slot"><div class="ts-plat"><span class="ts-plus">+</span></div><div class="ts-wx"><small>Vaga de treino</small><b>Escolha quem treina</b><span class="ts-hint">Toque num jogador abaixo ou arraste ele para cá</span></div></div>`;
+      const tile = (ic, v, l) => `<div class="ts-st"><span class="ts-ic">${TS_IC[ic]}</span><b>${v}</b><small>${l}</small></div>`;
+      const side = `<aside class="ts-side">${who}<div class="ts-stats">${tile("star", "+" + fmt(t.dxp || 0), "XP hoje")}${tile("stadium", fmt(t.n || 0), "Partidas treinadas")}${tile("up", "+" + fmt(t.lv || 0), "Níveis ganhos")}${tile("timer", t.last ? `+${fmt(t.last.xp)}` : "—", "Último treino")}</div>
+          <p class="ts-note">${TS_IC.monitor}<span>Ganha o XP de titular no fim de cada partida com o jogo aberto. O Modo Soneca não conta.</span></p></aside>`;
+      const pick = el.length ? `<div class="ts-pick">${el.sort((a, b) => b.level - a.level).map((q) => { const rr = rar(q.rarity), on = p && p.uid === q.uid; return `<button type="button" class="ts-pc${on ? " on" : ""}" data-ts-set="${q.uid}" data-dd="ts" data-dd-v="${q.uid}" style="--rc:${rr.color}">${tokP(q, q.initials, rr.color)}<b>${esc(q.short)}</b><small><em>${esc(rr.name)}</em> · Nv ${q.level} · ${esc(posName(q.position))}</small>${on ? `<i class="ts-on">Treinando</i>` : ""}</button>`; }).join("")}</div>`
+        : `<p class="ts-none">Ninguém livre agora: todo o elenco está no time titular, numa Cápsula do Wildcard, na Expedição ou no Boss.</p>`;
+      openModal("Treino Solo", `<div class="ts${own ? "" : " ts-locked"}">${head}<div class="ts-main">${stage}${own ? side : offer}</div>
+        <section class="ts-sec"><h4><span>Exercício na tela</span><small>só muda a animação</small></h4><div class="ts-drills">${drills}</div></section>
+        ${own ? `<section class="ts-sec"><h4><span>Escolha quem treina</span><small>${el.length} disponíve${el.length === 1 ? "l" : "is"}</small></h4>${pick}</section>` : ""}</div>`);
       tsLoop(true);
     },
     ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
@@ -2413,6 +2420,24 @@
   const AJ_IC = { win: "🏆", stage: "🗺️", ev: "📈", chest: "🎁", steal: "📝", mis: "📜", daily: "📅", item: "👟", exp: "🧭", lvl: "⬆️", clear: "👑", skill: "✨", dex: "📚", flag: "🏅", roster: "👥" };
   // ---------- v739 (Mickey 2026-12-15): Treino Solo. Cena com as animações do próprio personagem (corrida, chute, passe, drible, desarme, comemoração) ----------
   const tsUi = { drill: "auto", raf: 0, last: 0, lastP: 0, pops: [], flash: 0, face: {} };
+  // v740: ícones do Treino Solo no traço dos ícones do jogo (sem emoji)
+  const tsSvg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const TS_IC = {
+    logo: tsSvg('<path d="M12 3l8 4v5c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V7z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
+    auto: tsSvg('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 16"/><path d="M4 20v-4h4"/>'),
+    chute: tsSvg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+    passe: tsSvg('<rect x="15" y="3" width="5" height="18" rx="1"/><path d="M3 9h9"/><path d="M9 6l3 3-3 3"/><path d="M12 16H4"/><path d="M7 13l-3 3 3 3"/>'),
+    drible: tsSvg('<path d="M7 20l2.5-7h5L17 20"/><path d="M10.5 13l1.5-5 1.5 5"/><path d="M5 20h14"/>'),
+    desarme: tsSvg('<path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z"/><path d="M9 12h6"/>'),
+    tiro: tsSvg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+    person: tsSvg('<circle cx="12" cy="6" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4"/>'),
+    star: tsSvg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
+    monitor: tsSvg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 1.5-4 1.5z" fill="currentColor"/>'),
+    stadium: tsSvg('<ellipse cx="12" cy="8" rx="9" ry="3"/><path d="M3 8v7c0 1.7 4 3 9 3s9-1.3 9-3V8"/><path d="M7 10.5v5M12 11v6M17 10.5v5"/>'),
+    up: tsSvg('<path d="M12 19V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/>'),
+    timer: tsSvg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>'),
+    check: tsSvg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>'),
+  };
   const TS_D = () => (C.TREINO_SOLO || { drills: [] }).drills;
   function tsDrillAt(t) { const D = TS_D().filter((d) => d.id !== "auto"); if (!D.length) return null; if (tsUi.drill !== "auto") return D.find((d) => d.id === tsUi.drill) || D[0]; return D[Math.floor(t / ((C.TREINO_SOLO || {}).rot || 9)) % D.length]; }
   function tsPreview() { const s = G.state; if (!s) return null; const p = G.tsPlayer(); if (p) return p; const el = G.tsEligible(); return el.sort((a, b) => b.level - a.level)[0] || s.roster.slice().sort((a, b) => b.level - a.level)[0] || null; }
@@ -2430,17 +2455,21 @@
   const tsHas = (p, k) => { const sp = C.SPRITES[p.charId]; return !!(sp && sp.anim && sp.anim[k]); };
   const tsFr = (p, k, u) => { const a = C.SPRITES[p.charId].anim[k]; return Math.min(a.n - 1, Math.floor(u * a.n)); }; // u de 0 a 1
   function tsBall(g, x, y, r, rot) { g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + r * 0.2, r * 1.1, r * 0.35, 0, 0, 6.3); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - r, r, 0, 6.3); g.fill(); g.fillStyle = "#1b2236"; g.beginPath(); g.arc(x + Math.cos(rot) * r * 0.45, y - r + Math.sin(rot) * r * 0.45, r * 0.32, 0, 6.3); g.fill(); }
+  let tsImg = null; const tsBg = () => { if (!tsImg) { tsImg = new Image(); tsImg.src = "img/campo.jpg?v=" + BL.BUILD; } return tsImg.complete && tsImg.naturalWidth ? tsImg : null; };
   function tsPop(x, y, txt, c, big) { tsUi.pops.push({ x, y, txt, c, big, t: 0 }); if (tsUi.pops.length > 24) tsUi.pops.shift(); }
   function tsScene(g, W, H, t, p, mini, d) {
-    // céu noturno do CT, refletores e gramado listrado (paleta do jogo: azul-marinho e ciano)
-    const gy = Math.round(H * (mini ? 0.86 : 0.8)), sky = g.createLinearGradient(0, 0, 0, gy - H * 0.25);
-    sky.addColorStop(0, "#050a1f"); sky.addColorStop(1, "#0d1f4a"); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    if (!mini) { [[0.12, 0.1], [0.88, 0.1]].forEach(([fx, fy]) => { const lx = W * fx, ly = H * fy, rg = g.createRadialGradient(lx, ly, 2, lx, ly, H * 0.9); rg.addColorStop(0, "rgba(160,220,255,.35)"); rg.addColorStop(1, "rgba(160,220,255,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H); g.fillStyle = "#e9f6ff"; g.fillRect(lx - 9, ly - 3, 18, 6); g.fillStyle = "#28365c"; g.fillRect(lx - 1, ly + 3, 2, gy - H * 0.3 - ly); });
-      g.fillStyle = "#0a1636"; g.fillRect(0, gy - H * 0.3, W, H * 0.1); for (let x = 6; x < W; x += 14) { g.fillStyle = ["#1b2c5e", "#22376e", "#152450"][(x / 14 | 0) % 3]; g.fillRect(x, gy - H * 0.29 + ((x * 7) % 5), 8, 6); } // arquibancada
-      g.fillStyle = "#0f2f6e"; g.fillRect(0, gy - H * 0.2, W, H * 0.04); g.fillStyle = "#26D9FF"; g.font = `bold ${Math.round(H * 0.03)}px "Saira Semi Condensed", sans-serif`; g.globalAlpha = 0.55; for (let x = 10; x < W; x += 170) g.fillText("BLUE LOCK · CT", x - ((t * 30) % 170), gy - H * 0.172); g.globalAlpha = 1; }
-    const top = mini ? gy - H * 0.55 : gy - H * 0.16;
-    for (let x = 0, k = 0; x < W; x += mini ? 18 : 34, k++) { g.fillStyle = k % 2 ? "#1d7a3f" : "#22894a"; g.fillRect(x, top, mini ? 18 : 34, H - top); }
-    const shade = g.createLinearGradient(0, top, 0, H); shade.addColorStop(0, "rgba(5,10,31,.35)"); shade.addColorStop(1, "rgba(5,10,31,0)"); g.fillStyle = shade; g.fillRect(0, top, W, H - top);
+    // v740: fundo com a arte do estádio do jogo (img/campo.jpg): arquibancada azul e refletores em cima, gramado listrado embaixo
+    const gy = Math.round(H * (mini ? 0.86 : 0.8)), top = mini ? gy - H * 0.55 : gy - H * 0.2, bg = tsBg();
+    g.imageSmoothingEnabled = false;
+    if (bg) {
+      const cw = 1672, chH = 170, k = top / chH, sw = Math.min(cw, W / k), sx = (cw - sw) / 2 + Math.sin(t * 0.05) * 20; // arquibancada (faixa de cima da arte)
+      g.drawImage(bg, Math.max(0, sx), 0, sw, chH, 0, 0, W, top);
+      const pw = 360, ph = 300; g.drawImage(bg, 1000, 330, pw, ph, 0, top, W, H - top); // gramado
+    } else { g.fillStyle = "#0a1636"; g.fillRect(0, 0, W, top); for (let x = 0, k = 0; x < W; x += 34, k++) { g.fillStyle = k % 2 ? "#1d7a3f" : "#22894a"; g.fillRect(x, top, 34, H - top); } }
+    const sky = g.createLinearGradient(0, 0, 0, top); sky.addColorStop(0, "rgba(5,11,34,.55)"); sky.addColorStop(1, "rgba(5,11,34,0)"); g.fillStyle = sky; g.fillRect(0, 0, W, top);
+    if (!mini) { g.fillStyle = "#081a4a"; g.fillRect(0, top - H * 0.05, W, H * 0.05); g.fillStyle = "rgba(38,217,255,.9)"; g.font = `800 ${Math.round(H * 0.032)}px "Chakra Petch", monospace`; for (let x = 10; x < W + 220; x += 220) g.fillText("BLUE LOCK  ·  TREINO SOLO", x - ((t * 26) % 220), top - H * 0.014); g.fillStyle = "rgba(38,217,255,.5)"; g.fillRect(0, top - H * 0.05, W, 1); }
+    const shade = g.createLinearGradient(0, top, 0, H); shade.addColorStop(0, "rgba(5,11,34,.45)"); shade.addColorStop(0.35, "rgba(5,11,34,.08)"); shade.addColorStop(1, "rgba(5,11,34,.35)"); g.fillStyle = shade; g.fillRect(0, top, W, H - top);
+    const vg = g.createRadialGradient(W / 2, H * 0.6, H * 0.2, W / 2, H * 0.6, W * 0.7); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(3,6,20,.55)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, top + 2); g.lineTo(W, top + 2); g.stroke();
     // escala: corrida ~75 unidades de altura ocupa ~48% da tela (mini: ~78%)
     const sc = (H * (mini ? 0.8 : 0.5)) / 75, U = (v) => v * W; let x = W / 2, fl = false, key = "run", fi = 0;
@@ -2497,7 +2526,7 @@
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const pl = m ? (G.tsPlayer() || p) : p, d = tsDrillAt(t); tsScene(g, W, H, t, pl, m, d);
       if (m) return;
-      const lab = $("tsDrillNow"); if (lab && d && lab.dataset.d !== d.id) { lab.dataset.d = d.id; lab.innerHTML = `${d.ic} ${esc(d.name)}`; }
+      const lab = $("tsDrillNow"); if (lab && d && lab.dataset.d !== d.id) { lab.dataset.d = d.id; lab.innerHTML = `${TS_IC[d.id] || ""}<span>${esc(d.name)}</span>`; }
       tsUi.pops = tsUi.pops.filter((q) => (q.t += dt) < (q.big ? 2.4 : 1.1));
       tsUi.pops.forEach((q) => { const k = q.t / (q.big ? 2.4 : 1.1); g.globalAlpha = Math.max(0, 1 - k * k); g.fillStyle = q.c; g.font = `900 ${q.big ? Math.round(H * 0.11) : Math.round(H * 0.06)}px "Saira Semi Condensed", sans-serif`; g.textAlign = "center"; g.strokeStyle = "rgba(5,10,31,.85)"; g.lineWidth = 4; const yy = q.y - k * (q.big ? 40 : 26); g.strokeText(q.txt, q.x, yy); g.fillText(q.txt, q.x, yy); g.globalAlpha = 1; g.textAlign = "left"; });
       if (tsUi.flash > 0) { tsUi.flash -= dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, tsUi.flash) * 0.6})`; g.fillRect(0, 0, W, H); }
@@ -2512,7 +2541,7 @@
     if (el.dataset.k === key) return; el.dataset.k = key;
     const need = p ? C.playerXpToNext(p.level) : 1;
     el.innerHTML = `<button type="button" class="ts-mini${s.treinoSolo ? "" : " lk"}${p ? "" : " empty"}" data-open="treino" title="Abrir Treino Solo"><canvas id="tsMini"></canvas>
-      <span class="ts-mtag">${s.treinoSolo ? (p ? `<i class="ts-dot"></i>Treino Solo` : "Treino Solo · vazio") : `🔒 Treino Solo · 650 ◆`}</span>
+      <span class="ts-mtag">${s.treinoSolo ? (p ? `<i class="ts-dot"></i>Treino Solo` : "Treino Solo · vazio") : `${TS_IC.logo}Treino Solo · 650 ◆`}</span>
       ${p ? `<span class="ts-mtx"><b>${esc(p.short)}</b><small>Nv ${p.level}</small><span class="ts-mbar"><i style="width:${(p.xp / need) * 100}%"></i></span></span>` : `<span class="ts-mtx"><b>${s.treinoSolo ? "Escolha quem treina" : "1 jogador treina sozinho"}</b><small>${s.treinoSolo ? "Toque para abrir" : "XP de titular, com o jogo aberto"}</small></span>`}</button>`;
   }
   const AJ_TUT = { inicio: ["⚽", "Seu jogador e o adversário"], fases: ["🗺️", "Como as fases avançam"], misericordia: ["🛑", "Jogo que acaba antes"], expedicao: ["🧭", "Mandar jogador viajar"], habilidade: ["✨", "Jogadas especiais"], ev: ["📈", "Deixar o jogador mais forte"], energia: ["🔋", "Cansaço e bebidas"], vestiario: ["🧃", "O intervalo"], bau: ["🎁", "Abrir baús"], missoes: ["📜", "Objetivos com história"], tecnico: ["🧑‍🏫", "Técnico e itens"], fichas: ["🔨", "Forjar equipamentos"], soneca: ["🌙", "XP com o jogo fechado"] };
