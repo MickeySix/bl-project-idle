@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "748";
+BL.BUILD = "749";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1261,6 +1261,12 @@ BL.CONFIG = {
 
   SMALL_FIT: { miss: 0.9 }, // v703 (Mickey: no 2×2 e 3×3 a tática vem do estilo dos jogadores): quem joga fora do setor natural do personagem (Fixo/Ala Def = defesa, Ala Of/Pivô = ataque) fica com status × miss. Ex.: Ala Def + Fixo rendem mais no Defensivo. Os dois times; o adversário escolhe a tática que encaixa
   MODE_SPEED: { 2: 1.3, 3: 1.3 }, // v702 (Mickey: "mais 20%, quero mais dinâmico"): 1,1 → 1,3 · v701: 1,1 · v698: 1,3 // v698 (Mickey: 2×2 e 3×3 muito devagar, +30%). Mesmo esquema do X1.speed: a partida anda mais rápido, o relógio não
+  // v749 (Mickey): jogadores mais espertos do 2×2 ao 4×4 (nunca durante plays setadas/ensaiadas/combos; goleiro igual).
+  // space: sem a bola, se o ponto dele está marcado (adversário a menos de crowd px), procura a cada every s o ponto mais vazio a até r px, com linha de passe livre (lane = custo se bloqueada), puxado para o ponto original (pull) e para frente (fwd)
+  // gg: tabela de verdade: tocou para frente ou para o lado, chance p × (0,5 + Passe/31) de sair correndo run px passando do marcador; quem recebeu devolve com peso × back se ele estiver à frente, livre (openness > open) e com linha livre, por t s
+  // mark: defendendo, dois indo para o mesmo ponto (a menos de dup px) com um atacante livre (ninguém a menos de r px) no nosso campo (half × W do nosso gol): o mais perto dele troca e marca
+  // block: atacando, o defensor não fica mais de gap × W atrás da bola se nenhum adversário estiver atrás da nova linha (safe px); defendendo, quem não está no bote não fica mais de gap × W à frente da bola (o de saída para o contra-ataque fica)
+  SMART_TEAM: { space: { every: 0.35, r: 75, crowd: 120, cap: 170, lane: 70, pull: 0.25, fwd: 0.15 }, gg: { p: 0.35, t: 1.6, run: 150, back: 6, open: 80 }, mark: { r: 90, dup: 60, half: 0.6 }, block: { gap: 0.42, safe: 60 } },
   X1: { mercy: true, /* v693 (Mickey): 4 gols de vantagem também encerram o 1×1 */ fol: { run: 1.2, runR: 0.8, drib: 4, shot: 8, push: 4, blade: 7, rec: 10, low: 30, lowPen: 3, lowRun: 0.85 },
     speed: 1.31, // v688 (Mickey: 1×1 monótono, +0,25 na velocidade; era 1,06) // v565 (Mickey): 8% mais lento que a v563 (1,15 × 0,92) · v563: X1 15% mais rápido (o relógio compensa, a duração não muda)
     // v563: chute só com shotMin stacks e a menos de shotDist px do gol; sem isso vai para cima do marcador (carry × faceK; perto do gol, turnX, volta para driblar)
