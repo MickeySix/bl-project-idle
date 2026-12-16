@@ -1372,7 +1372,7 @@ window.BL = window.BL || {};
     // v267 · todos os baús vão para state.chests (janela Espólios): "padrao" = comum, "azul" = raro; limite por tipo
     blueChests: [],
     addChest(kind) {
-      const s = this.state, CP = C.CHEST_PITY; if (CP && CP.lendario) { if (kind === "lendario") s.chestPity = 0; else if ((s.chestPity = (s.chestPity || 0) + 1) >= CP.lendario) { kind = "lendario"; s.chestPity = 0; this.pushLog("Sorte do baú cheia: este baú virou Lendário!", "steal"); } } // v708 (Mickey): sorte garantida do Baú Lendário
+      const s = this.state, CP = C.CHEST_PITY; if (CP && CP.lendario && !(C.CHEST_KINDS[kind] || {}).buy) { /* v741: baú comprado não conta */ if (kind === "lendario") s.chestPity = 0; else if ((s.chestPity = (s.chestPity || 0) + 1) >= CP.lendario) { kind = "lendario"; s.chestPity = 0; this.pushLog("Sorte do baú cheia: este baú virou Lendário!", "steal"); } } // v708 (Mickey): sorte garantida do Baú Lendário
       const ch = { id: Math.random().toString(36).slice(2, 9), kind };
       s.chests.push(ch); this.save();
       this.emit("chest", ch);
@@ -1391,9 +1391,16 @@ window.BL = window.BL || {};
       const gold = this.coachGold(U.randInt(K.gold[0], K.gold[1]));
       const rar = U.weighted(Object.entries(K.weights).map(([v, w]) => ({ v, w })));
       const mg = Math.random() < C.CHEST_MGR_SHARE, drop = mg ? BL.MGR_ITEMS.filter((it) => !it.fx.goldX) : BL.ITEMS.filter((it) => !it.shop), pool = drop.filter((it) => it.rarity === rar); // v527: fatia fixa do treinador; Cofre só do Boss // v479 (Mickey): itens do treinador também caem nos baús; camisa básica não
-      const item = U.pick(pool.length ? pool : drop);
+      let item = U.pick(pool.length ? pool : drop);
       s.gold += gold; s.analyzer.goldGained += gold; s.analyzer.chests++;
       s.inventory.push(item.id); this.misEv("chest");
+      let items = null, subs = null; // v741 (Mickey): Baú Gigante / Mágico trazem K.n itens (cada um sorteado à parte) e o Gigante traz insumos do Wildcard
+      if (K.n > 1) { items = [item]; const ord = C.RARITIES.map((x) => x.id);
+        for (let i = 1; i < K.n; i++) { const r2 = U.weighted(Object.entries(K.weights).map(([v, w]) => ({ v, w }))), m2 = Math.random() < C.CHEST_MGR_SHARE, d2 = m2 ? BL.MGR_ITEMS.filter((it) => !it.fx.goldX) : BL.ITEMS.filter((it) => !it.shop), p2 = d2.filter((it) => it.rarity === r2), it2 = U.pick(p2.length ? p2 : d2); s.inventory.push(it2.id); items.push(it2); }
+        items.sort((a, b) => ord.indexOf(b.rarity) - ord.indexOf(a.rarity)); item = items[0]; }
+      if (K.sub) { subs = {}; const bag = this.farm().bag, nn = U.randInt(K.sub.n[0], K.sub.n[1]);
+        for (let i = 0; i < nn; i++) { const rr = U.weighted(Object.entries(K.sub.w).map(([v, w]) => ({ v, w }))), pl = Object.keys(C.WC_FARM.crops).filter((k) => C.WC_FARM.crops[k].rarity === rr); if (!pl.length) continue; const id = U.pick(pl); bag[id] = (bag[id] || 0) + 1; subs[id] = (subs[id] || 0) + 1; }
+        this.emit("wildcard"); }
       const master = kind === "lendario" && Math.random() < C.MASTER_CHEST; if (master) { this.cons()["pr-bluelock"] = (this.cons()["pr-bluelock"] || 0) + 1; this.pushLog(`MASTER CONTRACT! Veio no baú lendário e foi para a Mochila.`, "steal"); } /* v533 (Mickey) */
       const cd = C.CANDY_CHEST[kind], candy = cd && Math.random() < cd.p ? cd.n : 0; if (candy) { this.cons()["tp-nivel"] = (this.cons()["tp-nivel"] || 0) + candy; this.pushLog(`Treino Particular ×${candy} no baú!`, "steal"); } /* v540 */
       const book = C.SKILL_BOOK && Math.random() < (C.SKILL_BOOK.chest[kind] || 0) ? this.skBook(this.skRoll(C.SKILL_BOOK.w)) : null; // v623: livro de habilidade nos baús épico e lendário
@@ -1402,10 +1409,23 @@ window.BL = window.BL || {};
       const sub = this.dropSub(kind); // v525: baú épico e lendário podem trazer sub-item raro do Wildcard
       const D = C.CHEST_DRINK[kind], drinks = []; // v522 (Mickey): bebida de baú, sorteada à parte
       if (D && Math.random() < D.p) for (let i = 0; i < D.n; i++) { const d = U.weighted(Object.entries(D.w).map(([v, w]) => ({ v, w }))); this.cons()[d] = (this.cons()[d] || 0) + 1; drinks.push(d); }
-      this.pushLog(`Baú aberto: ${item.name}${drinks.map((d) => `, ${C.CONSUMABLES[d].name}`).join("")} e ${gold} Gold`, "steal");
+      this.pushLog(`Baú aberto: ${items ? items.map((x) => x.name).join(", ") : item.name}${subs ? Object.entries(subs).map(([k, n]) => `, ${n}× ${C.WC_FARM.crops[k].name}`).join("") : ""}${drinks.map((d) => `, ${C.CONSUMABLES[d].name}`).join("")} e ${gold} Gold`, "steal");
       this.save();
       this.emit("resources");
-      return { gold, item, kind, drinks, sub, master, candy, book };
+      return { gold, item, items, subs, kind, drinks, sub, master, candy, book };
+    },
+    // v741 (Mickey): Baú Gigante e Mágico à venda nos Espólios, por Diamantes, com limite por mês (state.chestBuy = { m: "AAAA-MM", gigante, magico })
+    chestMonth() { const d = new Date(Date.now() - 3 * 3600e3); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0"); }, // mês no horário de Brasília
+    chestBuyLeft(kind) { const K = C.CHEST_KINDS[kind], s = this.state; if (!K || !K.buy || !s) return 0; const b = s.chestBuy && s.chestBuy.m === this.chestMonth() ? s.chestBuy : null; return Math.max(0, K.buy.month - ((b && b[kind]) || 0)); },
+    buyChest(kind, n = 1) {
+      const s = this.state, K = C.CHEST_KINDS[kind]; if (!s || !K || !K.buy) return { ok: false };
+      n = Math.max(1, Math.min(n, this.chestBuyLeft(kind))); if (!this.chestBuyLeft(kind)) return { ok: false, msg: `Limite do mês atingido: ${K.buy.month} ${K.name} por mês. Volta no dia 1.` };
+      const cost = K.buy.dia * n; if ((s.diamonds || 0) < cost) return { ok: false, need: cost - (s.diamonds || 0), msg: `Diamantes insuficientes: ${n > 1 ? n + "× " : ""}${K.name} custa ${cost} ◆.` };
+      s.diamonds -= cost; const m = this.chestMonth(); if (!s.chestBuy || s.chestBuy.m !== m) s.chestBuy = { m }; s.chestBuy[kind] = (s.chestBuy[kind] || 0) + n;
+      s.diaLog = [{ id: "bau-" + kind, name: `${n > 1 ? n + "× " : ""}${K.name}`, n: cost, t: Date.now() }].concat(s.diaLog || []).slice(0, 20);
+      for (let i = 0; i < n; i++) this.addChest(kind);
+      this.save(); this.emit("resources");
+      return { ok: true, msg: `${n > 1 ? n + "× " : ""}${K.name} comprado${n > 1 ? "s" : ""}: está nos Espólios` };
     },
     // v362 (Mickey): abrir todos (kind = só aquela raridade de baú)
     openAllChests(kind) {

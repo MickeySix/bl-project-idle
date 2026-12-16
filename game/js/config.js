@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "740";
+BL.BUILD = "741";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1218,6 +1218,10 @@ BL.CONFIG = {
     // v380 (Mickey): baús épico e lendário, com chance maior de itens raros (números são proposta do Claude)
     epico: { name: "Baú épico", gold: [50, 120], weights: { comum: 12, incomum: 23, raro: 33, epico: 25, lendario: 7 } },
     lendario: { name: "Baú lendário", gold: [150, 400], weights: { comum: 0, incomum: 8, raro: 27, epico: 40, lendario: 25 } },
+    // v741 (Mickey): baús comprados nos Espólios, com limite por mês. Gigante = muitos itens fracos + insumos do Wildcard (bom para a Bancada); Mágico = poucos itens de qualidade.
+    // Sem Master Contract, Treino Particular, livro, habilidade ou bebida; não contam para a Sorte do Baú Lendário. n = itens por baú; sub = insumos da Fazenda (quantidade e peso por raridade). Números são proposta do Claude.
+    gigante: { name: "Baú Gigante", gold: [60, 150], n: 8, weights: { comum: 60, incomum: 30, raro: 9.5, epico: 0.5, lendario: 0 }, sub: { n: [4, 6], w: { comum: 70, incomum: 30 } }, buy: { dia: 40, month: 10 } },
+    magico: { name: "Baú Mágico", gold: [80, 200], n: 2, weights: { comum: 0, incomum: 15, raro: 50, epico: 30, lendario: 5 }, buy: { dia: 80, month: 5 } },
   },
   CHEST_EPIC_ON_WIN: 0.06,   // v380: chance de baú épico ao vencer (fora do treino)
   CHEST_LEG_ON_WIN: 0.015,   // v380: chance de baú lendário ao vencer
@@ -1771,7 +1775,7 @@ BL.CONFIG = {
     epico: { min: 1200, seed: 1500, yield: [1, 1], name: "Muito raro" },
   },
   // v525 (Mickey): sub-itens raros também caem fora da Fazenda (p = chance de vir 1; w = peso Raro / Muito raro)
-  WC_SUB_DROP: { epico: { p: 0.25, w: { raro: 85, epico: 15 } }, lendario: { p: 0.6, w: { raro: 60, epico: 40 } }, boss: { p: 0.5, w: { raro: 70, epico: 30 } } },
+  WC_SUB_DROP: { magico: { p: 0.3, w: { raro: 85, epico: 15 } }, /* v741 */ epico: { p: 0.25, w: { raro: 85, epico: 15 } }, lendario: { p: 0.6, w: { raro: 60, epico: 40 } }, boss: { p: 0.5, w: { raro: 70, epico: 30 } } },
   WC_RECIPES: { // v525 (Mickey): Bancada: sub-itens → contrato (vai para a Mochila). As Propostas e o Contrato Blue Lock não têm receita (só Lojas)
     // v530 (Mickey): a Bancada também faz as bebidas de energia da Loja (nada que sirva só para vender)
     agua: { "sb-suor": 3 },
