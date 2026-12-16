@@ -495,6 +495,8 @@ window.BL = window.BL || {};
       if (this.gymFight && this.gymFight.name) this.enemyTeam = this.gymFight.name;
       if (this.clanFight && this.clanFight.name) this.enemyTeam = this.clanFight.name; // v624
       if (this.pvpFight && this.pvpFight.name) this.enemyTeam = this.pvpFight.name; // v630
+      { const RV = C.RIVAL, rv = s.rival; this.rivalFight = !!(RV && rv && rv.on && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue()); // v750 (Mickey): Rival, mini evento do jogador
+        if (this.rivalFight) { const add = Math.min(RV.lvMax, RV.lv + RV.lvStep * (rv.beat || 0)); this.enemies.concat(this.enemyBench).forEach((e) => (e.level = Math.min(C.PLAYER_MAX_LEVEL, e.level + add))); this.enemyTeam = RV.teams[rv.t % RV.teams.length]; this.pushLog(`RIVAL: ${RV.names[rv.i % RV.names.length]} e o ${this.enemyTeam} (+${add} níveis)`, "steal"); } }
       if (this.goldTeam) { this.enemyTeam = C.GOLDEN_TEAM.name; this.pushLog(`TIME DOURADO apareceu! Vença para ganhar XP e Gold ×${C.GOLDEN_TEAM.xp} e chance de roubo ×${C.GOLDEN_TEAM.steal}`, "steal"); }
       this.myTactic = this.tactic();
       this.enemyTactic = (this.dev && this.tactics().find((t) => t.id === this.devEnemyTactic)) || this.pickEnemyTactic(this.enemyTeam);
@@ -682,6 +684,19 @@ window.BL = window.BL || {};
     mapCleared(i = this.state.progress.map) { return !!(this.state.progress.cleared || {})[this.clearKey(i)]; },
     // v264 · dificuldades (C.DIFFICULTIES): a Normal usa a chave antiga do "cleared" (só o número do mapa)
     diff() { return this.state.progress.diff || 0; },
+    pRecV(p, k) { const c = p.rec || {}; if (k === "duo") return Math.max(0, ...Object.values(c.du || {})); if (k === "conv") return (c.sh || 0) >= 100 ? Math.round(((c.g || 0) / c.sh) * 100) : 0; return c[k] || 0; }, // v750: valor do registro para o título
+    pTitles(p) { return (C.PLAYER_TITLES || []).filter((T) => this.pRecV(p, T.k) >= T.n); }, // v750 (Mickey): títulos que o jogador já conquistou
+    pTitle(p) { return this.pTitles(p).reduce((a, T) => (!a || T.tier >= a.tier ? T : a), null); }, // o de tier mais alto aparece no card
+    pDuoMate(p) { const du = (p.rec || {}).du || {}, k = Object.keys(du).sort((a, b) => du[b] - du[a])[0]; return k ? this.player(k) : null; },
+    pTitleCheck(p) { const got = p.ttl || (p.ttl = []); this.pTitles(p).forEach((T) => { if (got.includes(T.id)) return; got.push(T.id); const msg = `${p.short || p.name} ganhou o título ${T.name}!`; this.pushLog(msg, "steal"); this.emit("toast", `🏅 ${msg}`); }); },
+    rivalEnd(r, boss) { const RV = C.RIVAL, s = this.state; if (!RV || s.training || this.prologue()) return; const rv = s.rival || (s.rival = { i: Math.floor(Math.random() * RV.names.length), t: Math.floor(Math.random() * RV.teams.length), beat: 0, cnt: 0, on: false });
+      const nm = RV.names[rv.i % RV.names.length], say = (l) => U.pick(l).replace("{n}", nm);
+      if (this.rivalFight) { this.rivalFight = false; if (r.win) { const k = RV.chest[Math.min(RV.chest.length - 1, rv.beat || 0)]; rv.beat = (rv.beat || 0) + 1; rv.on = false; rv.cnt = 0; this.addChest(k); const msg = `Rival vencido! ${C.CHEST_KINDS[k].name} no Espólios. ${say(RV.win)}`; this.pushLog(msg, "steal"); this.emit("rival", { kind: "win", text: msg, name: nm, team: RV.teams[rv.t % RV.teams.length], chest: k }); } else { const msg = say(RV.lose); this.pushLog(msg, "sys"); this.emit("rival", { kind: "lose", text: msg, name: nm }); } return; }
+      if (!r.win || boss || rv.on) return; rv.cnt = (rv.cnt || 0) + 1; if (rv.cnt < RV.every) return; rv.cnt = 0; rv.on = true;
+      if (rv.beat && Math.random() < 0.35) { rv.i = Math.floor(Math.random() * RV.names.length); rv.t = Math.floor(Math.random() * RV.teams.length); } // às vezes aparece outro rival
+      const n2 = RV.names[rv.i % RV.names.length], msg = U.pick(RV.hi).replace("{n}", n2) + ` A próxima partida é contra o ${RV.teams[rv.t % RV.teams.length]}.`; this.pushLog(msg, "steal"); this.emit("rival", { kind: "hi", text: msg, name: n2, team: RV.teams[rv.t % RV.teams.length] }); },
+    matchStars(r) { const S = C.MATCH_STARS; if (!S || !r || !r.win || (this.state && this.state.training)) return 0; let n = 1; const [a, b] = r.score; if (!b) n++; if (a - b >= S.diff) n++; const p = r.poss || [0, 0]; if (p[0] + p[1] > 0 && p[0] / (p[0] + p[1]) >= S.poss) n++; const sh = r.shots || [0, 0]; if (sh[0] > sh[1]) n++; return Math.min(5, n); }, // v750 (Mickey): estrelas da partida contra a IA
+    starBonus(n) { const S = C.MATCH_STARS; if (!S || !n) return 0; const lv = this.activePlayers().reduce((s, p) => s + p.level, 0) / Math.max(1, this.activePlayers().length), over = Math.max(0, lv - ((this.map && this.map.levelMax) || lv)); return (S.per[n] || 0) * (1 + S.mapK * (this.state.progress.map || 0) + S.diffK * this.diff()) * Math.max(0, 1 - over / S.over); }, // v750: mapa e dificuldade mais altos rendem mais; time acima do nível do mapa não ganha
     clearKey(i, d = this.diff()) { return d ? `${d}:${i}` : i; },
     diffUnlocked(d) { return d === 0 || this.dev || (this.state.progress.diffMax || 0) >= d; },
     setDiff(d) {
@@ -876,6 +891,7 @@ window.BL = window.BL || {};
       gold *= 1 + (this.coachFx().gold || 0); // v417: Kōrai Goryeo
       const mf = this.mgrFx(); xp *= 1 + (mf.xp || 0); gold *= (1 + (mf.gold || 0)) * (1 + (mf.goldX || 0)); // v473: itens do treinador (v527: Cofre do Presidente)
       if (this.boostLeft("xp")) xp *= 1 + C.DIA_BOOST.xp; if (this.boostLeft("gold")) gold *= 1 + C.DIA_BOOST.gold; xp *= 1 + this.gyBuff("xp") / 100; gold *= 1 + this.gyBuff("gold") / 100; /* v622: buff do ginásio */ // v502: boosts da Loja de Diamantes
+      const stars = this.matchStars(r), starK = this.starBonus(stars); xp *= 1 + starK; gold *= 1 + starK; // v750 (Mickey): estrelas da partida
       xp = Math.round(xp); gold = Math.round(gold);
 
       an.matches++; r.win ? an.wins++ : an.losses++;
@@ -930,6 +946,9 @@ window.BL = window.BL || {};
       this.dexCheck(); this.msCheck(); // v722
       if (r.rates && !this.state.training) { const best = r.rates.reduce((a, b) => (b.n > a.n ? b : a), r.rates[0]); r.rates.filter((x) => x.team === 0).forEach((x) => { const p = this.player(x.uid); if (!p) return; // v724 (Mickey): ficha do jogador (página do personagem)
         const c = p.rec || (p.rec = { m: 0, g: 0, a: 0, st: 0, mvp: 0, vs: {} }); c.m++; c.g += x.t.goal || 0; c.a += x.t.ast || 0; c.st += x.t.steal || 0; if (x === best) c.mvp++;
+        c.d = (c.d || 0) + (x.t.drib || 0); c.p = (c.p || 0) + (x.t.pass || 0); c.sh = (c.sh || 0) + (x.t.shot || 0); if ((x.t.goal || 0) >= 3) c.h = (c.h || 0) + 1; if (!r.score[1]) c.cs = (c.cs || 0) + 1; // v750 (Mickey): registro para os títulos
+        if (r.win) { c.w = (c.w || 0) + 1; if (boss) c.bw = (c.bw || 0) + 1; if (this.rivalFight) c.rw = (c.rw || 0) + 1; const du = c.du || (c.du = {}); r.rates.forEach((y) => { if (y !== x && y.team === 0 && y.uid && !y.gk) du[y.uid] = (du[y.uid] || 0) + 1; }); const dk = Object.keys(du); if (dk.length > 12) dk.sort((a, b) => du[a] - du[b]).slice(0, dk.length - 12).forEach((u) => delete du[u]); }
+        this.pTitleCheck(p);
         this.enemies.forEach((e) => { if (e && e.charId) c.vs[e.charId] = (c.vs[e.charId] || 0) + 1; }); const k = Object.keys(c.vs); if (k.length > 40) { k.sort((a, b) => c.vs[a] - c.vs[b]).slice(0, k.length - 40).forEach((id) => delete c.vs[id]); } }); }
       if (!r.win && this.enemies.length) { const b = s.beatenBy || (s.beatenBy = []); this.enemies.forEach((e) => { if (!b.includes(e.charId)) b.push(e.charId); }); if (b.length > 60) b.splice(0, b.length - 60); } // v525: Contrato de Revanche
       if (r.win && boss) this.dropSub("boss"); // v525
@@ -938,6 +957,7 @@ window.BL = window.BL || {};
       if (r.win && boss && Math.random() < C.COFRE_BOSS) { s.inventory.push("tr-cofre-pres"); this.pushLog("Cofre do Presidente! Foi para a Mochila", "steal"); } // v527
       if (r.win && this.online && BL.Online) BL.Online.drop().then((d) => { if (!d || !d.ok || !d.got || !this.state) return; this.diaBase += d.got; this.state.diamonds = (this.state.diamonds || 0) + d.got; this.pushLog(`DIAMANTE! Caiu ${d.got} Diamante na vitória`, "steal"); this.emit("toast", `◆ Caiu ${d.got} Diamante na vitória!`); this.emit("resources"); }); // v712: conta online, sorteio no servidor
       else if (r.win && C.DIAMOND_DROP && Math.random() < C.DIAMOND_DROP.win) { s.diamonds = (s.diamonds || 0) + C.DIAMOND_DROP.n; this.pushLog(`DIAMANTE! Caiu ${C.DIAMOND_DROP.n} Diamante na vitória`, "steal"); this.emit("toast", `◆ Caiu ${C.DIAMOND_DROP.n} Diamante na vitória!`); } // v680
+      this.rivalEnd(r, boss); // v750 (Mickey): Rival
       if (r.win && Math.random() < C.CHEST_ON_WIN) this.addChest("azul"); // v265: baú azul só na vitória
       if (r.win && Math.random() < C.CHEST_EPIC_ON_WIN) this.addChest("epico"); // v380
       if (r.win && Math.random() < C.CHEST_LEG_ON_WIN) this.addChest("lendario");
@@ -965,7 +985,7 @@ window.BL = window.BL || {};
         pr.stage++; pr.reach = Math.max(pr.reach || 1, pr.stage); this.misEv("fase"); // v724
       }
 
-      const res = { ...r, prologue, xp, gold, ev, stolen, arm: !prologue && chance > 0 ? this._arm : null, /* v690: contrato usado, para o suspense */ chance: Math.round(chance * 10) / 10, roll: Math.round(roll * 10) / 10, pity: s.stealPity || 0, pity0: this._pity0 || 0, target, ups, note, boss, enemy: this.enemy, stage };
+      const res = { ...r, prologue, xp, gold, ev, stars, starK, stolen, arm: !prologue && chance > 0 ? this._arm : null, /* v690: contrato usado, para o suspense */ chance: Math.round(chance * 10) / 10, roll: Math.round(roll * 10) / 10, pity: s.stealPity || 0, pity0: this._pity0 || 0, target, ups, note, boss, enemy: this.enemy, stage };
       if (this.enemyTactic && this.map.size > 1) this.pushLog(`Formação deles: ${this.enemyTactic.name}${this.enemyTactic.id === this.prefTactic(this.enemyTeam).id ? " (a de sempre)" : " (fora do estilo de sempre)"}`, "sys");
       this.pushLog(`${r.win ? "Vitória" : "Derrota"} ${r.score[0]} × ${r.score[1]} · +${xp} XP · +${gold} Gold · +${ev} EV`, r.win ? "goal" : "goal-against");
       if (stolen) this.pushLog(`ROUBADO! ${stolen.name} (${BL.rarity(stolen.rarity).name}) entrou no seu time`, "steal");

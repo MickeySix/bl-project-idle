@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "749";
+BL.BUILD = "750";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1266,6 +1266,41 @@ BL.CONFIG = {
   // gg: tabela de verdade: tocou para frente ou para o lado, chance p × (0,5 + Passe/31) de sair correndo run px passando do marcador; quem recebeu devolve com peso × back se ele estiver à frente, livre (openness > open) e com linha livre, por t s
   // mark: defendendo, dois indo para o mesmo ponto (a menos de dup px) com um atacante livre (ninguém a menos de r px) no nosso campo (half × W do nosso gol): o mais perto dele troca e marca
   // block: atacando, o defensor não fica mais de gap × W atrás da bola se nenhum adversário estiver atrás da nova linha (safe px); defendendo, quem não está no bote não fica mais de gap × W à frente da bola (o de saída para o contra-ataque fica)
+  // v750 (Mickey): até 5 estrelas por partida contra a IA. 1 por vencer, +1 sem sofrer gol, +1 com diff gols de diferença, +1 com poss da posse, +1 chutando mais que o adversário.
+  // bônus de XP e Gold = per[estrelas] × (1 + mapK × índice do mapa + diffK × dificuldade); time acima do nível do mapa perde o bônus aos poucos (some com over níveis acima do teto)
+  // v750 (Mickey): Rival, mini evento só do jogador. A cada every vitórias normais (fora do Prólogo, Boss e Treino) um rival brasileiro desafia; a próxima partida é contra o time dele, com +lv níveis (+lvStep a cada vez que já perdeu para você).
+  // Vencer dá o baú chest[n] (n = vezes que você venceu, o último se repete) e ele volta mais forte depois; perder mantém o desafio. Nomes e times inventados (sem marca de clube real).
+  // v750 (Mickey): 20 títulos de jogador pelo estilo e pelo que ele fez no seu time (p.rec). k = chave do registro, n = quanto precisa; tier maior aparece no card.
+  // chaves: m partidas, w vitórias, g gols, a assistências, d dribles, p passes, st roubadas, mvp craque, h jogos com 3+ gols, cs jogos sem sofrer gol, bw Boss vencidos, rw rivais vencidos, duo vitórias com o mesmo companheiro, conv % de gols por chute (com 100+ chutes), sh chutes
+  PLAYER_TITLES: [
+    { id: "veterano", name: "Veterano", k: "m", n: 200, tier: 1, d: "200 partidas pelo time" },
+    { id: "artilheiro", name: "Artilheiro", k: "g", n: 50, tier: 1, d: "50 gols" },
+    { id: "garcom", name: "Garçom", k: "a", n: 40, tier: 1, d: "40 assistências" },
+    { id: "driblador", name: "Driblador", k: "d", n: 150, tier: 1, d: "150 dribles" },
+    { id: "ladrao", name: "Ladrão de Bolas", k: "st", n: 80, tier: 1, d: "80 bolas roubadas" },
+    { id: "vencedor", name: "Vencedor", k: "w", n: 150, tier: 1, d: "150 vitórias" },
+    { id: "maestro", name: "Maestro", k: "p", n: 1500, tier: 2, d: "1.500 passes certos" },
+    { id: "craque", name: "Craque da Galera", k: "mvp", n: 25, tier: 2, d: "25 vezes craque da partida" },
+    { id: "paredao", name: "Paredão", k: "cs", n: 60, tier: 2, d: "60 jogos sem sofrer gol" },
+    { id: "carrasco", name: "Carrasco", k: "h", n: 5, tier: 2, d: "5 jogos com 3 gols ou mais" },
+    { id: "pecalibrado", name: "Pé Calibrado", k: "conv", n: 35, tier: 2, d: "35% dos chutes viram gol (100+ chutes)" },
+    { id: "cacaboss", name: "Caçador de Boss", k: "bw", n: 10, tier: 2, d: "10 Boss vencidos" },
+    { id: "freguesia", name: "Freguês do Rival", k: "rw", n: 3, tier: 2, d: "3 rivais vencidos" },
+    { id: "dupla", name: "Dupla de Ouro", k: "duo", n: 50, tier: 3, d: "50 vitórias com o mesmo companheiro" },
+    { id: "matador", name: "Matador", k: "g", n: 200, tier: 3, d: "200 gols" },
+    { id: "reidrible", name: "Rei do Drible", k: "d", n: 600, tier: 3, d: "600 dribles" },
+    { id: "muralha", name: "Muralha", k: "st", n: 300, tier: 3, d: "300 bolas roubadas" },
+    { id: "incansavel", name: "Incansável", k: "m", n: 800, tier: 3, d: "800 partidas pelo time" },
+    { id: "imbativel", name: "Imbatível", k: "w", n: 500, tier: 4, d: "500 vitórias" },
+    { id: "lenda", name: "Lenda do Time", k: "mvp", n: 100, tier: 4, d: "100 vezes craque da partida" }
+  ],
+  RIVAL: { every: 8, lv: 3, lvStep: 1, lvMax: 15, chest: ["azul", "azul", "epico", "azul", "epico", "lendario"],
+    names: ["Thiaguinho Pé de Seda", "Juninho Canhota", "Biel Marrento", "Kauã do Corre", "Pedrinho Tabelinha", "Rafinha Cavadinha", "Dudu Foguete", "Léo Caneta", "Gui Paredão", "Vinição", "Neném do Morro", "Caio Chapéu"],
+    teams: ["Tubarões do Capibaribe", "Leões da Serra FC", "Unidos do Morro", "Furacão do Sertão", "Grêmio da Vila Nova", "Pantanal EC", "Atlético Cajueiro", "Sport Maré Alta", "Juventude Ipanema", "Real Quixadá", "Onças do Cerrado", "Estrela do Norte FC"],
+    hi: ["{n} chegou: \"Tá achando que é craque? Bora ver na bola.\"", "{n} te desafiou: \"Hoje teu time não passa do meio de campo.\"", "{n} voltou: \"Treinei a semana toda só pra te pegar.\"", "{n} apareceu: \"Vai ser chocolate, pode avisar a torcida.\""],
+    win: ["{n}: \"Tá bom, tá bom... semana que vem eu volto.\"", "{n}: \"Foi sorte! Na próxima não tem pra ninguém.\"", "{n}: \"Respeito. Mas a revanche vem aí.\""],
+    lose: ["{n}: \"Falei que ia ser chocolate.\"", "{n}: \"Volta quando aprender a driblar.\"", "{n}: \"Pode tentar de novo, eu tô aqui.\""] },
+  MATCH_STARS: { diff: 2, poss: 0.55, per: [0, 0.02, 0.04, 0.07, 0.1, 0.15], mapK: 0.15, diffK: 0.25, over: 40 },
   SMART_TEAM: { space: { every: 0.35, r: 75, crowd: 120, cap: 170, lane: 70, pull: 0.25, fwd: 0.15 }, gg: { p: 0.35, t: 1.6, run: 150, back: 6, open: 80 }, mark: { r: 90, dup: 60, half: 0.6 }, block: { gap: 0.42, safe: 60 } },
   X1: { mercy: true, /* v693 (Mickey): 4 gols de vantagem também encerram o 1×1 */ fol: { run: 1.2, runR: 0.8, drib: 4, shot: 8, push: 4, blade: 7, rec: 10, low: 30, lowPen: 3, lowRun: 0.85 },
     speed: 1.31, // v688 (Mickey: 1×1 monótono, +0,25 na velocidade; era 1,06) // v565 (Mickey): 8% mais lento que a v563 (1,15 × 0,92) · v563: X1 15% mais rápido (o relógio compensa, a duração não muda)

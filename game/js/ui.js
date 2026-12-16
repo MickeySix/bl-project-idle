@@ -121,7 +121,7 @@
     const pos = C.POSITIONS.find((x) => x.id === p.position);
     return `<div class="pcard mini-card clickable${opts.subOut ? " sub-out" : ""}" data-ev="${p.uid}" title="${opts.noXp ? "Ver status" : "Abrir EV e status"}">
       <div class="pc-top"><div class="pc-sprite">${badge(p)}</div><div style="min-width:0"><div class="pc-name">${esc(p.name)}</div>
-        <div class="pc-meta">${opts.hideRar ? `<span class="chip" style="color:#7f8db3" title="A raridade só aparece quando você rouba o jogador">???</span>` : `<span class="chip" style="color:${r.color}">${p.shiny ? "Shiny ✦ " : ""}${r.name}</span>`}</div>
+        <div class="pc-meta">${opts.hideRar ? `<span class="chip" style="color:#7f8db3" title="A raridade só aparece quando você rouba o jogador">???</span>` : `<span class="chip" style="color:${r.color}">${p.shiny ? "Shiny ✦ " : ""}${r.name}</span>`}${(() => { const T = !opts.hideRar && p.rec && G.pTitle && G.pTitle(p); return T ? `<span class="chip pt-chip t${T.tier}" title="${esc(T.d)}">${esc(T.name)}</span>` : ""; })()}</div>
         <div class="pc-pos">${pos ? `<b title="${esc(pos.name)}">${pos.short}</b>` : ""}<span class="lv">Nv ${p.level}</span></div></div>${opts.heal ? healRow(p) : ""}</div>
       ${opts.footer || ""}${opts.noXp ? "" : `<div class="pc-xp" title="${fmt(p.xp)}/${fmt(xpNeed)} XP"><span>XP</span><span class="bar"><i style="width:${(p.xp / xpNeed) * 100}%"></i></span></div>`}
     </div>`;
@@ -941,7 +941,7 @@
     chute: '<path d="M4 15l6-2 4 3h5" /><circle cx="17" cy="8" r="3" />', tempo: '<circle cx="12" cy="13" r="7" /><path d="M12 9v4l3 2M10 3h4" />', empate: '<path d="M12 4v16M6 8h12M4 14l2-6 2 6a2.5 2.5 0 0 1-4 0zM16 14l2-6 2 6a2.5 2.5 0 0 1-4 0z" />',
     mercy: '<circle cx="12" cy="12" r="8" /><path d="M8 12h8" />', energia: '<path d="M13 3L6 13h5l-1 8 7-10h-5z" />', vitoria: '<path d="M8 4h8v4a4 4 0 0 1-8 0zM6 5H4a3 3 0 0 0 4 4M18 5h2a3 3 0 0 1-4 4M12 12v4M9 20h6" />',
     tatica: '<circle cx="6" cy="7" r="2" /><circle cx="18" cy="7" r="2" /><circle cx="12" cy="17" r="2" /><path d="M8 8l3 7M16 8l-3 7" />', formacao: '<path d="M5 12a7 7 0 1 1 14 0M12 5v3M7 9l2 2M17 9l-2 2" /><circle cx="12" cy="15" r="2" />',
-    boss: '<path d="M4 17l2-9 4 4 2-6 2 6 4-4 2 9z" />', amistoso: '<path d="M4 12l4-4 4 3 4-3 4 4-8 7z" />' };
+    boss: '<path d="M4 17l2-9 4 4 2-6 2 6 4-4 2 9z" />', rival: '<path d="M5 19l7-14 7 14M8 13h8" /><path d="M3 5l4 2M21 5l-4 2" />', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />', amistoso: '<path d="M4 12l4-4 4 3 4-3 4 4-8 7z" />' };
   function rulesHtml() { // v745/v746 (Mickey): enxuto, com as fontes do jogo
     const size = (G.map && G.map.size) || 1, boss = G.isBoss && G.isBoss(), pvp = G.pvpFight, tr = G.state && G.state.training;
     const mode = `${size}×${size}`, sub = pvp ? (pvp.kind === "amistoso" ? "Amistoso" : "Arena PvP") : tr ? "Treino" : boss ? "Boss" : (C.MAPS[G.state ? G.state.progress.map : 0] || {}).name || "";
@@ -950,9 +950,10 @@
     else if (size < 4) R.push(["tatica", "Tática", "Vem do estilo dos jogadores. 1 pausa tática."]);
     else R.push(["formacao", "Formação", "Toque › Muralha › Blitz › Toque. 1 pausa tática."]);
     R.push(["tempo", "Tempo", "2 tempos de 45 min, Vestiário no intervalo."], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
+    if (G.rivalFight) R.push(["rival", "Rival", "Time do seu rival, mais forte. Vencer dá baú."]); // v750
     if (boss) R.push(["boss", "Boss", "Nível alto e buff em casa. Vencer libera o próximo Ato."]);
     if (pvp) R.push(["amistoso", pvp.kind === "amistoso" ? "Amistoso" : "PvP", pvp.kind === "amistoso" ? "Sem prêmio, nada muda no time." : "Contra o time salvo de outro jogador."]);
-    else if (!tr) R.push(["vitoria", "Vitória", "XP, Gold, próxima fase e chance de roubo."]);
+    else if (!tr) R.push(["vitoria", "Vitória", "XP, Gold, próxima fase e chance de roubo."], ["estrela", "Estrelas", "Até 5: vitória, sem tomar gol, 2+ de saldo, mais posse, mais chutes. Mais XP e Gold, e mais ainda em mapa difícil."]); // v750
     return `<div class="sr-hd"><small>Regras</small><b>${mode}</b>${sub ? `<em>${esc(sub)}</em>` : ""}</div><div class="sr-g">${R.map(([k, t, d]) => `<div class="sr-r"><svg viewBox="0 0 24 24" aria-hidden="true">${RL_IC[k]}</svg><span><b>${t}</b><small>${d}</small></span></div>`).join("")}</div>`;
   }
   { const b = $("sbRules"), pop = document.createElement("div"); pop.className = "sb-rpop"; pop.id = "sbRulesPop"; pop.setAttribute("role", "tooltip"); document.body.appendChild(pop);
@@ -1366,12 +1367,16 @@
     return `<div class="ms-row ms-wk ms-goal ${g.got ? "done" : ok ? "cur" : ""}"><span class="ms-n">${g.got ? "✓" : "◎"}</span><div><b>Meta pessoal: suba ${esc(g.name)} até o Nv ${g.to}</b><small>Agora Nv ${lv} de ${g.to}</small><div class="ms-bar"><em style="width:${p ? Math.min(100, (lv / g.to) * 100) : 0}%"></em></div></div><div class="ms-rws"><small>${rw}</small>${ok ? `<button type="button" class="dy-claim ms-claim" data-wkg-claim>Resgatar</button>` : ""}</div></div>`;
   }
   // v724 (Mickey): página do personagem: história curta, frase pelo que ele fez no time e quem ele já enfrentou
+  function ptHtml(p) { // v750 (Mickey): títulos do jogador (conquistados acesos, os outros apagados com o que falta)
+    const L = C.PLAYER_TITLES || [], got = G.pTitles(p).map((T) => T.id), mate = G.pDuoMate(p);
+    return `<div class="pt-list"><small>Títulos ${got.length}/${L.length}</small><div>${L.map((T) => { const on = got.includes(T.id), v = G.pRecV(p, T.k); return `<span class="pt-t t${T.tier}${on ? " on" : ""}" title="${esc(T.d)}${T.k === "duo" && mate ? ` (com ${esc(mate.short || mate.name)})` : ""}${on ? "" : ` · ${fmt(Math.min(v, T.n))}/${fmt(T.n)}`}">${esc(T.name)}</span>`; }).join("")}</div></div>`;
+  }
   function pcStory(p) {
     const c = p.rec || { m: 0, g: 0, a: 0, st: 0, mvp: 0, vs: {} }, ros = G.state.roster.filter((x) => x.rec && x.rec.m >= 3), top = (k) => ros.length > 1 && ros.every((x) => x === p || (x.rec[k] || 0) < (c[k] || 0)) && c[k] > 0;
     const tn = esc(G.teamName()), pos = { atacante: "Meu lugar é na área. Me dá a bola que eu resolvo.", alaof: "Eu abro o campo e acho o passe que ninguém vê.", aladef: "Ataco e volto. O time precisa de mim nos dois lados.", zagueiro: "Atrás de mim, ninguém passa." }[p.position] || "Vou ser o nº 1 deste time.";
     const fr = c.m < 3 ? "Acabei de chegar. Me dá uns jogos que eu mostro quem eu sou." : top("g") ? `Sou o artilheiro do ${tn}. Gol é comigo, e eu quero mais.` : top("mvp") ? "Quando o jogo aperta, a bola vem para mim. Craque é isso." : top("a") ? `Ninguém no ${tn} dá mais assistência que eu. O gol é seu, o passe é meu.` : top("st") ? "Roubo mais bola que qualquer um aqui. Pode vir." : pos;
     const vs = Object.entries(c.vs || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, n]) => `${esc((BL.CHAR_BY_ID[id] || {}).short || (BL.CHAR_BY_ID[id] || {}).name || id)} ×${n}`).join(", ");
-    return `<div class="pc-box pc-story"><small>História</small><p class="pc-fr">“${fr}”</p><p>${c.m ? `Já jogou <b>${fmt(c.m)}</b> partida${c.m > 1 ? "s" : ""} pelo ${tn}: <b>${fmt(c.g)}</b> gol${c.g === 1 ? "" : "s"}, <b>${fmt(c.a)}</b> assistência${c.a === 1 ? "" : "s"}, <b>${fmt(c.st)}</b> roubada${c.st === 1 ? "" : "s"} de bola e <b>${fmt(c.mvp)}</b> vez${c.mvp === 1 ? "" : "es"} craque da partida.` : "Ainda não jogou pelo seu time."}${vs ? ` Mais enfrentou: ${vs}.` : ""}</p></div>`;
+    return `<div class="pc-box pc-story"><small>História</small><p class="pc-fr">“${fr}”</p><p>${c.m ? `Já jogou <b>${fmt(c.m)}</b> partida${c.m > 1 ? "s" : ""} pelo ${tn}: <b>${fmt(c.g)}</b> gol${c.g === 1 ? "" : "s"}, <b>${fmt(c.a)}</b> assistência${c.a === 1 ? "" : "s"}, <b>${fmt(c.st)}</b> roubada${c.st === 1 ? "" : "s"} de bola e <b>${fmt(c.mvp)}</b> vez${c.mvp === 1 ? "" : "es"} craque da partida.` : "Ainda não jogou pelo seu time."}${vs ? ` Mais enfrentou: ${vs}.` : ""}</p>${ptHtml(p)}</div>`;
   }
   function pcMoveBtn() {
     const p = G.player(pcUi.sel), ok = p && pcState(p) === "livre" && !swapIn;
@@ -3914,13 +3919,20 @@
   G.on("resources", () => { if (currentModal === "Mochila") { const sc = $("bagGrid") && $("bagGrid").scrollTop; MODALS.mochila(); if ($("bagGrid")) $("bagGrid").scrollTop = sc || 0; } }); // v381
   G.on("chest", (ch) => { renderChests(); if ((C.CHEST_KINDS[ch.kind] || {}).buy) return; /* v741: a compra já avisa */ toast(`${C.CHEST_KINDS[ch.kind].name} no Espólios`); });
   setInterval(() => G.stdChestTick(), 10000);
+  // v750 (Mickey): Rival, mini evento só do jogador. Faixa no campo quando ele desafia, ganha ou perde
+  G.on("rival", (d) => { const old = $("rivalCard"); if (old) old.remove(); const el = document.createElement("div"); el.id = "rivalCard"; el.className = "rival-card rv-" + d.kind;
+    const hd = d.kind === "hi" ? "Rival te desafiou" : d.kind === "win" ? "Rival vencido" : "O rival ganhou";
+    const line = (d.text.match(/"[^"]*"/) || [d.text])[0];
+    el.innerHTML = `<small>${hd}</small><b>${esc(d.name)}</b>${d.team ? `<em>${esc(d.team)}</em>` : ""}<p>${esc(line)}</p>${d.kind === "hi" ? "<i>Próxima partida: contra ele, com o time mais forte</i>" : d.kind === "win" ? `<i>${esc(C.CHEST_KINDS[d.chest].name)} no Espólios</i>` : "<i>O desafio continua na próxima partida</i>"}`;
+    el.addEventListener("click", () => el.remove()); $("pitchWrap").appendChild(el); setTimeout(() => el.remove(), 8000); });
   // v723 (Mickey): nota de 0 a 10 e craque da partida. Só visual: aparece por alguns segundos no canto do campo e não segura nada
   function rateCard(r) {
     const old = $("rateCard"); if (old) old.remove(); if (!r || !r.rates || !r.rates.length) return;
     const mine = r.rates.filter((x) => x.team === 0), best = r.rates.reduce((a, b) => (b.n > a.n ? b : a), r.rates[0]);
     const col = (n) => (n >= 8 ? "#7ff0c4" : n >= 6.5 ? "#26D9FF" : n >= 5 ? "#ffd24a" : "#ff6b6b");
     const el = document.createElement("div"); el.id = "rateCard"; el.className = "rate-card";
-    el.innerHTML = `<small>Notas da partida</small>${mine.map((x) => `<span${x === best ? ' class="best"' : ""}><b>${esc(x.name)}</b><em style="--c:${col(x.n)}">${x.n.toFixed(1).replace(".", ",")}</em>${x === best ? "<i>★ Craque</i>" : ""}</span>`).join("")}${best.team !== 0 ? `<span class="best them"><b>${esc(best.name)}</b><em style="--c:${col(best.n)}">${best.n.toFixed(1).replace(".", ",")}</em><i>★ Craque (adversário)</i></span>` : ""}`;
+    const stH = r.stars ? `<div class="rc-st" title="Estrelas da partida"><b>${"★".repeat(r.stars)}<s>${"★".repeat(5 - r.stars)}</s></b>${r.starK > 0.0005 ? `<em>+${Math.round(r.starK * 100)}% XP e Gold</em>` : "<em>Time acima do nível do mapa</em>"}</div>` : ""; // v750 (Mickey): estrelas da partida
+    el.innerHTML = `${stH}<small>Notas da partida</small>${mine.map((x) => `<span${x === best ? ' class="best"' : ""}><b>${esc(x.name)}</b><em style="--c:${col(x.n)}">${x.n.toFixed(1).replace(".", ",")}</em>${x === best ? "<i>★ Craque</i>" : ""}</span>`).join("")}${best.team !== 0 ? `<span class="best them"><b>${esc(best.name)}</b><em style="--c:${col(best.n)}">${best.n.toFixed(1).replace(".", ",")}</em><i>★ Craque (adversário)</i></span>` : ""}`;
     el.addEventListener("click", () => el.remove()); $("pitchWrap").appendChild(el); setTimeout(() => el.remove(), 6500);
   }
   // v723 (Mickey): replay do gol. Guarda os últimos segundos do campo em quadros pequenos; o 1º gol da conta passa sozinho (3 s, velocidade normal) com o nome na faixa de TV
