@@ -8,9 +8,9 @@
   const posName = (id) => C.POSITIONS.find((p) => p.id === id)?.name || id;
 
   // v265 · baús em pixel art dentro de um card (padrão = madeira em card branco; azul = card azul). Tampa em <g class="ch-lid"> para abrir.
-  const CH_PAL = { padrao: { O: "#2a1608", M: "#8a4b1c", L: "#c27a34", D: "#5e3210", B: "#b9bccb" }, azul: { O: "#071538", M: "#1f5fd6", L: "#5aa6ff", D: "#123c94", B: "#e8eeff" }, epico: { O: "#1e0638", M: "#7a2fd6", L: "#c48bff", D: "#4d1694", B: "#f2e6ff" }, lendario: { O: "#3a2000", M: "#e09a1a", L: "#ffe27a", D: "#9a5a00", B: "#fff6d6" }, gigante: {}, magico: {} }; // v741: Baú Gigante e Mágico (só a arte img/baus/)
+  const CH_PAL = { padrao: { O: "#2a1608", M: "#8a4b1c", L: "#c27a34", D: "#5e3210", B: "#b9bccb" }, azul: { O: "#071538", M: "#1f5fd6", L: "#5aa6ff", D: "#123c94", B: "#e8eeff" }, epico: { O: "#1e0638", M: "#7a2fd6", L: "#c48bff", D: "#4d1694", B: "#f2e6ff" }, lendario: { O: "#3a2000", M: "#e09a1a", L: "#ffe27a", D: "#9a5a00", B: "#fff6d6" }, gigante: {}, magico: {}, supermagico: {} }; // v741: Baú Gigante e Mágico (só a arte img/baus/)
   // v692 (Mickey): baú 3D da arte dele (img/baus/bau-KIND.png, uma cor por tipo). Continua num <svg viewBox 16x15> para os tamanhos antigos valerem; a tampa (.ch-lid) e o corpo (.ch-body) são a mesma imagem com recortes, para a tampa voar na animação
-  const CH_KC = { padrao: "#d49a5c", azul: "#4d94ff", epico: "#b872ff", lendario: "#ffc83f", gigante: "#3fd88a", magico: "#ff5fc8" };
+  const CH_KC = { padrao: "#d49a5c", azul: "#4d94ff", epico: "#b872ff", lendario: "#ffc83f", gigante: "#3fd88a", magico: "#ff5fc8", supermagico: "#ffe14a" };
   // v741: Baú Gigante/Mágico trazem vários itens: vira uma entrada por item (Gold, insumos e extras só na primeira)
   const chExp = (list) => (list || []).filter(Boolean).flatMap((r) => r.items ? r.items.map((it, i) => (i ? { kind: r.kind, item: it, gold: 0 } : Object.assign({}, r, { item: it }))) : [r]);
   function chestArt(kind = "padrao", cls = "") {
@@ -878,8 +878,8 @@
       <div class="bg-box"><small class="bg-k">Efeito</small><p>${esc(e.eff)}</p>${e.desc ? `<p class="bg-lore">${esc(e.desc)}</p>` : ""}</div>${act}`;
   }
   // v382 (Mickey): Espólios no mesmo estilo da Mochila (abas por tipo de baú, grade, baú em destaque à esquerda)
-  const CH_ORDER = ["magico", "gigante", "lendario", "epico", "azul", "padrao"], CH_TAB = { padrao: "Comuns", azul: "Raros", epico: "Épicos", lendario: "Lendários", gigante: "Gigantes", magico: "Mágicos" }; // v741: Gigante e Mágico (compra) primeiro
-  const CH_COLOR = { padrao: "#e8eeff", azul: "#3f9bff", epico: "#b06bff", lendario: "#ffb02e", gigante: "#3fd88a", magico: "#ff5fc8" };
+  const CH_ORDER = ["supermagico", "magico", "gigante", "lendario", "epico", "azul", "padrao"], CH_TAB = { padrao: "Comuns", azul: "Raros", epico: "Épicos", lendario: "Lendários", gigante: "Gigantes", magico: "Mágicos", supermagico: "Super Mágicos" }; // v741: Gigante e Mágico (compra) primeiro
+  const CH_COLOR = { padrao: "#e8eeff", azul: "#3f9bff", epico: "#b06bff", lendario: "#ffb02e", gigante: "#3fd88a", magico: "#ff5fc8", supermagico: "#ffe14a" };
   const chGem = `<img class="es-gem" src="img/menu/diamantes.png" alt="Diamantes">`, chRw = (K) => `${K.n > 1 ? K.n + " itens" : "1 item"} + ${K.gold[0]} a ${K.gold[1]} Gold${K.sub ? ` + ${K.sub.n[0]} a ${K.sub.n[1]} insumos do Wildcard` : ""}`;
   function espBuyHtml(k) { // v741 (Mickey): compra do Baú Gigante / Mágico, com limite por mês
     const K = C.CHEST_KINDS[k], B = K.buy, left = G.chestBuyLeft(k), used = B.month - left, have = G.state.diamonds || 0, ok = left > 0 && have >= B.dia;
@@ -941,7 +941,7 @@
     chute: '<path d="M4 15l6-2 4 3h5" /><circle cx="17" cy="8" r="3" />', tempo: '<circle cx="12" cy="13" r="7" /><path d="M12 9v4l3 2M10 3h4" />', empate: '<path d="M12 4v16M6 8h12M4 14l2-6 2 6a2.5 2.5 0 0 1-4 0zM16 14l2-6 2 6a2.5 2.5 0 0 1-4 0z" />',
     mercy: '<circle cx="12" cy="12" r="8" /><path d="M8 12h8" />', energia: '<path d="M13 3L6 13h5l-1 8 7-10h-5z" />', vitoria: '<path d="M8 4h8v4a4 4 0 0 1-8 0zM6 5H4a3 3 0 0 0 4 4M18 5h2a3 3 0 0 1-4 4M12 12v4M9 20h6" />',
     tatica: '<circle cx="6" cy="7" r="2" /><circle cx="18" cy="7" r="2" /><circle cx="12" cy="17" r="2" /><path d="M8 8l3 7M16 8l-3 7" />', formacao: '<path d="M5 12a7 7 0 1 1 14 0M12 5v3M7 9l2 2M17 9l-2 2" /><circle cx="12" cy="15" r="2" />',
-    boss: '<path d="M4 17l2-9 4 4 2-6 2 6 4-4 2 9z" />', rival: '<path d="M5 19l7-14 7 14M8 13h8" /><path d="M3 5l4 2M21 5l-4 2" />', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />', amistoso: '<path d="M4 12l4-4 4 3 4-3 4 4-8 7z" />' };
+    boss: '<path d="M4 17l2-9 4 4 2-6 2 6 4-4 2 9z" />', caca: '<circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" />', rival: '<path d="M5 19l7-14 7 14M8 13h8" /><path d="M3 5l4 2M21 5l-4 2" />', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />', amistoso: '<path d="M4 12l4-4 4 3 4-3 4 4-8 7z" />' };
   function rulesHtml() { // v745/v746 (Mickey): enxuto, com as fontes do jogo
     const size = (G.map && G.map.size) || 1, boss = G.isBoss && G.isBoss(), pvp = G.pvpFight, tr = G.state && G.state.training;
     const mode = `${size}×${size}`, sub = pvp ? (pvp.kind === "amistoso" ? "Amistoso" : "Arena PvP") : tr ? "Treino" : boss ? "Boss" : (C.MAPS[G.state ? G.state.progress.map : 0] || {}).name || "";
@@ -950,6 +950,7 @@
     else if (size < 4) R.push(["tatica", "Tática", "Vem do estilo dos jogadores. 1 pausa tática."]);
     else R.push(["formacao", "Formação", "Toque › Muralha › Blitz › Toque. 1 pausa tática."]);
     R.push(["tempo", "Tempo", "2 tempos de 45 min, Vestiário no intervalo."], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
+    if (G.huntFight) R.push(["caca", "Caça do dia", `Personagem da caça em campo. Chance de roubo ×${C.HUNT.steal}.`]); // v751
     if (G.rivalFight) R.push(["rival", "Rival", "Time do seu rival, mais forte. Vencer dá baú."]); // v750
     if (boss) R.push(["boss", "Boss", "Nível alto e buff em casa. Vencer libera o próximo Ato."]);
     if (pvp) R.push(["amistoso", pvp.kind === "amistoso" ? "Amistoso" : "PvP", pvp.kind === "amistoso" ? "Sem prêmio, nada muda no time." : "Contra o time salvo de outro jogador."]);
@@ -1615,6 +1616,12 @@
         ${own ? `<section class="ts-sec"><h4><span>Escolha quem treina</span><small>${el.length} disponíve${el.length === 1 ? "l" : "is"}</small></h4>${pick}</section>` : ""}</div>`);
       tsLoop(true);
     },
+    torre() { const t = G.tower(), T = C.TOWER, on = !!G.towerFight; // v751 (Mickey): Torre semanal
+      openModal("Torre semanal", `<div class="tw-pop"><div class="tw-hero"><div><small>Melhor andar da semana</small><b>${fmt(t.best || 0)}</b></div><div><small>${on ? "Subindo agora" : "Subida"}</small><b>${on ? `Andar ${t.run}` : "Parado"}</b></div></div>
+        <ul class="tw-rules"><li>Partidas seguidas no modo do seu Ato, cada andar com adversários ${T.lv} níveis mais fortes.</li><li>A energia não volta entre os andares (só +${T.rest}%). Perdeu, a subida acaba.</li><li>Cada andar vencido dá ${T.gold} × andar de Gold. Sem XP e sem roubo.</li><li>Os 3 que forem mais longe na semana ganham o <b>Baú Super Mágico</b>.</li></ul>
+        <div class="tw-act">${on ? `<button type="button" class="btn" data-tw-stop>${t.quit ? "Para no fim deste andar" : "Parar depois deste andar"}</button>` : `<button type="button" class="btn btn-hot" data-tw-go>Subir a Torre</button>`}</div>
+        <div class="rk-board" id="twBoard"></div></div>`);
+      rkUi.tipo = "torre"; buildRanking($("twBoard")); },
     ranking() { G.trailFlag("rank"); openModal("Ranking", `<div class="rk-pop"><div class="rk-board" id="rkPop"></div></div>`); buildRanking($("rkPop")); }, // v732
     analyser() {
       // v262: visual de "hunt analyzer" (referência do Mickey): ritmo por hora em destaque, números que sobem animados (tweenNums), tempo de sessão
@@ -1786,12 +1793,12 @@
       const c = $("pcCount"); if (c) c.textContent = pcList().length;
     },
     espolios() { // v382 (Mickey): mesmo estilo da Mochila
-      const s = G.state, kinds = CH_ORDER.filter((k) => espUi.cat === "todos" || espUi.cat === k);
+      const s = G.state, kinds = CH_ORDER.filter((k) => (espUi.cat === "todos" || espUi.cat === k) && (k !== "supermagico" || espCount(k))); // v751: o Super Mágico só aparece quando você tem
       if (!espUi.sel || !kinds.includes(espUi.sel)) espUi.sel = kinds.find((k) => espCount(k)) || kinds[0];
-      const tabs = [["todos", "Todos", "🧰"], ...CH_ORDER.slice().reverse().map((k) => [k, CH_TAB[k], ""])].map(([id, nm, ic]) => { const n = id === "todos" ? s.chests.length : espCount(id);
+      const tabs = [["todos", "Todos", "🧰"], ...CH_ORDER.slice().reverse().filter((k) => k !== "supermagico" || espCount(k)).map((k) => [k, CH_TAB[k], ""])].map(([id, nm, ic]) => { const n = id === "todos" ? s.chests.length : espCount(id);
         return `<button type="button" class="bg-tab ${espUi.cat === id ? "on" : ""}" data-esp-cat="${id}">${ic ? `<i>${ic}</i>` : `<i class="es-dot" style="--rc:${CH_COLOR[id]}"></i>`}${nm}<span>${fmt(n)}</span></button>`; }).join("");
       const cards = kinds.map((k) => { const n = espCount(k), K = C.CHEST_KINDS[k];
-        return `<button type="button" class="bg-card es-card ${k === espUi.sel ? "on" : ""} ${n || K.buy ? "" : "zero"}${K.buy ? " buy" : ""}" data-esp-pick="${k}" style="--rc:${CH_COLOR[k]}"><b>${K.name}</b><small>Espólios · ${CH_TAB[k]}</small><span class="bg-art">${esChest(k)}</span><span class="bg-qty">Guardados <em>× ${fmt(n)}</em></span><span class="bg-desc">${K.buy ? `${K.n} itens · ${chGem}${K.buy.dia} · ${G.chestBuyLeft(k)}/${K.buy.month}` : `${K.gold[0]}–${K.gold[1]} Gold + 1 item`}</span>${K.buy ? `<span class="es-tag">À venda</span>` : ""}</button>`; }).join("");
+        return `<button type="button" class="bg-card es-card ${k === espUi.sel ? "on" : ""} ${n || K.buy ? "" : "zero"}${K.buy ? " buy" : ""}" data-esp-pick="${k}" style="--rc:${CH_COLOR[k]}"><b>${K.name}</b><small>Espólios · ${CH_TAB[k]}</small><span class="bg-art">${esChest(k)}</span><span class="bg-qty">Guardados <em>× ${fmt(n)}</em></span><span class="bg-desc">${K.buy ? `${K.n} itens · ${chGem}${K.buy.dia} · ${G.chestBuyLeft(k)}/${K.buy.month}` : `${K.gold[0]}–${K.gold[1]} Gold + ${K.n > 1 ? `${K.n} itens` : "1 item"}`}</span>${K.buy ? `<span class="es-tag">À venda</span>` : ""}</button>`; }).join("");
       openModal("Espólios", `<div class="pc bg esx">
         <div class="pct-h bg-h"><span class="bg-ico">${esChest("azul")}</span><div><small class="bg-k">Recompensas</small><h3>Espólios</h3></div><p class="esx-sub">Baús das partidas. Itens raros para cima avisam no canto.</p>
           <button type="button" class="bg-go es-all" data-chest-all="*" ${s.chests.length ? "" : "disabled"}>Abrir todos (${fmt(s.chests.length)})</button>
@@ -2821,7 +2828,7 @@
   function mpJourney() { const s = G.state, pr = s.progress, m = C.MAPS[pr.map], nx = C.MAPS[pr.map + 1], b = m && m.boss, bc = b && BL.CHAR_BY_ID[b.charId], bn = bc ? bc.short || bc.name : "Boss";
     const beat = G.mapEverCleared(pr.map), need = nx ? Math.max(0, nx.size - s.roster.length) : 0;
     const lib = !nx ? "o fim da jornada: suba as dificuldades" : `Ato ${pr.map + 2} · ${nx.mode}${need ? ` <small>(+${need} jogador${need > 1 ? "es" : ""} no elenco)</small>` : ""}`;
-    return `<div class="mp-jr"><span class="jr-now"><small>Você está aqui</small><b>Ato ${pr.map + 1} · fase ${G.stageLabel()}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-boss${beat ? " ok" : ""}"><small>${beat ? "Boss vencido" : "Próximo Boss"}</small><b>${esc(bn)} · fase ${pr.map + 1}-${C.STAGES_PER_MAP}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-lib"><small>${beat ? "Liberado" : "Libera"}</small><b>${lib}</b></span></div>`; }
+    return `<div class="mp-jr"><span class="jr-now"><small>Você está aqui</small><b>Ato ${pr.map + 1} · fase ${G.stageLabel()}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-boss${beat ? " ok" : ""}"><small>${beat ? "Boss vencido" : "Próximo Boss"}</small><b>${esc(bn)} · fase ${pr.map + 1}-${C.STAGES_PER_MAP}</b></span><i class="jr-ar" aria-hidden="true">›</i><span class="jr-lib"><small>${beat ? "Liberado" : "Libera"}</small><b>${lib}</b></span></div>${(() => { const h = G.huntToday && G.huntToday(), hc = h && BL.CHAR_BY_ID[h.id]; return hc ? `<div class="mp-hunt${h.done ? " ok" : ""}"><small>Caça do dia</small><b>${esc(hc.short || hc.name)}</b><span>${h.done ? "Já é seu. Amanhã tem outro." : `Aparece nas partidas do Ato ${h.map + 1}, chance de roubo ×${C.HUNT.steal}`}</span></div>` : ""; })()}${C.TOWER ? `<button type="button" class="mp-tower" data-open="torre"><small>Torre semanal</small><b>${G.towerFight ? `Subindo: andar ${G.tower().run}` : `Melhor andar: ${G.tower().best || 0}`}</b><span>Top 3 ganham o Baú Super Mágico ›</span></button>` : ""}`; } // v751 (Mickey): Caça do dia
   function mapaHtml() {
     const s = G.state, pr = s.progress, act = mpUi.act ?? pr.map, m = C.MAPS[act], diff = MP_DIFFS[mpUi.diff ?? G.diff()], cur = act === pr.map, open = G.mapUnlocked(act);
     const pick = cur && G.canPickStage(), dLock = diff.i !== G.diff();
@@ -3920,6 +3927,9 @@
   G.on("chest", (ch) => { renderChests(); if ((C.CHEST_KINDS[ch.kind] || {}).buy) return; /* v741: a compra já avisa */ toast(`${C.CHEST_KINDS[ch.kind].name} no Espólios`); });
   setInterval(() => G.stdChestTick(), 10000);
   // v750 (Mickey): Rival, mini evento só do jogador. Faixa no campo quando ele desafia, ganha ou perde
+  G.on("hunt", (d) => { const old = $("rivalCard"); if (old) old.remove(); const el = document.createElement("div"); el.id = "rivalCard"; el.className = "rival-card rv-hunt" + (d.kind === "got" ? " rv-win" : ""); // v751 (Mickey): Caça do dia
+    el.innerHTML = d.kind === "got" ? `<small>Caça do dia concluída</small><b>${esc(d.name)}</b><p>Ele agora é do seu time.</p><i>Amanhã tem outro</i>` : `<small>Caça do dia</small><b>${esc(d.name)}</b><em>${esc(rar(d.rar).name)}</em><p>Apareceu nesta partida. Vença com uma Proposta para tentar roubar.</p><i>Chance de roubo ×${C.HUNT.steal}</i>`;
+    el.addEventListener("click", () => el.remove()); $("pitchWrap").appendChild(el); setTimeout(() => el.remove(), 7000); });
   G.on("rival", (d) => { const old = $("rivalCard"); if (old) old.remove(); const el = document.createElement("div"); el.id = "rivalCard"; el.className = "rival-card rv-" + d.kind;
     const hd = d.kind === "hi" ? "Rival te desafiou" : d.kind === "win" ? "Rival vencido" : "O rival ganhou";
     const line = (d.text.match(/"[^"]*"/) || [d.text])[0];
@@ -4232,6 +4242,8 @@
       if (skBuyArm !== id) { skBuyArm = id; toast(`${d.name}: toque de novo para comprar por ${C.SKILL_DIA_PRICE} Diamantes`); return; }
       skBuyArm = null; const r = G.skBuy(id); toast(r.msg, r.ok ? "gold" : "bad"); if (r.ok) MODALS.habilidades(); return; }
     if (t.dataset.hbId || t.dataset.hbSlot !== undefined) { const r = t.dataset.hbId ? G.skillToggle(t.dataset.hbId) : (() => { const x = G.skillSlots()[+t.dataset.hbSlot]; return x ? G.skillToggle(x.id) : false; })(); if (r === "full") toast("Os 4 slots estão cheios: tire uma habilidade antes"); if (r) { MODALS.habilidades(); renderSkills.key = null; renderSkills(); } return; } // v638
+    if (t.hasAttribute("data-tw-go")) { const r = G.towerStart(); toast(r.msg, r.ok ? "gold" : undefined); if (r.ok) closeModal(); return; } // v751: Torre semanal
+    if (t.hasAttribute("data-tw-stop")) { const r = G.towerStop(); if (r) toast(r.msg); return MODALS.torre(); }
     if (t.dataset.open) return t.dataset.open === "locked" ? MODALS.locked(t.dataset.what) : MODALS[t.dataset.open]();
     if (t.dataset.chestAll) { // v362: abre de uma vez; mostra a animação do melhor item e um resumo
       const res = G.openAllChests(t.dataset.chestAll === "*" ? null : t.dataset.chestAll); renderChests(); if (currentModal === "Espólios") MODALS.espolios();
@@ -4464,16 +4476,16 @@
   // v732 (Mickey 2026-12-15) · Ranking REAL do servidor (força dos 4 titulares, BL.teamPower): Semana (quanto a força cresceu desde segunda 00h),
   // Temporada (no mês, igual ao Game Pass) e Geral (maior força já alcançada). Funções ranking_lista / ranking_pos (migração 008).
   const rkFace = (n) => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const o = {}; C.FACE_PARTS.forEach((f, i) => { const k = (h >>> (i * 5)) % f.items.length; o[f.id] = f.id === "extra" && k % 3 ? 0 : k; }); return o; };
-  const RK_TABS = [["semana", "Semana", "Quem mais cresceu em força desde segunda"], ["temporada", "Temporada", "Quem mais cresceu em força neste mês"], ["geral", "Geral", "A maior força já alcançada"]];
+  const RK_TABS = [["semana", "Semana", "Quem mais cresceu em força desde segunda"], ["temporada", "Temporada", "Quem mais cresceu em força neste mês"], ["geral", "Geral", "A maior força já alcançada"], ["torre", "Torre", "Melhor andar da semana na Torre. Top 3 ganham o Baú Super Mágico"]]; // v751
   const rkUi = { tipo: "semana", cache: {} };
   async function rkRpc(fn, body) { const O = C.ONLINE; if (!O || !O.on || !O.url || !O.key) return null;
     try { const r = await fetch(`${O.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: O.key, Authorization: `Bearer ${O.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
   async function rkLoad(tipo) { const c = rkUi.cache[tipo]; if (c && Date.now() - c.t < 30000) return c;
     const me = G.online && BL.Online && BL.Online.user() ? BL.Online.user() : null;
-    const [rows, pos] = await Promise.all([rkRpc("ranking_lista", { p_tipo: tipo, p_lim: 100 }), me ? rkRpc("ranking_pos", { p_tipo: tipo, p_user: me }) : null]);
+    const tw = tipo === "torre", [rows, pos] = await Promise.all([tw ? rkRpc("torre_lista", { p_lim: 100 }) : rkRpc("ranking_lista", { p_tipo: tipo, p_lim: 100 }), me ? (tw ? rkRpc("torre_pos", { p_user: me }) : rkRpc("ranking_pos", { p_tipo: tipo, p_user: me })) : null]); // v751: aba da Torre
     const v = { t: Date.now(), rows: Array.isArray(rows) ? rows : null, me, pos }; rkUi.cache[tipo] = v; return v; }
   function rkEnds(tipo) { if (tipo === "geral") return ""; const BRT = 3 * 3600e3, d = new Date(Date.now() - BRT); let end;
-    if (tipo === "semana") { const dow = (d.getUTCDay() + 6) % 7; end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow + 7) + BRT; } else end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) + BRT;
+    if (tipo === "semana" || tipo === "torre") { const dow = (d.getUTCDay() + 6) % 7; end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow + 7) + BRT; } else end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) + BRT;
     const m = Math.max(0, Math.floor((end - Date.now()) / 60000)); return `Termina em ${m >= 1440 ? `${Math.floor(m / 1440)}d ` : ""}${Math.floor(m / 60) % 24}h ${m % 60}min`; }
   function rkHtml(v, tipo) {
     const tabs = `<div class="rk-tabs">${RK_TABS.map(([k, n]) => `<button type="button" class="rk-tab${k === tipo ? " on" : ""}" data-rk-tab="${k}">${n}</button>`).join("")}</div>`;
@@ -4481,11 +4493,11 @@
     if (!v) return `${head}<p class="rk-empty">Carregando…</p>`;
     if (!v.rows) return `${head}<p class="rk-empty">O ranking aparece no site oficial, com conta online.</p>`;
     if (!v.rows.length) return `${head}<p class="rk-empty">Ninguém pontuou ainda. Jogue uma partida e seja o primeiro!</p>`;
-    const meU = v.me && v.me.toLowerCase(), lbl = tipo === "geral" ? "Força" : "Cresceu";
+    const meU = v.me && v.me.toLowerCase(), lbl = tipo === "geral" ? "Força" : tipo === "torre" ? "Andar" : "Cresceu", pl = tipo === "geral" || tipo === "torre" ? "" : "+";
     const row = (r) => { const i = r.pos - 1, me = meU && r.u === meU;
-      return `<div class="rk-row${i < 3 ? " rk-p" + (i + 1) : ""}${me ? " rk-me" : ""}"><b class="rk-n">${r.pos}</b><span class="rk-av has-av">${faceSVG(r.avatar || rkFace(r.u), true)}</span><span class="rk-name">${esc(r.nome || r.u)}${r.tag ? `<small class="rk-tag">${esc(r.tag)}</small>` : ""}${r.fd ? `<small class="rk-fd">🏅#${String(r.fd).padStart(3, "0")}</small>` : ""}${me ? "<em>você</em>" : ""}</span><span class="rk-pw">${tipo === "geral" ? "" : "+"}${fmt(r.valor)}</span></div>`; };
+      return `<div class="rk-row${i < 3 ? " rk-p" + (i + 1) : ""}${me ? " rk-me" : ""}"><b class="rk-n">${r.pos}</b><span class="rk-av has-av">${faceSVG(r.avatar || rkFace(r.u), true)}</span><span class="rk-name">${esc(r.nome || r.u)}${r.tag ? `<small class="rk-tag">${esc(r.tag)}</small>` : ""}${r.fd ? `<small class="rk-fd">🏅#${String(r.fd).padStart(3, "0")}</small>` : ""}${me ? "<em>você</em>" : ""}</span><span class="rk-pw">${pl}${fmt(r.valor)}</span></div>`; };
     const inList = meU && v.rows.some((r) => r.u === meU);
-    const mine = !inList && v.pos ? `<div class="rk-mine"><span>Sua posição</span><b>${v.pos.pos}º</b><small>de ${fmt(v.pos.total)} · ${tipo === "geral" ? "" : "+"}${fmt(v.pos.valor)}</small></div>` : "";
+    const mine = !inList && v.pos ? `<div class="rk-mine"><span>Sua posição</span><b>${v.pos.pos}º</b><small>de ${fmt(v.pos.total)} · ${pl}${fmt(v.pos.valor)}</small></div>` : "";
     return `${head}<div class="rk-cols"><span>#</span><span>Treinador</span><span>${lbl}</span></div><div class="rk-list">${v.rows.map(row).join("")}</div>${mine}`;
   }
   async function buildRanking(el) { el = el || $("rkTable"); if (!el) return; const tipo = rkUi.tipo; el.innerHTML = rkHtml(null, tipo); const v = await rkLoad(tipo); if (rkUi.tipo === tipo) el.innerHTML = rkHtml(v, tipo); }

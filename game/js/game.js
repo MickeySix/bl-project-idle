@@ -65,7 +65,7 @@ window.BL = window.BL || {};
       BL.Online.save(s, this.rev, spent, keepalive).then((r) => {
         this._svFly = false;
         if (r.ok) {
-          this.rev = r.rev; this.diaBase = r.diamonds;
+          this.rev = r.rev; this.diaBase = r.diamonds; if (r.torre && r.torre.length) setTimeout(() => this.towerPrize(r.torre), 0); // v751: prêmio da Torre semanal
           if (this.state === s) { const extra = Math.max(0, sent - s.diamonds); s.diamonds = Math.max(0, r.diamonds - extra); } // gasto feito enquanto salvava entra no próximo save; saldo inventado volta ao do servidor
           this.emit("resources");
         } else if (r.status === 409) { this.emit("cloudConflict"); return; }
@@ -495,8 +495,16 @@ window.BL = window.BL || {};
       if (this.gymFight && this.gymFight.name) this.enemyTeam = this.gymFight.name;
       if (this.clanFight && this.clanFight.name) this.enemyTeam = this.clanFight.name; // v624
       if (this.pvpFight && this.pvpFight.name) this.enemyTeam = this.pvpFight.name; // v630
-      { const RV = C.RIVAL, rv = s.rival; this.rivalFight = !!(RV && rv && rv.on && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue()); // v750 (Mickey): Rival, mini evento do jogador
+      if (this.towerFight) { const T = C.TOWER, t = this.tower(), avg = mine.reduce((a, p) => a + p.level, 0) / Math.max(1, mine.length), lv = Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, Math.round(avg + T.lv0 + (t.run - 1) * T.lv))); // v751 (Mickey): Torre semanal
+        this.goldTeam = false; this.enemies.concat(this.enemyBench).forEach((e) => (e.level = lv)); }
+      { const HU = C.HUNT, h = !this.towerFight && this.huntToday(); this.huntFight = false; // v751 (Mickey): Caça do dia
+        if (HU && h && !h.done && h.map === s.progress.map && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue() && !this.enemies.some((e) => e.charId === h.id) && Math.random() < HU.p) {
+          const e0 = this.enemies[0], ord = C.RARITIES.map((r) => r.id), EZ = C.EASY_MODES && C.EASY_MODES[this.map.size]; let rar = BL.rollRarity(e0.level); if (ord.indexOf(rar) > ord.indexOf(HU.rarity)) rar = HU.rarity; if (EZ && ord.indexOf(rar) > ord.indexOf(EZ.maxRarity)) rar = EZ.maxRarity;
+          const q = BL.makePlayer(h.id, { level: e0.level, rarity: rar, position: e0.position }); if (EZ) for (const k in q.stats) q.stats[k] = Math.max(1, Math.round(q.stats[k] * EZ.statMul)); if (BL.enemySkills) BL.enemySkills(q, this.map.size, false); q.hunt = true;
+          this.enemies[0] = q; this.huntFight = true; this.pushLog(`CAÇA DO DIA: ${q.name} entrou em campo! Vença com uma Proposta para tentar roubar (chance ×${HU.steal}).`, "steal"); this.emit("hunt", { kind: "on", name: q.name, rar }); } }
+      { const RV = C.RIVAL, rv = s.rival; this.rivalFight = !!(RV && rv && rv.on && !this.towerFight && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue()); // v750 (Mickey): Rival, mini evento do jogador
         if (this.rivalFight) { const add = Math.min(RV.lvMax, RV.lv + RV.lvStep * (rv.beat || 0)); this.enemies.concat(this.enemyBench).forEach((e) => (e.level = Math.min(C.PLAYER_MAX_LEVEL, e.level + add))); this.enemyTeam = RV.teams[rv.t % RV.teams.length]; this.pushLog(`RIVAL: ${RV.names[rv.i % RV.names.length]} e o ${this.enemyTeam} (+${add} níveis)`, "steal"); } }
+      if (this.towerFight) this.enemyTeam = `Torre · Andar ${this.tower().run}`; // v751
       if (this.goldTeam) { this.enemyTeam = C.GOLDEN_TEAM.name; this.pushLog(`TIME DOURADO apareceu! Vença para ganhar XP e Gold ×${C.GOLDEN_TEAM.xp} e chance de roubo ×${C.GOLDEN_TEAM.steal}`, "steal"); }
       this.myTactic = this.tactic();
       this.enemyTactic = (this.dev && this.tactics().find((t) => t.id === this.devEnemyTactic)) || this.pickEnemyTactic(this.enemyTeam);
@@ -522,6 +530,7 @@ window.BL = window.BL || {};
         speed: boss ? C.BOSS_SPEED : C.GAME_SPEED,
         onEvent: (type, data) => this.onMatchEvent(type, data),
       });
+      if (this.towerFight) { const t = this.tower(); if (t.run > 1) this.match.field(0).forEach((e) => { const v = (t.en || {})[e.p.uid]; if (v != null) e.energy = Math.min(100, v + C.TOWER.rest); }); this.pushLog(`TORRE SEMANAL: andar ${t.run}${t.run > 1 ? " (energia não volta toda entre os andares)" : ""}`, "steal"); } // v751: a energia segue de um andar para o outro
       this.pushLog(boss ? `BOSS: ${this.enemy.name} na ${this.map.boss.arena.name}${size > 1 ? ` com ${this.enemies.slice(1).map((e) => e.short).join(", ")}` : ""}` : `Fase ${this.stageLabel()}: ${mine.map((p) => p.short).join(", ")} contra ${this.enemies.map((e) => e.short).join(", ")}`, "sys");
       if (size === 4) {
         this.pushLog(`Sua formação: ${this.myTactic.name} · Técnico: ${this.enemyTeam} ${this.enemyHint}`, "sys"); // v137: a formação deles só aparece no fim
@@ -684,6 +693,23 @@ window.BL = window.BL || {};
     mapCleared(i = this.state.progress.map) { return !!(this.state.progress.cleared || {})[this.clearKey(i)]; },
     // v264 · dificuldades (C.DIFFICULTIES): a Normal usa a chave antiga do "cleared" (só o número do mapa)
     diff() { return this.state.progress.diff || 0; },
+    towerWeek(t) { const d = new Date((t || Date.now()) - 3 * 3600e3), u = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dn = (u.getUTCDay() + 6) % 7; u.setUTCDate(u.getUTCDate() - dn + 3); const y = u.getUTCFullYear(), w1 = new Date(Date.UTC(y, 0, 4)); const w = 1 + Math.round(((u - w1) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7); return `${y}-${String(w).padStart(2, "0")}`; }, // v751: semana ISO no horário de Brasília (igual ao rk_semana do servidor)
+    tower() { const s = this.state, wk = this.towerWeek(); const t = s.torre || (s.torre = { wk, best: 0, run: 0, en: {} }); if (t.wk !== wk) { t.wk = wk; t.best = 0; } return t; }, // v751 (Mickey): Torre semanal
+    towerCan() { const s = this.state; if (!s || s.training) return "Saia do Treino para subir a Torre."; if (this.gymFight || this.clanFight || this.pvpFight) return "Termine o desafio atual primeiro."; if (this.isBoss && this.isBoss()) return "Termine a partida do Boss primeiro."; if (!this.activePlayers().length) return "Escale seu time."; return ""; },
+    towerStart() { const why = this.towerCan(); if (why) return { ok: false, msg: why }; const t = this.tower(); t.run = 1; t.en = {}; this.towerFight = true; clearTimeout(this.nextT); clearTimeout(this.pmT); this.startMatch(); return { ok: true, msg: "Subida da Torre começou: andar 1!" }; },
+    towerStop() { const t = this.tower(); if (this.towerFight && this.match && this.match.state !== "ended") { t.quit = true; return { ok: true, msg: "A subida acaba no fim deste andar." }; } t.run = 0; t.en = {}; t.quit = false; this.towerFight = false; this.save(); this.emit("resources"); return { ok: true, msg: "Você saiu da Torre." }; },
+    towerEnd(r) { const T = C.TOWER, t = this.tower(), fl = t.run; t.en = {}; if (this.match) this.match.field(0).forEach((e) => { if (e.p && e.p.uid) t.en[e.p.uid] = Math.round(e.energy); });
+      let note, gold = 0;
+      if (r.win) { gold = T.gold * fl; this.state.gold += gold; t.best = Math.min(T.cap, Math.max(t.best || 0, fl)); t.run = Math.min(T.cap, fl + 1); note = `Torre: andar ${fl} vencido! Próximo: andar ${t.run}.`; if (fl >= T.cap || t.quit) { t.run = 0; t.en = {}; this.towerFight = false; note = fl >= T.cap ? `Torre: você chegou ao topo (${fl})!` : `Torre: você parou no andar ${fl}. Melhor da semana: andar ${t.best}.`; } t.quit = false; }
+      else { t.run = 0; t.en = {}; t.quit = false; this.towerFight = false; note = `Torre: a subida acabou no andar ${fl}. Melhor da semana: andar ${t.best || 0}.`; }
+      const res = { ...r, xp: 0, gold, ev: 0, stolen: null, chance: 0, roll: 0, target: -1, ups: [], note, boss: false, enemy: this.enemy, stage: this.state.progress.stage, tower: { floor: fl, best: t.best, win: r.win } };
+      this.pushLog(`Torre andar ${fl}: ${r.win ? "Vitória" : "Derrota"} ${r.score[0]} × ${r.score[1]}${gold ? ` · +${gold} Gold` : ""}`, r.win ? "goal" : "goal-against"); this.pushLog(note, r.win ? "steal" : "sys");
+      this.save(); this.recEnd(res); this.emit("matchEnd", res); this.emit("tower", res);
+      clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 3000); },
+    towerPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("supermagico"); const msg = `TORRE SEMANAL: você ficou em ${x.pos}º na semana ${x.semana}! Baú Super Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v751: o servidor manda quando você fica no top 3
+    huntToday() { const HU = C.HUNT, s = this.state; if (!HU || !s) return null; const d = this.dayKey(); if (s.hunt && s.hunt.day === d) return s.hunt; // v751 (Mickey): sorteia a caça do dia para o Ato atual
+      const bossIds = C.MAPS.map((m) => m.boss && m.boss.charId).filter(Boolean), pool = BL.CHARACTERS.filter((c) => !bossIds.includes(c.id)); if (!pool.length) return null;
+      s.hunt = { day: d, id: U.pick(pool).id, map: s.progress.map || 0, done: false }; return s.hunt; },
     pRecV(p, k) { const c = p.rec || {}; if (k === "duo") return Math.max(0, ...Object.values(c.du || {})); if (k === "conv") return (c.sh || 0) >= 100 ? Math.round(((c.g || 0) / c.sh) * 100) : 0; return c[k] || 0; }, // v750: valor do registro para o título
     pTitles(p) { return (C.PLAYER_TITLES || []).filter((T) => this.pRecV(p, T.k) >= T.n); }, // v750 (Mickey): títulos que o jogador já conquistou
     pTitle(p) { return this.pTitles(p).reduce((a, T) => (!a || T.tier >= a.tier ? T : a), null); }, // o de tier mais alto aparece no card
@@ -875,6 +901,7 @@ window.BL = window.BL || {};
       if (this.gymFight) return this.gyEnd(r); // v622
       if (this.clanFight && BL.Clan) return BL.Clan.fightEnd(r); // v624: Guilda
       if (this.pvpFight && BL.PvP) return BL.PvP.fightEnd(r); // v630: Arena PvP
+      if (this.towerFight) return this.towerEnd(r); // v751 (Mickey): Torre semanal
       if ((this.state.subQueue || []).length) this.flushSubs(false); // v361: trocas marcadas no 2º tempo valem para a próxima
       const s = this.state, pr = s.progress, an = s.analyzer;
       const boss = this.isBoss();
@@ -919,9 +946,9 @@ window.BL = window.BL || {};
         if (s.roster.length >= 2 && !pr.unlocked2x2) pr.unlocked2x2 = true;
         prologue = { pool: pool.map((c) => c.id) };
       } else if (r.win && this.enemies.length) {
-        target = Math.floor(Math.random() * this.enemies.length);
+        target = Math.floor(Math.random() * this.enemies.length); { const hi = this.huntFight ? this.enemies.findIndex((e) => e && e.hunt) : -1; if (hi >= 0) target = hi; } // v751: na caça, a tentativa é no personagem da caça
         const en = this.enemies[target];
-        chance = BL.stealChance(en, stage, r.score[0]);
+        chance = BL.stealChance(en, stage, r.score[0]); if (en.hunt && C.HUNT) chance = Math.min(100, chance * C.HUNT.steal);
         if (this.boostLeft("steal")) chance = Math.min(100, chance + C.DIA_BOOST.steal); // v502
         if (this.gyBuff("steal")) chance = Math.min(100, chance + this.gyBuff("steal")); // v622: buff do ginásio
         const ca = this.stealArmed(); this._arm = ca; // v526 (Mickey): igual Pokébola: sem Proposta ou contrato equipado não tem roubo; gasta 1 por tentativa
@@ -936,6 +963,7 @@ window.BL = window.BL || {};
         if (chance > 0 && roll < chance) {
           stolen = first ? BL.makePlayer(en.charId, { rarity: FS.rarity, level: 1, stats: BL.rollStats(BL.rarityPointRange(FS.rarity)[0]) }) : BL.makePlayer(en.charId, { rarity: en.rarity, shiny: en.shiny, level: 1 });
           if (first) s.firstSteal = 1;
+          if (en.hunt && s.hunt) { s.hunt.done = true; this.emit("hunt", { kind: "got", name: stolen.name }); } // v751: caça do dia concluída
           if (s.luxoNext) stolen.luxo = 10; // v525: Contrato de Luxo: +20% de XP nas 10 primeiras partidas
           s.roster.push(stolen);
           pr.runSteals++; an.steals++; s.career.steals++; this.misEv("steal");
