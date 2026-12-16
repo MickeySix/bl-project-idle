@@ -5794,3 +5794,20 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .dd-ok.bge-slot, .dd-ok.bge-hero, .dd-ok.bge-inv, .dd-ok.ba-arm { outline: 2px dashed #26D9FF; outline-offset: 2px; }
 .dd-hover.bge-slot, .dd-hover.bge-hero, .dd-hover.bge-inv, .dd-hover.ba-arm { outline-color: #7ff0c4; background-color: #10265a; }
 @media (max-width: 760px) { .bg-ativ { grid-template-columns: minmax(0, 1fr); } .bg-ativ-eq, .bg-ativ-ot { max-height: none; } .bge-stage { grid-template-columns: minmax(0,1fr) 96px minmax(0,1fr); gap: 6px; padding: 10px 6px; } .bge-big .token.has-spr { transform: scale(1.1); margin: 14px 0 2px; } .bge-art { width: 34px; height: 34px; } .bge-art img, .bge-art svg { max-width: 30px; max-height: 30px; } .bge-t b { font-size: 12px; } .bge-t i { display: none; } }
+/* v743 (Mickey): tela mais limpa: Ranking, Correio e Soneca dentro do menu ≡ (PiP fica no topo), chat menor */
+.topbar .tb-ico[hidden] { display: none !important; }
+#btnMenu { position: relative; }
+#btnMenu .menu-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ff3f5e; box-shadow: 0 0 0 2px #050a3a, 0 0 8px rgba(255,63,94,.7); }
+.hub-fast { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 14px 2px; }
+.hub-fb { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; border: 1px solid rgba(160,190,255,.25); background: #0a1430; color: #e8eeff; cursor: pointer; }
+.hub-fb:hover { border-color: #26D9FF; background: #10265a; }
+.hub-fb i { font-style: normal; font-size: 20px; }
+.hub-fb b { font: italic 900 14px var(--f-display); text-transform: uppercase; }
+.hub-fdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #ff3f5e; }
+@media (max-width: 560px) { .hub-fast { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1281px) { .dock { grid-template-columns: auto auto minmax(0, 1fr) minmax(190px, 240px) 76px; } }
+@media (max-width: 1280px) and (min-width: 821px) { .dock { grid-template-columns: auto auto minmax(190px, 1fr) 76px; } }
+.dock-chat { justify-items: center; text-align: center; padding: 0 4px; }
+.dock-chat .chat-k { font-size: 0; }
+.dock-chat .chat-k::before { content: ""; display: block; width: 26px; height: 22px; margin: 0 auto 2px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M3 2h20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H11l-6 4v-4H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' fill='%230a1a4a' stroke='%2326D9FF' stroke-width='1.8'/%3E%3Ccircle cx='8' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3Ccircle cx='13' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3Ccircle cx='18' cy='9.5' r='1.6' fill='%2326D9FF'/%3E%3C/svg%3E"); }
+.dock-chat b { font-size: 13px; }

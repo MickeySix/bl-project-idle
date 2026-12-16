@@ -161,7 +161,7 @@
     return benchBox([0, 1].slice(0, C.BENCH_SIZE).map(slot));
   }
   function enemyBenchRow() {
-    const list = G.enemyBench || []; if (!list.length) return "";
+    const list = G.enemyBench || []; if (!list.length || !G.pvpFight) return ""; // v743 (Mickey): contra a IA as reservas do adversário saem da tela; contra jogadores reais (Amistoso/PvP) continuam
     return benchBox(list.map((p) => `<div class="bench-slot on enemy clickable" data-ev="${p.uid}" title="Ver status">${benchInner(p)}</div>`));
   }
   function refreshHeal() {
@@ -447,7 +447,7 @@
 
   // ---------- painéis ----------
   function renderTop() {
-    { const d = document.querySelector("#btnMail .mail-dot"); if (d && G.state) d.style.display = G.mailPending() ? "" : "none"; } // v290: bolinha só com anexo para resgatar
+    { const d = document.querySelector("#btnMail .mail-dot"), m = document.querySelector("#btnMenu .menu-dot"), on = G.state && G.mailPending(); if (d && G.state) d.style.display = on ? "" : "none"; if (m && G.state) m.style.display = on ? "" : "none"; } // v743: Correio foi para o menu ≡, a bolinha aparece nele // v290: bolinha só com anexo para resgatar
     const s = G.state; if (!s) return;
     $("accName").textContent = s.name;
     avatarInto($("accAvatar"), s); // v392: aparência salva ou as iniciais
@@ -1628,6 +1628,7 @@
             <span class="hub-chip"><span><small>Local</small><b>${s.training ? "Treino" : `${esc(C.MAP_TITLES[s.progress.map] || G.map.name)} · ${G.stageLabel()}`}</b></span></span>
             <span class="hub-chip"><span><small>Dificuldade</small><b>${esc(C.DIFFICULTIES[G.diff()].name || "Normal")}</b></span></span></div>
           <button type="button" class="eq-x" data-eq-close aria-label="Fechar">✕</button></div>
+        <div class="hub-fast">${[["ranking", "🏆", "Ranking"], ["mail", "✉️", "Correio"], ["sleep", "☾", "Modo Soneca"], ["settings", "⚙️", "Configurações"]].map(([k, ic, n]) => `<button type="button" class="hub-fb" data-open="${k}"><i>${ic}</i><b>${n}</b>${k === "mail" && G.mailPending() ? `<em class="hub-fdot"></em>` : ""}</button>`).join("")}</div>
         <div class="hub-main"><nav class="hub-side">${nav}</nav>
           <div class="hub-body" id="hubBody"><label class="hub-q"><span aria-hidden="true">⌕</span><input type="search" data-hub-q placeholder="Buscar recurso" aria-label="Buscar recurso"></label>${secs}<p class="hub-none" hidden>Nenhum recurso encontrado.</p></div></div>
       </div>`);
@@ -2555,7 +2556,7 @@
       <span class="ts-mtag">${s.treinoSolo ? (p ? `<i class="ts-dot"></i>Treino Solo` : "Treino Solo · vazio") : `${TS_IC.logo}Treino Solo · 650 ◆`}</span>
       ${p ? `<span class="ts-mtx"><b>${esc(p.short)}</b><small>Nv ${p.level}</small><span class="ts-mbar"><i style="width:${(p.xp / need) * 100}%"></i></span></span>` : `<span class="ts-mtx"><b>${s.treinoSolo ? "Escolha quem treina" : "1 jogador treina sozinho"}</b><small>${s.treinoSolo ? "Toque para abrir" : "XP de titular, com o jogo aberto"}</small></span>`}</button>`;
   }
-  const AJ_TUT = { inicio: ["⚽", "Seu jogador e o adversário"], fases: ["🗺️", "Como as fases avançam"], misericordia: ["🛑", "Jogo que acaba antes"], expedicao: ["🧭", "Mandar jogador viajar"], habilidade: ["✨", "Jogadas especiais"], ev: ["📈", "Deixar o jogador mais forte"], energia: ["🔋", "Cansaço e bebidas"], vestiario: ["🧃", "O intervalo"], bau: ["🎁", "Abrir baús"], missoes: ["📜", "Objetivos com história"], tecnico: ["🧑‍🏫", "Técnico e itens"], fichas: ["🔨", "Forjar equipamentos"], soneca: ["🌙", "XP com o jogo fechado"] };
+  const AJ_TUT = { inicio: ["⚽", "Seu jogador e o adversário"], menu: ["☰", "Ranking, Correio, Soneca e mais"], fases: ["🗺️", "Como as fases avançam"], misericordia: ["🛑", "Jogo que acaba antes"], expedicao: ["🧭", "Mandar jogador viajar"], habilidade: ["✨", "Jogadas especiais"], ev: ["📈", "Deixar o jogador mais forte"], energia: ["🔋", "Cansaço e bebidas"], vestiario: ["🧃", "O intervalo"], bau: ["🎁", "Abrir baús"], missoes: ["📜", "Objetivos com história"], tecnico: ["🧑‍🏫", "Técnico e itens"], fichas: ["🔨", "Forjar equipamentos"], soneca: ["🌙", "XP com o jogo fechado"] };
   // v733 (Mickey 2026-12-15) · TRILHA de objetivos na barra do campo (C.TRAIL): passo atual, progresso, Ir e Pegar prêmio; depois dela, a Missão atual
   function goalBarDraw() { const gb = $("goalBar"); if (!gb) return; const s = G.state; if (!s || G.dev || !$("landing").hidden) { gb.hidden = true; return; }
     const q = G.trailCur(), N = (C.TRAIL || []).length; let h = "";
@@ -2626,6 +2627,9 @@
       { at: () => $("railMap").closest(".rail-btn"), t: () => `Você venceu e já está na fase <b>${G.stageLabel()}</b>. Funciona assim: cada <b>vitória</b> passa para a próxima fase sozinha e o seu jogador sobe para o nível dela. Se perder, você fica na mesma fase e tenta de novo. Clique no <b>Mapa</b>.`, until: () => !!floats.mapa },
       { at: () => document.querySelector(".mp-node.now"), allow: () => document.querySelector(".mp"), t: "Este é o caminho do Ato: <b>10 fases</b>, e a última é o <b>Boss</b>. A bola marca onde você está. As fases que você já venceu ficam abertas: clicando nelas dá para voltar e jogar de novo.", ok: "Entendi" },
       { at: () => document.querySelector(".mp-node.boss"), allow: () => document.querySelector(".mp"), t: () => `Vencendo o <b>Boss</b> na fase ${C.STAGES_PER_MAP}, você libera o próximo Ato, o <b>2×2</b>, onde joga com o parceiro que roubou. Feche o Mapa quando quiser e siga em frente!`, ok: "Bora" }] },
+    { id: "menu", when: (t) => t.n >= 2, steps: [ // v743 (Mickey): Ranking, Correio e Soneca saíram do topo e ficam no menu ≡
+      { at: () => $("btnMenu"), t: "Este é o <b>menu</b>. Aqui dentro ficam o <b>Ranking</b> (sua posição contra jogadores reais), o <b>Correio</b> (avisos e presentes, a bolinha vermelha avisa quando chega algo), o <b>Modo Soneca</b> (XP com o jogo fechado), as <b>Configurações</b> e todos os recursos do jogo. Clique nele.", until: () => currentModal === "Central do treinador" },
+      { at: () => document.querySelector(".hub-fast"), allow: () => document.querySelector(".hub"), t: "Os atalhos de cima levam direto para Ranking, Correio, Soneca e Configurações. Embaixo estão todos os recursos por categoria, com busca.", ok: "Entendi" }] },
     { id: "misericordia", when: (t) => !!t.mercy, steps: [ // v693 (Mickey): primeira partida encerrada por 4 gols de vantagem
       { at: () => $("scoreNow") || document.querySelector(".sb-score") || null, t: (x) => `Viu que a última partida acabou antes do tempo? Foi a <b>regra de misericórdia</b>: quando um time abre <b>${C.MERCY_DIFF} gols de vantagem</b>, o jogo termina na hora. ${tutSt().mercy === 2 ? "Dessa vez foi contra você, acontece." : "Você atropelou!"} Assim ninguém perde tempo em partida já decidida e você joga a próxima mais rápido.`, ok: "Entendi" }] },
     { id: "expedicao", when: (t) => t.n >= 3 && tutSpare() && !G.exp().cur, steps: [ // v693 (Mickey): sobrou jogador no elenco
@@ -2668,7 +2672,7 @@
   const tutFichas = () => { const c = G.cons(); return Object.keys(C.FICHAS || {}).reduce((n, id) => n + (c[id] || 0), 0); }; // v695
   const tutSpare = () => G.state.roster.filter((p) => !G.isAway(p.uid)).length > G.map.size; // v693
   const TUT = { cur: null };
-  const TUT_NAMES = { inicio: "Primeiros passos", fases: "Fases e mapa", misericordia: "Regra da misericórdia", expedicao: "Expedição", habilidade: "Habilidades", ev: "Pontos de EV", energia: "Energia", vestiario: "Vestiário", bau: "Baús", missoes: "Missões", tecnico: "Técnico", fichas: "Fichas e Forja", soneca: "Soneca" }; // v717: nomes em Configurações > Jogo
+  const TUT_NAMES = { inicio: "Primeiros passos", menu: "Menu do treinador", fases: "Fases e mapa", misericordia: "Regra da misericórdia", expedicao: "Expedição", habilidade: "Habilidades", ev: "Pontos de EV", energia: "Energia", vestiario: "Vestiário", bau: "Baús", missoes: "Missões", tecnico: "Técnico", fichas: "Fichas e Forja", soneca: "Soneca" }; // v717: nomes em Configurações > Jogo
   function tutEl() {
     let w = $("tut"); if (w) return w;
     w = document.createElement("div"); w.id = "tut"; w.hidden = true;
