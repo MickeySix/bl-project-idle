@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "742";
+BL.BUILD = "743";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1742,7 +1742,7 @@ BL.CONFIG = {
     inicio: [{ k: "gold", n: 200 }], fases: [{ k: "sup", id: "pr-basica", n: 10 }], misericordia: [{ k: "gold", n: 150 }],
     expedicao: [{ k: "gold", n: 300 }], habilidade: [{ k: "gold", n: 300 }], ev: [{ k: "gold", n: 200 }], energia: [{ k: "sup", id: "agua", n: 3 }],
     vestiario: [{ k: "sup", id: "agua", n: 2 }], bau: [{ k: "chest", id: "padrao", n: 1 }], missoes: [{ k: "gold", n: 300 }],
-    tecnico: [{ k: "gold", n: 300 }], fichas: [{ k: "sup", id: "fi-branca", n: 3 }], soneca: [{ k: "gold", n: 300 }],
+    menu: [{ k: "gold", n: 150 }], /* v743 */ tecnico: [{ k: "gold", n: 300 }], fichas: [{ k: "sup", id: "fi-branca", n: 3 }], soneca: [{ k: "gold", n: 300 }],
   },
   // v739 (Mickey 2026-12-15): Treino Solo. Preço na Loja de Diamantes (DIA_PRODUCTS "treino-solo"); exercícios só visuais (a animação do próprio personagem)
   TREINO_SOLO: { dia: 650, rot: 9, drills: [
