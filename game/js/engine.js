@@ -649,7 +649,7 @@ window.BL = window.BL || {};
     statMod(e, k) { const m = this.mods[e.team] || {}; return (m.all || 1) * (m[k] || 1); }
     // e.rel = nível relativo ao time adversário (1 = mesmo nível): quem tem nível mais alto chuta, passa, corre e decide melhor
     posIv(e, k) { const P = C.POS_IV; if (!P) return 1; const r = e.fixo ? P.fixo : e.alaDef ? P.alaDef : e.alaOf ? P.alaOf : e.pivo ? P.pivo : null; return (r && r[k]) || 1; } // v500 (Mickey): IVs que mais contam por posição (Ala Def 1× em tudo)
-    iv(e, k) { return BL.baseStat(e.p, k) * this.cmul(e, k) * this.posIv(e, k) * this.fatigue(e) * this.arenaMult(e) * this.statMod(e, k) * (e.rel || 1) * (this.pfx.stats || 1) * this.fitK(e); }
+    iv(e, k) { return BL.baseStat(e.p, k) * this.cmul(e, k) * this.posIv(e, k) * this.fatigue(e) * this.arenaMult(e) * this.statMod(e, k) * (e.rel || 1) * (this.pfx.stats || 1) * this.fitK(e) * this.flowK(e); }
     // ataca agora? Time sem atacantes vira todo ataque quando está com a bola (contra-ataque)
     // v197 · ideia de jogo (visão do Mickey): "build" = formação defensiva (mais defensores que atacantes, fora do 4×4)
     // constrói com passes curtos e sobe o bloco junto; "attack" = ofensiva (mais atacantes, e a Blitz do 4×4) troca
@@ -2815,11 +2815,12 @@ window.BL = window.BL || {};
     // v494 · chance de d20 + m vencer d20 (empate fica com quem defende), com m fracionário interpolado
     blockKeep(o) { if (!C.BLOCK || !(Math.random() < (C.BLOCK.keep || 0))) return; const b = this.ball; b.owner = o; b.vx = b.vy = 0; b.ignore = null; b.shot = null; b.pass = null; o.heldT = 0; o.recoverT = this.time; o.think = 0.2 * this.actF(o); o.mode = "carry"; } // v550: o bloqueio às vezes já fica com a bola (sem rebote para outro chute)
     sdyn() { if (this._sd === undefined) { const n = this.field(0).length; this._sd = (!C.SMALL_DYN || this.training || this.scrimmage || this.x1() || n !== this.field(1).length) ? null : C.SMALL_DYN[n] || null; } return this._sd; } // v703: ritmo do 2×2 e 3×3 (C.SMALL_DYN)
+    flowK(e) { const F = C.X1 && C.X1.flow, X = F && this.stack && this.x1(); return X ? 1 + F.stat * (this.stack[e.team] || 0) : 1; } // v746 (Mickey): stack escondido do 1×1 (fica mais forte enquanto mantém a sequência)
     fitK(e) { const F = C.SMALL_FIT; if (!F || e.gk || !this.sdyn() || !e.p) return 1; const nat = e.p.position === "atacante" || e.p.position === "alaof"; return (e.role === "atk") === nat ? 1 : F.miss; } // v703 (Mickey): fora do setor natural do personagem rende menos (2×2 e 3×3)
     modeSpd() { if (this.x1()) return C.X1.speed || 1; if (this.training || this.scrimmage) return 1; const n = this.field(0).length; return (C.MODE_SPEED && n === this.field(1).length && C.MODE_SPEED[n]) || 1; } // v698 (Mickey): 2×2 e 3×3 mais rápidos (o relógio compensa, a duração não muda)
     x1() { return C.X1 && !this.training && !this.scrimmage && this.field(0).length === 1 && this.field(1).length === 1 ? C.X1 : null; } // v561: só no 1×1
     fol(e, v) { if (e.gk || !this.x1()) return; e.fol = U.clamp((e.fol ?? 100) - v, 0, 100); } // v561: gasta fôlego temporário
-    addStack(t, n) { const X = this.x1(); if (!X) return; this.stack = this.stack || [0, 0]; this.stack[t] = Math.min(X.style.max, (this.stack[t] || 0) + n); } // v562 (Mickey, FIFA Street): estilo soma stacks
+    addStack(t, n) { const X = this.x1(); if (!X) return; this.stack = this.stack || [0, 0]; this.stack[t] = Math.min(X.style.max, (this.stack[t] || 0) + n); this.stackBest = this.stackBest || [0, 0]; this.stackBest[t] = Math.max(this.stackBest[t], this.stack[t]); } // v562 (Mickey, FIFA Street): estilo soma stacks
     goalValue(t) { const X = this.x1(), k = this.stack ? this.stack[t] || 0 : 0; return X && !this.golden ? Math.min(X.style.maxGoal, 1 + Math.floor(k / X.style.per)) : 1; } // v565 (Mickey): no gol de ouro o gol é normal (vale 1)
     x1Flair(e) { const X = this.x1(), F = X && X.flair; if (!F) return; if (Math.random() < F.k * (this.iv(e, "drible") / 31) ** F.pow) { e.flairT = this.time + U.rand(F.t[0], F.t[1]); this.fx.push({ kind: "text", x: e.x, y: e.y - 52, text: "VEM!", t: 0.8, color: "#5fd4ff" }); } } // v568 (Mickey): quem tem muito drible joga folgado: depois do drible volta para cima do marcador
     x1Knock(c, e) { // v567 (Mickey) · X1: o desarme espirra a bola para o lado oposto de onde veio o bote; quem tomou fica no chão
