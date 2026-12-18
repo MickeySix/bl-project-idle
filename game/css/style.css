@@ -6040,3 +6040,9 @@ body { background: #0a1022 !important; }
   .toasts .toast { animation-name: apNotifIn !important; }
 }
 @keyframes apNotifIn { from { opacity: 0; transform: translateX(60px) scale(.98); } }
+
+/* v758 (Mickey): Caça do dia e Torre semanal no topo de Chefes e Raids (saíram do Mapa) */
+.bo-desafios { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.bo-desafios:empty { display: none; }
+.bo-desafios .mp-hunt, .bo-desafios .mp-tower { margin: 0; padding: 10px 14px; border-radius: 12px; }
+.bo-desafios .mp-hunt b, .bo-desafios .mp-tower b { font-size: 14px; }
