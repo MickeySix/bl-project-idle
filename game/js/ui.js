@@ -455,8 +455,8 @@
     $("accLevel").textContent = `Lv ${s.account.level}`;
     { const f = $("accFounder"); if (f) { const fd = s.wcFounder, show = !!fd || (C.WC_FOUNDER.on && G.wcLeft > 0); f.hidden = !show; if (show) { f.classList.toggle("own", !!fd); f.textContent = fd ? `🏅 Fundador #${String(fd.n).padStart(3, "0")}` : `Wildcard · restam ${G.wcLeft}`; } } } // v730
     $("accXpBar").style.width = `${(s.account.xp / C.accountXpToNext(s.account.level)) * 100}%`;
-    $("resGold").textContent = fmt(s.gold);
-    $("resDiamonds").textContent = fmt(s.diamonds || 0);
+    countTo($("resGold"), s.gold); // v755: o número corre até o valor novo (estilo iOS)
+    countTo($("resDiamonds"), s.diamonds || 0);
     $("repeatToggle").checked = s.progress.repeat;
     $("gatoradeToggle").checked = !!s.vip && s.settings.autoGatorade;
     $("gatoradeToggle").disabled = !s.vip;
@@ -1073,6 +1073,34 @@
 
   function renderAll() { renderDock(); renderTop(); renderObjective(); renderMyTeam(); renderEnemy(); renderChests(); renderLog(); renderScore(); renderWildcard(); }
 
+  // v755 · número que corre até o valor novo (ouro, diamantes): 0,6 s com freio no fim; o primeiro valor aparece direto
+  function countTo(el, v) {
+    if (!el) return; v = Math.round(+v || 0); if (el._v === undefined || el._v === v) { el._v = v; el._t = v; el.textContent = fmt(v); return; }
+    if (el._t === v) return; const from = el._shown ?? el._v, t0 = performance.now(), D = 600; el._t = v;
+    el.classList.toggle("cnt-up", v > from); el.classList.toggle("cnt-dn", v < from);
+    const step = (now) => { if (el._t !== v) return; const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), cur = Math.round(from + (v - from) * e); el._shown = cur; el.textContent = fmt(cur); if (k < 1) requestAnimationFrame(step); else { el._v = v; el._shown = v; setTimeout(() => el.classList.remove("cnt-up", "cnt-dn"), 250); } };
+    requestAnimationFrame(step);
+  }
+  // v755 · abas dos menus (qualquer "*-tabs" dentro de um pop-up): barrinha que desliza até a aba escolhida e conteúdo que aparece suave
+  (() => {
+    const body = document.getElementById("modal"); if (!body) return;
+    const last = {}; let tabClick = false;
+    document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest('#modal [class$="-tabs"] button, #modal [class*="-tabs "] button')) tabClick = true; }, true);
+    const place = () => {
+      body.querySelectorAll('[class$="-tabs"], [class*="-tabs "]').forEach((g) => {
+        const on = g.querySelector("button.on, button[aria-pressed='true']"); let pill = g.querySelector(":scope > .ap-pill");
+        if (!on || !g.offsetParent) { if (pill) pill.remove(); return; }
+        if (getComputedStyle(g).position === "static") g.style.position = "relative";
+        const key = g.className, gr = g.getBoundingClientRect(), r = on.getBoundingClientRect();
+        const box = { x: r.left - gr.left + g.scrollLeft, y: r.bottom - gr.top + g.scrollTop - 3, w: r.width };
+        if (!pill) { pill = document.createElement("i"); pill.className = "ap-pill"; pill.setAttribute("aria-hidden", "true"); g.appendChild(pill); const o = last[key]; if (o) { pill.style.transition = "none"; pill.style.transform = `translate(${o.x}px, ${o.y}px)`; pill.style.width = o.w + "px"; pill.getBoundingClientRect(); pill.style.transition = ""; } }
+        pill.style.transform = `translate(${box.x}px, ${box.y}px)`; pill.style.width = box.w + "px"; last[key] = box;
+      });
+      if (tabClick) { tabClick = false; const mb = document.getElementById("modalBody"); if (mb) { mb.classList.remove("ap-swap"); void mb.offsetWidth; mb.classList.add("ap-swap"); } }
+    };
+    let pend = 0; new MutationObserver(() => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; place(); }); }).observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    window.addEventListener("resize", place);
+  })();
   function toast(text, cls = "") {
     const el = document.createElement("div");
     el.className = "toast " + cls; el.textContent = text;

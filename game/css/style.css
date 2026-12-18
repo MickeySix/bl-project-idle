@@ -5981,3 +5981,24 @@ body { background: #0a1022 !important; }
 .toasts .toast.out { animation: apToastOut .3s ease-in both !important; }
 @keyframes apToastIn { from { opacity: 0; transform: translateX(40px) scale(.96); } }
 @keyframes apToastOut { to { opacity: 0; transform: translateX(40px); } }
+
+/* ---------- v755 · estilo Apple dentro dos menus (lote 2) ---------- */
+/* abas: barrinha que desliza até a aba ativa (ui.js põe o .ap-pill em todo "*-tabs" de pop-up) */
+#modal .ap-pill { position: absolute; left: 0; top: 0; height: 3px; border-radius: 3px; background: var(--neon, #26D9FF); box-shadow: 0 0 10px rgba(38,217,255,.55); pointer-events: none; z-index: 2; transition: transform .38s var(--spring), width .38s var(--spring) !important; }
+#modal .ap-swap > * { animation: apSwap .26s var(--ease-out) both !important; }
+@keyframes apSwap { from { opacity: .35; transform: translateY(4px); } }
+/* cards, linhas e botões dentro dos menus: tudo muda suave, sobe de leve no passar do mouse e afunda ao clicar */
+#modal button, #modal .clickable, #modal [class*="-card"], #modal [class*="card "], #modal [data-ev] { transition: scale .24s var(--spring), translate .24s var(--ease-out), transform .24s var(--ease-out), box-shadow .2s ease, border-color .2s ease, background-color .2s ease, filter .2s ease, opacity .2s ease, color .2s ease !important; }
+@media (hover: hover) { #modal .clickable:hover, #modal button[class*="card"]:not(:disabled):hover, #modal [data-ev]:hover { scale: 1.025; } }
+#modal .clickable:active, #modal button[class*="card"]:not(:disabled):active, #modal [data-ev]:active { scale: .97 !important; transition-duration: .08s !important; }
+#modal [class$="-tabs"] button:active, #modal [class*="-tabs "] button:active { scale: .94 !important; }
+/* rolagem: barras finas que somem no fundo e rolagem suave */
+#modal *, .side, .modal-body { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+#modal ::-webkit-scrollbar { width: 8px; height: 8px; } #modal ::-webkit-scrollbar-track { background: transparent; }
+#modal ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+#modal ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.3); }
+.modal-body { scroll-behavior: smooth; overscroll-behavior: contain; }
+/* ouro e diamantes: o número corre até o valor novo e pisca verde (ganhou) ou rosa (gastou) */
+#resGold, #resDiamonds { font-variant-numeric: tabular-nums; transition: color .25s ease, text-shadow .25s ease !important; }
+#resGold.cnt-up, #resDiamonds.cnt-up { color: #7dffb0 !important; }
+#resGold.cnt-dn, #resDiamonds.cnt-dn { color: #ff8db4 !important; }
