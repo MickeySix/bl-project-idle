@@ -2617,8 +2617,34 @@
     (el.closest(".rail-btn") || el).click(); trailHl(el.closest(".rail-btn") || el.closest("button") || el); }
   // v733 · dock que libera aos poucos (C.DOCK_LOCK): cadeado + aviso; o clique travado não abre nada
   const dockKey = (b) => b.dataset.open || (b.hasAttribute("data-rmt-open") ? "rmt" : b.hasAttribute("data-clan-open") ? "clan" : b.hasAttribute("data-pvp-open") ? "pvp" : "");
-  function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); b.title = t || (b.querySelector(".ml")?.textContent || ""); /* v752: nome no passar do mouse (o menu mostra só ícones) */ b.classList.toggle("dk-was", !!t); }); }
+  function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); b.dataset.tip = t || (b.querySelector(".ml")?.textContent || ""); b.removeAttribute("title"); /* v753: nome (ou motivo do cadeado) vai no balão da lupa do dock */ b.classList.toggle("dk-was", !!t); }); }
   setInterval(dockLocks, 1500);
+  // v753 · lupa do dock estilo Mac (Mickey): o ícone sob o mouse cresce, os vizinhos crescem menos, e o nome aparece num balão em cima
+  (() => {
+    const menu = document.querySelector(".dock-menu"); if (!menu) return;
+    const mq = window.matchMedia("(min-width: 1281px) and (hover: hover)"), R = 150, MAX = 0.62;
+    const tip = document.createElement("div"); tip.className = "dk-tip"; document.body.appendChild(tip);
+    let raf = 0, mx = 0, on = false;
+    const reset = () => { on = false; menu.classList.remove("dk-mag"); menu.querySelectorAll("button").forEach((b) => { b.style.removeProperty("--mag"); b.style.removeProperty("--dx"); }); tip.classList.remove("on"); };
+    const paint = () => {
+      raf = 0; if (!on) return; let best = null, bd = 1e9;
+      const bs = [...menu.querySelectorAll("button")], W = 40;
+      const it = bs.map((b) => { const r = b.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(mx - c), k = Math.max(0, 1 - d / R); return { b, c, d, m: 1 + MAX * (k * k * (3 - 2 * k)) }; }); // curva suave (smoothstep)
+      it.forEach((x) => { // como no Mac, os vizinhos abrem espaço para o ícone que cresce
+        const side = Math.sign(x.c - mx); let dx = side * (x.m - 1) * W / 2;
+        it.forEach((y) => { if (y !== x && Math.sign(y.c - mx) === side && Math.abs(y.c - mx) < x.d) dx += side * (y.m - 1) * W; });
+        x.b.style.setProperty("--mag", x.m.toFixed(3)); x.b.style.setProperty("--dx", (dx * 0.42).toFixed(1) + "px");
+        if (x.d < bd) { bd = x.d; best = x.b; }
+      });
+      const hov = best && bd < best.getBoundingClientRect().width / 2 + 4 ? best : null;
+      if (!hov) { tip.classList.remove("on"); return; }
+      const r = hov.getBoundingClientRect(), mg = +hov.style.getPropertyValue("--mag") || 1, top = r.bottom - 6 - W * mg - 14 * (mg - 1) - 10; // acima do ícone já crescido
+      tip.textContent = hov.dataset.tip || (hov.querySelector(".ml")?.textContent || "");
+      tip.style.left = (r.left + r.width / 2) + "px"; tip.style.top = (top - 10) + "px"; tip.classList.add("on");
+    };
+    menu.addEventListener("mousemove", (e) => { if (!mq.matches) return; on = true; mx = e.clientX; menu.classList.add("dk-mag"); if (!raf) raf = requestAnimationFrame(paint); });
+    menu.addEventListener("mouseleave", reset); window.addEventListener("blur", reset);
+  })();
   setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
   DD_DROP.bageq = (id, k) => bagEqPut(id, k || ""); // v742: Mochila > Ativos
   DD_DROP.bagun = (k) => { const p = G.player(bagUi.eqp), id = p && p.items[k]; if (id) { G.unequip(p.uid, k); toast(`${BL.ITEM_BY_ID[id].name} voltou para a Mochila`); } MODALS.mochila(); };
