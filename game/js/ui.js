@@ -1077,6 +1077,7 @@
     const el = document.createElement("div");
     el.className = "toast " + cls; el.textContent = text;
     $("toasts").appendChild(el);
+    setTimeout(() => el.classList.add("out"), 3900); // v754: sai deslizando, como notificação do Mac
     setTimeout(() => el.remove(), 4200);
   }
 
@@ -1095,7 +1096,14 @@
   function expLeft(end) { const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return `${h ? `${h}h ` : ""}${m}min ${String(sec).padStart(2, "0")}s`; }
   const BETA_TAG = { "Líderes": "Beta · em teste", "Casa de Leilões": "Beta · em teste" }; // v718: "Comprar Diamantes" saiu (compra real ativa) · v680: selo nas telas que ainda não são entre pessoas reais
   function openModal(title, html) { if (rouletteLock) return; faseHome(); $("modalTitle").textContent = title; $("modalBody").innerHTML = html; if (BETA_TAG[title]) { const h = $("modalBody").querySelector("h2, h3") || $("modalTitle"); h.insertAdjacentHTML("beforeend", `<i class="beta-tag">${BETA_TAG[title]}</i>`); } /* v680 */ $("modal").hidden = false; currentModal = title; $("modal").classList.toggle("modal-eq", title === "Meu time" || title === "PC do treinador" || title === "Técnicos" || title === "Central do treinador" || title === "Vestiário" || title === "Perfil" || title === "Comprar Diamantes" || title === "Correio" || title === "Modo Soneca" || title === "Escolher quem treina" || title === "Reservas" || title === "Seus mapas" || title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Loja de Diamantes" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-bag", title === "Mochila" || title === "Espólios" || title === "Loja" || title === "Recompensa diária" || title === "Casa de Leilões" || title === "Líderes"); $("modal").classList.toggle("modal-dx", title === "Loja de Diamantes"); $("modal").classList.toggle("modal-bn", title === "Reservas"); $("modal").classList.toggle("modal-sm", title === "Seus mapas"); $("modal").classList.toggle("modal-tp", title === "Escolher quem treina"); $("modal").classList.toggle("modal-evw", / · (EV e status|Status)$/.test(title)); $("modal").classList.toggle("modal-sleep", title === "Modo Soneca"); $("modal").classList.toggle("modal-mail", title === "Correio"); $("modal").classList.toggle("modal-dm", title === "Comprar Diamantes"); $("modal").classList.toggle("modal-prof", title === "Perfil"); $("modal").classList.toggle("modal-vest", title === "Vestiário"); $("modal").classList.toggle("modal-hub", title === "Central do treinador"); $("modal").classList.toggle("modal-pc", title === "PC do treinador" || title === "Técnicos"); $("modal").classList.toggle("modal-wide", title === "Ajuda" || title === "Treino Solo" || title === "Expedição" || title === "Chefes e Raids" || title === "Recompensa diária" || title === "Missões"); }
-  function closeModal() { if (rouletteLock) return; if (currentModal === "Escolher quem treina") trUi.a = null; if (currentModal === "Pausa tática") G.resumePause(); if (currentModal === "Vestiário" && G.vest) { currentModal = null; G.vestEnd(); } faseHome(); $("modal").hidden = true; currentModal = null; swapIn = null; }
+  function closeModal() { if (rouletteLock) return; if (currentModal === "Escolher quem treina") trUi.a = null; if (currentModal === "Pausa tática") G.resumePause(); if (currentModal === "Vestiário" && G.vest) { currentModal = null; G.vestEnd(); } faseHome(); modalGhost(); $("modal").hidden = true; currentModal = null; swapIn = null; }
+  // v754 · pop-up fecha suave (estilo Apple): uma cópia visual some com leve zoom enquanto o pop-up real já fechou
+  function modalGhost() {
+    const m = $("modal"); if (!m || m.hidden || !window.matchMedia("(min-width: 821px)").matches) return;
+    const g = m.cloneNode(true); /* mantém os ids (o CSS do pop-up depende deles); a cópia vem depois no documento, então $() continua achando o original */ g.querySelectorAll("canvas").forEach((c, i) => { c.classList.remove("spr-idle"); const o = m.querySelectorAll("canvas")[i]; try { if (o && o.width && o.height) c.getContext("2d").drawImage(o, 0, 0); } catch (e) {} }); // a cópia não anima os bonecos, só mostra o último quadro
+    g.classList.add("modal-ghost"); g.setAttribute("aria-hidden", "true"); document.body.appendChild(g);
+    setTimeout(() => g.remove(), 220);
+  }
   let currentModal = null;
   let bossTab = "world", bossChest = null, bossRk = null;
   const bossShake = () => { document.body.classList.remove("bo-shake"); void document.body.offsetWidth; document.body.classList.add("bo-shake"); setTimeout(() => document.body.classList.remove("bo-shake"), 900); };
@@ -2644,6 +2652,43 @@
     };
     menu.addEventListener("mousemove", (e) => { if (!mq.matches) return; on = true; mx = e.clientX; menu.classList.add("dk-mag"); if (!raf) raf = requestAnimationFrame(paint); });
     menu.addEventListener("mouseleave", reset); window.addEventListener("blur", reset);
+  })();
+  // v754 · lupa também nos botões flutuantes (Mochila, Mapa, Espólios, Missões): crescem para a esquerda, vizinhos abrem espaço, balão com o nome
+  (() => {
+    const rail = document.querySelector(".rail"); if (!rail) return;
+    const mq = window.matchMedia("(min-width: 1281px) and (hover: hover)"), R = 120, MAX = 0.4;
+    const tip = document.createElement("div"); tip.className = "dk-tip dk-tip-l"; document.body.appendChild(tip);
+    rail.querySelectorAll(".rail-btn[title]").forEach((b) => { b.dataset.tip = b.title; b.removeAttribute("title"); });
+    let raf = 0, my = 0, on = false;
+    const reset = () => { on = false; rail.querySelectorAll(".rail-btn").forEach((b) => { b.style.removeProperty("--mag"); b.style.removeProperty("--dy"); }); tip.classList.remove("on"); };
+    const paint = () => {
+      raf = 0; if (!on) return; let best = null, bd = 1e9;
+      const it = [...rail.querySelectorAll(".rail-btn")].filter((b) => b.offsetParent && !b.classList.contains("rail-free")).map((b) => { const r = b.getBoundingClientRect(), c = r.top + r.height / 2, d = Math.abs(my - c), k = Math.max(0, 1 - d / R); return { b, r, c, d, m: 1 + MAX * (k * k * (3 - 2 * k)) }; });
+      it.forEach((x) => {
+        const side = Math.sign(x.c - my); let dy = side * (x.m - 1) * x.r.height / 2;
+        it.forEach((y) => { if (y !== x && Math.sign(y.c - my) === side && Math.abs(y.c - my) < x.d) dy += side * (y.m - 1) * y.r.height; });
+        x.b.style.setProperty("--mag", x.m.toFixed(3)); x.b.style.setProperty("--dy", (dy * 0.5).toFixed(1) + "px");
+        if (x.d < bd) { bd = x.d; best = x; }
+      });
+      if (!best || bd > best.r.height / 2 + 4) { tip.classList.remove("on"); return; }
+      tip.textContent = best.b.dataset.tip || ""; tip.style.left = (best.r.right - best.r.width * best.m - 12) + "px"; tip.style.top = (best.c) + "px"; tip.classList.toggle("on", !!tip.textContent);
+    };
+    rail.addEventListener("mousemove", (e) => { if (!mq.matches) return; on = true; my = e.clientY; if (!raf) raf = requestAnimationFrame(paint); });
+    rail.addEventListener("mouseleave", reset); window.addEventListener("blur", reset);
+  })();
+  // v754 · ícones do topo: balão próprio embaixo, no lugar da dica do Windows
+  (() => {
+    const tip = document.createElement("div"); tip.className = "dk-tip dk-tip-b"; document.body.appendChild(tip);
+    const hide = () => tip.classList.remove("on");
+    document.addEventListener("mouseover", (e) => {
+      const el = e.target.closest && e.target.closest(".topbar .tb-ico, .topbar .btn-gem, .topbar [data-tip]");
+      if (!el || !window.matchMedia("(hover: hover)").matches) return hide();
+      if (el.title) { el.dataset.tip = el.title; el.removeAttribute("title"); }
+      if (!el.dataset.tip) return hide();
+      const r = el.getBoundingClientRect(); tip.textContent = el.dataset.tip;
+      tip.style.left = Math.min(window.innerWidth - 12, Math.max(12, r.left + r.width / 2)) + "px"; tip.style.top = (r.bottom + 10) + "px"; tip.classList.add("on");
+    });
+    window.addEventListener("scroll", hide, true); window.addEventListener("blur", hide);
   })();
   setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
   DD_DROP.bageq = (id, k) => bagEqPut(id, k || ""); // v742: Mochila > Ativos

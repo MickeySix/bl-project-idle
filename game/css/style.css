@@ -5948,3 +5948,36 @@ body { background: #0a1022 !important; }
 .dk-tip { position: fixed; z-index: 60; left: 0; top: 0; transform: translate(-50%, -100%) translateY(6px); padding: 6px 12px; border-radius: 10px; background: rgba(15,23,46,.92); color: #fff; font: 700 13px var(--f-body, sans-serif); letter-spacing: .02em; white-space: nowrap; pointer-events: none; opacity: 0; box-shadow: 0 8px 24px rgba(0,0,0,.45); backdrop-filter: blur(8px); transition: opacity .15s ease, transform .15s ease !important; }
 .dk-tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
 .dk-tip.on { opacity: 1; transform: translate(-50%, -100%); }
+
+/* ---------- v754 · jogo inteiro "estilo Apple" (lote 1, Mickey 2026-12-18): tudo suave, com mola, sem perder nada de vista ----------
+   As transições daqui usam seletores mais fortes e !important de propósito: o Mickey joga com "reduzir animações" e quer o suave igual. */
+:root { --spring: cubic-bezier(.3, 1.35, .5, 1); --ease-out: cubic-bezier(.2, .9, .25, 1); }
+/* pop-ups: fundo desfocado, entram com leve zoom; ao fechar, uma cópia some (modalGhost em ui.js) */
+.modal:not([hidden]) { backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); animation: apFade .22s ease-out both !important; }
+.modal:not([hidden]) > .modal-box { animation: apSheetIn .34s var(--spring) both !important; }
+.modal.modal-ghost { pointer-events: none !important; z-index: 49; animation: apFadeOut .2s ease-in both !important; }
+.modal.modal-ghost > .modal-box { animation: apSheetOut .2s ease-in both !important; }
+@keyframes apFade { from { opacity: 0; } }
+@keyframes apFadeOut { to { opacity: 0; } }
+@keyframes apSheetIn { from { opacity: 0; transform: scale(.94) translateY(10px); } }
+@keyframes apSheetOut { to { opacity: 0; transform: scale(.96) translateY(6px); } }
+/* botões: mola no passar do mouse e "afundam" ao clicar (propriedade scale, não mexe nos transform que já existem) */
+.btn, .tb-ico, .btn-gem, .modal button, .dock-sec button { transition: scale .22s var(--spring), transform .2s var(--ease-out), translate .2s var(--ease-out), filter .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease, color .18s ease !important; }
+@media (hover: hover) { .btn:not(:disabled):hover, .tb-ico:hover, .btn-gem:hover { scale: 1.04; } }
+.btn:not(:disabled):active, .tb-ico:active, .btn-gem:active, .modal button:not(:disabled):active, .dock-sec button:not(:disabled):active, .rail-btn:active { scale: .95 !important; transition-duration: .08s !important; }
+/* botões flutuantes: lupa vertical (ui.js), crescem para a esquerda */
+@media (min-width: 1281px) and (hover: hover) {
+  .rail .rail-btn:not(.rail-free) { transform-origin: 100% 50%; scale: var(--mag, 1); translate: 0 var(--dy, 0px); transition: scale .2s var(--ease-out), translate .2s var(--ease-out), border-color .18s, box-shadow .18s !important; }
+}
+.dk-tip.dk-tip-l { transform: translate(-100%, -50%) translateX(6px); }
+.dk-tip.dk-tip-l.on { transform: translate(-100%, -50%); }
+.dk-tip.dk-tip-l::after { left: auto; right: -5px; bottom: auto; top: 50%; transform: translateY(-50%) rotate(45deg); }
+.dk-tip.dk-tip-b { transform: translate(-50%, 0) translateY(-6px); }
+.dk-tip.dk-tip-b.on { transform: translate(-50%, 0); }
+.dk-tip.dk-tip-b::after { bottom: auto; top: -5px; }
+/* avisos como notificação do Mac: vidro, cantos arredondados, entram com mola e saem deslizando */
+.toasts .toast { background: rgba(15,23,46,.88) !important; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255,255,255,.08) !important; border-radius: 14px !important; padding: 12px 16px !important; box-shadow: 0 12px 32px rgba(0,0,0,.45) !important; color: #eef3ff; animation: apToastIn .42s var(--spring) both !important; }
+.toasts .toast.gold { border-color: rgba(255,210,63,.45) !important; }
+.toasts .toast.out { animation: apToastOut .3s ease-in both !important; }
+@keyframes apToastIn { from { opacity: 0; transform: translateX(40px) scale(.96); } }
+@keyframes apToastOut { to { opacity: 0; transform: translateX(40px); } }
