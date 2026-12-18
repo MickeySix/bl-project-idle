@@ -5885,3 +5885,54 @@ canvas.spr-shy { filter: drop-shadow(0 0 3px var(--shy, #ffd23f)) drop-shadow(0 
 .tw-rules { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font: 600 13px/1.4 var(--f-body); color: #c9d6f5; }
 .tw-rules b { color: #ffe14a; }
 .tw-act { display: flex; justify-content: center; }
+
+/* ---------- v752 · tela clean (Mickey 2026-12-18): estilo "Junção" (marinho de um tom só + menu só de ícones), colunas estreitas, card do jogador com anel de XP (Q2) ---------- */
+/* mockups e comparações: docs/visual/clean/ (H1, P1, Q2) */
+.tb-led, .tb-glow, .tb-ring { display: none !important; }
+.topbar::before, .topbar::after, .tb-mid::before, .tb-mid::after, .panel::before, .panel::after, .dock-sec::before, .dock-sec::after { display: none !important; }
+.tb-mid { border: 0 !important; background: none !important; box-shadow: none !important; clip-path: none !important; }
+.scorebar { border: 0 !important; box-shadow: none !important; background: none !important; }
+.dock-menu button { background: none !important; border: 0 !important; box-shadow: none !important; }
+.topbar *, .side *, .dock *, .scorebar * { text-shadow: none !important; }
+body { background: #0a1022 !important; }
+.panel, .sb-team, .pitch-wrap { background: #0f172e !important; border: 0 !important; box-shadow: none !important; border-radius: 16px !important; clip-path: none !important; }
+.topbar { background: transparent !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+.panel.team-panel { animation: none !important; }
+.team-panel .pcard + .pcard::before { display: none !important; }
+.sb-home { box-shadow: inset 0 -3px 0 #26D9FF !important; } .sb-away { box-shadow: inset 0 -3px 0 #ff4f8b !important; }
+.pitch-wrap { border-radius: 18px !important; overflow: hidden; }
+.dock-sec { background: #0f172e !important; border: 0 !important; box-shadow: 0 10px 28px rgba(0,0,0,.35) !important; border-radius: 22px !important; overflow: visible !important; }
+.tb-ico, .btn-gem, .sk-slot { border: 0 !important; background: #16213f !important; box-shadow: none !important; border-radius: 12px !important; }
+.dock-skills .sk-lv { font-size: 10px !important; opacity: .7; }
+.rail-btn { box-shadow: none !important; }
+/* menus e pop-ups no mesmo tom */
+.modal-box { background: #0f172e !important; border: 0 !important; border-radius: 18px !important; box-shadow: 0 30px 80px rgba(0,0,0,.6) !important; }
+.modal-h { background: none !important; border-bottom: 1px solid rgba(255,255,255,.06) !important; }
+/* card do jogador nas colunas: anel de XP na cor da raridade + "RARIDADE · POS · Nv" numa linha */
+.pcard .pc-rar { display: none; }
+.side .mini-card { position: relative; padding: 6px 10px !important; margin: 0 0 6px !important; min-height: 0 !important; background: #16213f !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; overflow: hidden; }
+.side .mini-card .pc-top { display: flex !important; align-items: center; gap: 8px; }
+.side .mini-card .pc-sprite { position: relative; width: 46px !important; height: 46px !important; min-height: 0 !important; flex: none; border-radius: 50%; background: conic-gradient(var(--rc, #7f8db3) var(--xp, 0%), rgba(255,255,255,.08) 0) !important; display: grid !important; place-items: center; padding: 3px; overflow: hidden; }
+.side .mini-card .pc-badge { width: 40px !important; height: 40px !important; min-height: 0 !important; border-radius: 50% !important; background: #0f172e !important; display: grid !important; place-items: center; overflow: hidden; }
+.side .mini-card .pc-badge canvas { max-height: 38px !important; width: auto !important; }
+.side .mini-card .pc-name { color: #fff; font-size: 14px !important; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side .mini-card .pc-meta, .side .pc-heal, .side .mini-card .pc-xp:not(.steal-row) { display: none !important; }
+.side .mini-card .pc-pos { font-size: 10px !important; margin: 3px 0 0 !important; display: flex; gap: 6px; align-items: center; }
+.side .mini-card .pc-rar { display: inline !important; border: 0 !important; padding: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; line-height: 1 !important; color: var(--rc); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 9px; }
+.side .mini-card .pc-xp.steal-row { display: flex !important; justify-content: space-between; font-size: 10px !important; margin: 4px 0 0 !important; white-space: nowrap; }
+.side .enemy-tac { min-height: 0 !important; padding: 6px 8px !important; font-size: 10px !important; }
+.side .tactic { min-height: 0 !important; margin-bottom: 6px !important; }
+.side .pause-btn { padding: 6px !important; min-height: 0 !important; font-size: 11px !important; }
+.side .panel-h { font-size: 14px !important; }
+.side .bench-slots { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; } .side .bench-slot { width: 100% !important; }
+/* computador: colunas estreitas, menu de baixo numa linha só de ícones (nome no passar do mouse), botões laterais menores */
+@media (min-width: 1281px) {
+  .layout { grid-template-columns: 210px 1fr 210px !important; }
+  .app { grid-template-rows: 70px 1fr 122px !important; }
+  .dock-sec { padding: 10px 14px !important; }
+  .dock-menu { grid-template-columns: repeat(14, 1fr) !important; grid-template-rows: 1fr !important; align-items: center; }
+  .dock-menu button { height: auto !important; }
+  .dock-menu button img { width: 40px !important; height: 40px !important; }
+  .rail { transform: translateY(-50%) scale(.7) !important; transform-origin: right center; }
+}
+@media (min-width: 1281px) and (hover: hover) { .dock-menu .ml { display: none !important; } }

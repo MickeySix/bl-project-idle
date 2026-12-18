@@ -119,10 +119,11 @@
   function miniCard(p, opts = {}) {
     const r = rar(p.rarity), xpNeed = C.playerXpToNext(p.level);
     const pos = C.POSITIONS.find((x) => x.id === p.position);
-    return `<div class="pcard mini-card clickable${opts.subOut ? " sub-out" : ""}" data-ev="${p.uid}" title="${opts.noXp ? "Ver status" : "Abrir EV e status"}">
+    const xpPct = Math.max(0, Math.min(100, (p.xp / xpNeed) * 100)); // v752: anel de XP do card nas colunas (cor da raridade)
+    return `<div class="pcard mini-card clickable${opts.subOut ? " sub-out" : ""}" data-ev="${p.uid}" title="${opts.noXp ? "Ver status" : "Abrir EV e status"}" style="--rc:${opts.hideRar ? "#7f8db3" : r.color};--xp:${opts.noXp ? 0 : xpPct}%">
       <div class="pc-top"><div class="pc-sprite">${badge(p)}</div><div style="min-width:0"><div class="pc-name">${esc(p.name)}</div>
         <div class="pc-meta">${opts.hideRar ? `<span class="chip" style="color:#7f8db3" title="A raridade só aparece quando você rouba o jogador">???</span>` : `<span class="chip" style="color:${r.color}">${p.shiny ? "Shiny ✦ " : ""}${r.name}</span>`}${(() => { const T = !opts.hideRar && p.rec && G.pTitle && G.pTitle(p); return T ? `<span class="chip pt-chip t${T.tier}" title="${esc(T.d)}">${esc(T.name)}</span>` : ""; })()}</div>
-        <div class="pc-pos">${pos ? `<b title="${esc(pos.name)}">${pos.short}</b>` : ""}<span class="lv">Nv ${p.level}</span></div></div>${opts.heal ? healRow(p) : ""}</div>
+        <div class="pc-pos">${opts.hideRar ? "" : `<span class="pc-rar">${p.shiny ? "Shiny " : ""}${r.name}</span>`}${pos ? `<b title="${esc(pos.name)}">${pos.short}</b>` : ""}<span class="lv">Nv ${p.level}</span></div></div>${opts.heal ? healRow(p) : ""}</div>
       ${opts.footer || ""}${opts.noXp ? "" : `<div class="pc-xp" title="${fmt(p.xp)}/${fmt(xpNeed)} XP"><span>XP</span><span class="bar"><i style="width:${(p.xp / xpNeed) * 100}%"></i></span></div>`}
     </div>`;
   }
@@ -2616,7 +2617,7 @@
     (el.closest(".rail-btn") || el).click(); trailHl(el.closest(".rail-btn") || el.closest("button") || el); }
   // v733 · dock que libera aos poucos (C.DOCK_LOCK): cadeado + aviso; o clique travado não abre nada
   const dockKey = (b) => b.dataset.open || (b.hasAttribute("data-rmt-open") ? "rmt" : b.hasAttribute("data-clan-open") ? "clan" : b.hasAttribute("data-pvp-open") ? "pvp" : "");
-  function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); if (t) b.title = t; else if (b.classList.contains("dk-was")) b.removeAttribute("title"); b.classList.toggle("dk-was", !!t); }); }
+  function dockLocks() { if (!G.state) return; document.querySelectorAll(".dock-menu button").forEach((b) => { const t = G.dockLock(dockKey(b)); b.classList.toggle("dk-lock", !!t); b.title = t || (b.querySelector(".ml")?.textContent || ""); /* v752: nome no passar do mouse (o menu mostra só ícones) */ b.classList.toggle("dk-was", !!t); }); }
   setInterval(dockLocks, 1500);
   setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
   DD_DROP.bageq = (id, k) => bagEqPut(id, k || ""); // v742: Mochila > Ativos
