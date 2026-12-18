@@ -5936,3 +5936,15 @@ body { background: #0a1022 !important; }
   .rail { transform: translateY(-50%) scale(.7) !important; transform-origin: right center; }
 }
 @media (min-width: 1281px) and (hover: hover) { .dock-menu .ml { display: none !important; } }
+
+/* ---------- v753 · lupa do dock estilo Mac (Mickey 2026-12-18): ícone cresce sob o mouse, vizinhos crescem menos, nome num balão em cima ---------- */
+@media (min-width: 1281px) and (hover: hover) {
+  .dock { position: relative; z-index: 6; }
+  .dock-menu button, .dock-menu button:hover { transform: none !important; }
+  .dock-menu .mi { transform-origin: 50% 100%; transform: translate(var(--dx, 0px), calc((var(--mag, 1) - 1) * -14px)) scale(var(--mag, 1)) !important; transition: transform .18s cubic-bezier(.25,.8,.3,1) !important; will-change: transform; }
+  .dock-menu button:hover .mi { filter: brightness(1.15); }
+  .dock-menu button[data-badge]:not([data-badge=""])::before { translate: var(--dx, 0px) calc((var(--mag, 1) - 1) * -46px); transition: translate .18s cubic-bezier(.25,.8,.3,1) !important; }
+}
+.dk-tip { position: fixed; z-index: 60; left: 0; top: 0; transform: translate(-50%, -100%) translateY(6px); padding: 6px 12px; border-radius: 10px; background: rgba(15,23,46,.92); color: #fff; font: 700 13px var(--f-body, sans-serif); letter-spacing: .02em; white-space: nowrap; pointer-events: none; opacity: 0; box-shadow: 0 8px 24px rgba(0,0,0,.45); backdrop-filter: blur(8px); transition: opacity .15s ease, transform .15s ease !important; }
+.dk-tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+.dk-tip.on { opacity: 1; transform: translate(-50%, -100%); }
