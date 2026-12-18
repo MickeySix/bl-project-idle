@@ -6002,3 +6002,10 @@ body { background: #0a1022 !important; }
 #resGold, #resDiamonds { font-variant-numeric: tabular-nums; transition: color .25s ease, text-shadow .25s ease !important; }
 #resGold.cnt-up, #resDiamonds.cnt-up { color: #7dffb0 !important; }
 #resGold.cnt-dn, #resDiamonds.cnt-dn { color: #ff8db4 !important; }
+
+/* ---------- v756 · estilo macOS: pop-up nasce do botão clicado (--ox/--oy postos por modalOrigin em ui.js) e volta para ele ao fechar ---------- */
+.modal:not([hidden]) > .modal-box.from-btn { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: apGenieIn .42s cubic-bezier(.2, .95, .25, 1.06) both !important; }
+.modal.modal-ghost > .modal-box.from-btn { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: apGenieOut .26s cubic-bezier(.5, 0, .75, .4) both !important; }
+.modal.modal-ghost:has(> .modal-box.from-btn) { animation-duration: .26s !important; }
+@keyframes apGenieIn { from { opacity: 0; transform: scale(.08); } 45% { opacity: 1; } }
+@keyframes apGenieOut { 60% { opacity: 1; } to { opacity: 0; transform: scale(.08); } }
