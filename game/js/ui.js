@@ -2728,6 +2728,65 @@
     });
     window.addEventListener("scroll", hide, true); window.addEventListener("blur", hide);
   })();
+  // v757 · Spotlight (estilo macOS): lupa no topo ou Ctrl+K abre uma busca no meio da tela; acha menus e jogadores e abre direto
+  (() => {
+    const ov = document.createElement("div"); ov.className = "sp-ov"; ov.hidden = true;
+    ov.innerHTML = `<div class="sp-box" role="dialog" aria-label="Buscar"><label class="sp-in"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input type="search" placeholder="Buscar menus e jogadores" autocomplete="off" spellcheck="false"></label><div class="sp-list" role="listbox"></div></div>`;
+    document.body.appendChild(ov);
+    const inp = ov.querySelector("input"), list = ov.querySelector(".sp-list"); let items = [], sel = 0;
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const nameOf = (el) => el.dataset.tip || el.querySelector(".ml, .rail-name")?.textContent || el.getAttribute("aria-label") || el.title || el.textContent;
+    const pool = () => {
+      const seen = new Set(), out = [];
+      document.querySelectorAll(".dock-menu [data-open], .rail [data-float], .topbar [data-open], .dock [data-open]").forEach((el) => {
+        let n = String(nameOf(el) || "").replace(/🔒/g, "").trim(); const key = el.dataset.open || el.dataset.float; if (!n || n.length > 40 || seen.has(key)) return; seen.add(key);
+        if (/^libera|^vença|^ganhe/i.test(n)) n = el.querySelector(".ml")?.textContent || key;
+        const img = el.querySelector("img")?.getAttribute("src") || "";
+        out.push({ k: "Menu", n, img, lock: el.classList.contains("dk-lock"), go: () => el.click() });
+      });
+      const st = G.state; if (st) st.roster.forEach((p) => { const r = rar(p.rarity); out.push({ k: "Jogador", n: p.name, sub: `${r.name} · Nv ${p.level}`, col: r.color, uid: p.uid, go: () => MODALS.ev(p.uid) }); });
+      return out;
+    };
+    const draw = () => {
+      const q = norm(inp.value), all = pool();
+      items = (q ? all.filter((x) => norm(x.n + " " + (x.sub || "")).includes(q)) : all.filter((x) => x.k === "Menu")).slice(0, 9); sel = Math.min(sel, Math.max(0, items.length - 1));
+      list.innerHTML = items.length ? items.map((x, i) => `<button type="button" class="sp-row${i === sel ? " on" : ""}${x.lock ? " lock" : ""}" data-sp="${i}" role="option">${x.uid ? `<span class="sp-ic sp-dot" style="--c:${x.col}"></span>` : x.img ? `<img class="sp-ic" src="${esc(x.img)}" alt="">` : `<span class="sp-ic"></span>`}<b>${esc(x.n)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}<em>${x.lock ? "🔒 " : ""}${x.k}</em></button>`).join("") : `<p class="sp-none">Nada encontrado.</p>`;
+    };
+    const open = () => { if (rouletteLock) return; ov.hidden = false; inp.value = ""; sel = 0; draw(); requestAnimationFrame(() => inp.focus()); };
+    const close = () => { ov.hidden = true; };
+    const run = (i) => { const x = items[i]; if (!x) return; close(); setTimeout(() => x.go(), 60); };
+    document.getElementById("tbSearch")?.addEventListener("click", open);
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ov.hidden ? open() : close(); return; }
+      if (ov.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(1, items.length); draw(); }
+      else if (e.key === "Enter") { e.preventDefault(); run(sel); }
+    }, true);
+    inp.addEventListener("input", () => { sel = 0; draw(); });
+    ov.addEventListener("click", (e) => { const r = e.target.closest("[data-sp]"); if (r) { e.stopPropagation(); run(+r.dataset.sp); } else if (!e.target.closest(".sp-box")) close(); });
+    ov.addEventListener("mousemove", (e) => { const r = e.target.closest("[data-sp]"); if (r && +r.dataset.sp !== sel) { sel = +r.dataset.sp; list.querySelectorAll(".sp-row").forEach((b, i) => b.classList.toggle("on", i === sel)); } });
+  })();
+  // v757 · clique direito num jogador (estilo macOS): menu rápido de vidro
+  (() => {
+    const cm = document.createElement("div"); cm.className = "cx-menu"; cm.hidden = true; document.body.appendChild(cm);
+    const close = () => { cm.hidden = true; };
+    document.addEventListener("contextmenu", (e) => {
+      const el = e.target.closest && e.target.closest("[data-ev], [data-bench-uid]"); if (!el || !G.state) return;
+      const uid = el.dataset.ev || el.dataset.benchUid, mine = G.state.roster.find((p) => p.uid === uid);
+      const p = mine || (G.player && G.player(uid)) || (G.enemyBench || []).find((x) => x.uid === uid); if (!p && !mine) return;
+      e.preventDefault();
+      const opts = [["Ver status e EV", () => MODALS.ev(uid)]];
+      if (mine) { opts.push(["Ver no PC", () => document.querySelector('.dock-menu [data-open="players"]')?.click()]); opts.push(["Equipar itens (Mochila)", () => document.querySelector('.rail [data-float="mochila"]')?.click()]); }
+      cm.innerHTML = `<div class="cx-h">${esc((p || mine).name)}</div>` + opts.map(([t], i) => `<button type="button" data-cx="${i}">${t}</button>`).join("");
+      cm._opts = opts; cm.hidden = false;
+      const w = cm.offsetWidth, h = cm.offsetHeight; cm.style.left = Math.min(e.clientX, innerWidth - w - 8) + "px"; cm.style.top = Math.min(e.clientY, innerHeight - h - 8) + "px";
+    });
+    cm.addEventListener("click", (e) => { const b = e.target.closest("[data-cx]"); if (!b) return; e.stopPropagation(); const f = cm._opts[+b.dataset.cx][1]; close(); setTimeout(f, 40); });
+    document.addEventListener("pointerdown", (e) => { if (!cm.hidden && !e.target.closest(".cx-menu")) close(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !cm.hidden) { e.stopPropagation(); close(); } }, true);
+    window.addEventListener("blur", close); window.addEventListener("scroll", close, true);
+  })();
   setInterval(tsPanel, 1500); tsLoop(true); // v739 Treino Solo: painel da coluna da esquerda
   DD_DROP.bageq = (id, k) => bagEqPut(id, k || ""); // v742: Mochila > Ativos
   DD_DROP.bagun = (k) => { const p = G.player(bagUi.eqp), id = p && p.items[k]; if (id) { G.unequip(p.uid, k); toast(`${BL.ITEM_BY_ID[id].name} voltou para a Mochila`); } MODALS.mochila(); };
