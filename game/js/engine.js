@@ -164,6 +164,7 @@ window.BL = window.BL || {};
       const roles = opts.roles || [[], []];
       this.mods = opts.mods || [{}, {}];
       this.cfx = opts.coachFx || [{}, {}]; // v417: passiva do técnico (slow nos inimigos, jitter no próprio time)
+      this.crdCards = opts.cards || null; // v762: cartas da Torre (js/cartas.js), iniciadas depois que os jogadores existem
       this.tfx = opts.mgrFx || [{}, {}]; // v527: itens do treinador que mexem na partida (pass, drain, tackle, shot)
       // shapes[t] = posições-base da formação (frações do campo, atacando para a direita), uma por jogador de linha
       this.shapes = opts.shapes || [null, null];
@@ -201,6 +202,7 @@ window.BL = window.BL || {};
       if (this.training) { this.gks[1].own = true; this.ents.push(this.gks[1]); }
       else this.ents.push(...this.gks);
       this.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, owner: null, shot: null, pass: null, ignore: null, ignoreT: 0 };
+      if (this.crdCards && BL.Match.prototype.crdInit) this.crdInit(this.crdCards); // v762: cartas da Torre
       this.kickoff(0);
     }
 
@@ -242,14 +244,14 @@ window.BL = window.BL || {};
     }
     cmul(e, k) {
       const Q = this.cItem(e); let m = Q && Q.mul ? Q.mul[k] || 1 : 1;
-      if (e && e.chem && e.chem[k]) m *= 1 + e.chem[k]; // v577: Reações Químicas e Egos em Colisão
+      if (e && e.chem && e.chem[k]) m *= 1 + e.chem[k] * (this.crd ? 1 + this.crdN(e.team, "chemK") : 1); // v577 · v762: Química Forte: Reações Químicas e Egos em Colisão
       if (C.CHAR_ITEMS && e && !e.gk && e.p) {
         if (e.duoT == null || this.time - e.duoT > 1) { e.duoT = this.time; e.duoM = 1;
           this.field(e.team).forEach((o) => { if (o === e) return; const A = this.cItem(e), B = this.cItem(o);
             if ((A && A.duo && o.p && o.p.charId === A.duo) || (B && B.duo && e.p.charId === B.duo)) e.duoM = (A && A.duoK) || (B && B.duoK) || 1; }); }
         m *= e.duoM;
       }
-      return m * this.skStatK(e); // v623: Ego
+      return m * this.skStatK(e) * (this.crd ? this.crdK(e, k) : 1); // v623: Ego · v762: cartas da Torre
     }
     // v577 (Mickey) · Reações Químicas e Egos em Colisão: contadores por jogador na partida (C.CHEM, C.EGO_CLASH)
     chemKey(e, key) {
@@ -994,7 +996,7 @@ window.BL = window.BL || {};
     goalX(t) { return t === 0 ? W : 0; } // gol que o time t ataca
     ownGoalX(t) { return t === 0 ? 0 : W; }
     // v225: o Físico (IV, sem o nível) decide o gasto: 31 gasta 55%, 0 gasta 135% (antes usava o nível e, em nível muito alto, a conta ficava negativa)
-    drain(e, v) { if (this.training || this.scrimmage) return; /* v295: treino com stamina infinita */ if (!e.gk) e.energy = Math.max(0, e.energy - v * (this.pfx.drain || 1) * (e.drainK || 1) * (1 - ((this.tfx[e.team] || {}).drain || 0)) * (1 + (this.ifx(e).drain || 0)) * (this.half === 2 ? 1 - (this.ifx(e).vet || 0) : 1) * this.lerpQ(C.IVX.fisDrain, BL.baseStat(e.p, "fisico") / 31)); }
+    drain(e, v) { if (this.training || this.scrimmage) return; /* v295: treino com stamina infinita */ if (this.crd && !e.gk) v = this.crdDrain(e, v); /* v762 */ if (!e.gk) e.energy = Math.max(0, e.energy - v * (this.pfx.drain || 1) * (e.drainK || 1) * (1 - ((this.tfx[e.team] || {}).drain || 0)) * (1 + (this.ifx(e).drain || 0)) * (this.half === 2 ? 1 - (this.ifx(e).vet || 0) : 1) * this.lerpQ(C.IVX.fisDrain, BL.baseStat(e.p, "fisico") / 31)); if (this.crd && !e.gk) this.crdFloor(e); /* v762: Maratonista, Fôlego Infinito */ }
 
     // ---------- fluxo ----------
     kickoff(team) {
@@ -1124,6 +1126,7 @@ window.BL = window.BL || {};
         return;
       }
       this.skStep(dt); // v623: habilidades
+      if (this.crd) this.crdStep(dt); // v762: cartas da Torre
       if (!this.golden && !this.training && !this.scrimmage) { // treino é infinito: sem relógio, sem fim
         this.clock += dt / C.GAME_PACE / this.pace / this.modeSpd(); // v563: no X1 o relógio não acelera junto (mesma duração) // v448: o relógio segue em segundos reais (o tempo continua com 60 s)
         if (this.clock >= this.halfSec && this.waitPlay()) return this.endHalf();
@@ -1206,7 +1209,7 @@ window.BL = window.BL || {};
       this.stoppage = null;
       if (this.training) return this.finish("treino");
       if (this.half === 1) {
-        this.state = "halftime"; this.stateT = 2.6;
+        this.state = "halftime"; this.stateT = 2.6; if (this.crd) this.crdHalf(); // v762: Água Gelada, Vestiário Motivado
         const used = this.onEvent("halftime", { match: this }) || {};
         this.halftimeInfo = used;
         return;
@@ -2116,6 +2119,7 @@ window.BL = window.BL || {};
       { const F = this.ifx(e); if (F.aim || F.shotPow || F.shotK) chance = Math.min(C.GOAL_MAX, chance * (1 + (F.aim || 0)) * (1 + (F.shotPow || 0) * 0.4) * (1 + (F.shotK || 0))); }
       { const Q = this.cItem(e), ts = (this.tfx[e.team] || {}).shot || 0; if (ts || (Q && Q.box && this.shotEff(e) <= 160)) chance = Math.min(C.GOAL_MAX, chance * (1 + ts) * (Q && Q.box && this.shotEff(e) <= 160 ? 1 + Q.box : 1)); } // v527: Finalização (treinador), Coroa do Barou // v524: Precisão, Canhão, Sangue Frio // v470: de voleio, no ar, é mais difícil acertar
       if (e.legendK === "chute" && e.legendT > this.time) { chance = Math.max(chance, Math.min(C.LEGEND_PLAY.shotMax, chance * C.LEGEND_PLAY.shotK)); e.legendT = 0; } // v582: chute lendário
+      if (this.crd) chance = Math.min(C.GOAL_MAX, this.crdShot(e, chance)); // v762: cartas da Torre
       chance = this.skShot(e, chance); // v623: habilidades
       const goal = Math.random() * 100 < chance;
       const post = !goal && this.duelMode && Math.random() < C.DUEL_POST; // v188 · 1×1: parte dos chutes que não entram explode na trave
@@ -2594,7 +2598,7 @@ window.BL = window.BL || {};
       if (pass && pass.kind === "pass") { if (pass.trick) this.onEvent("trickGo", { team: e.team }); else { this.onEvent("pass", { team: e.team }); if (pass.to !== e) this.fx.push({ kind: "text", x: e.x, y: e.y - 30, text: "PASSE!", t: 0.6, color: "#5fd8ff" }); } this.passTry[e.team]++; } // som de passe + passes tentados · v576: drible com a bola solta toca o som do drible na hora; passe para companheiro mostra PASSE!
       e.kickT = this.time; e.kickKind = pass && pass.kind; // v204: pose de chute/passe do sprite (v210: folha de chute ou de passe)
       let a = Math.atan2(y - b.y, x - b.x);
-      if (pass.kind === "pass" && !e.gk) { const qp = this.q(e, "passe"); errDeg *= this.lerpQ(C.IVX.passErrK, qp) * (!pass.sameErr && (pass.lob || hyp(x - b.x, y - b.y) > C.IVX.passLongD) ? this.lerpQ(C.IVX.passLongErr, qp) * (1 - (this.ifx(e).longPass || 0)) : 1); const F = this.ifx(e), Q = this.cItem(e); errDeg *= (1 + (F.passErr || 0)) * (1 - ((this.tfx[e.team] || {}).pass || 0)) * (Q && Q.toPivo && pass.to && pass.to.pivo ? 1 - Q.toPivo : 1) * (F.duo && pass.to && this.ifx(pass.to).duo ? 1 - F.duo : 1); this.drain(e, C.ENERGY_DRAIN_PASS); } // v524: Maestro (lançamento), Canhão, Dupla // v225: passe bom erra menos; passar cansa · v488: Passe baixo erra bem mais, lançamento mais ainda
+      if (pass.kind === "pass" && !e.gk) { const qp = this.q(e, "passe"); errDeg *= this.lerpQ(C.IVX.passErrK, qp) * (!pass.sameErr && (pass.lob || hyp(x - b.x, y - b.y) > C.IVX.passLongD) ? this.lerpQ(C.IVX.passLongErr, qp) * (1 - (this.ifx(e).longPass || 0)) * (this.crd ? Math.max(0.4, 1 - this.crdN(e.team, "longPass")) : 1) : 1); const F = this.ifx(e), Q = this.cItem(e); errDeg *= (1 + (F.passErr || 0)) * (1 - ((this.tfx[e.team] || {}).pass || 0)) * (Q && Q.toPivo && pass.to && pass.to.pivo ? 1 - Q.toPivo : 1) * (F.duo && pass.to && this.ifx(pass.to).duo ? 1 - F.duo : 1); this.drain(e, C.ENERGY_DRAIN_PASS); } // v524: Maestro (lançamento), Canhão, Dupla // v225: passe bom erra menos; passar cansa · v488: Passe baixo erra bem mais, lançamento mais ainda
       b.curl = null;
       a += ((Math.max(0, errDeg) * Math.PI) / 180) * U.rand(-1, 1);
       if (pass.kind === "pass" && !pass.wall && !pass.hax) speed = Math.min(speed, 220 + hyp(x - b.x, y - b.y) * 1.25);
@@ -2703,7 +2707,7 @@ window.BL = window.BL || {};
     }
 
     scoreGoal(team) {
-      const gv = this.goalValue(team); this.score[team] += gv; if (this.stack) this.stack[team] = 0; // v562 (Mickey): no X1 o gol vale mais com stacks de estilo (zera ao marcar)
+      const gv = this.goalValue(team); this.score[team] += gv; if (this.crd) this.crdGoal(team, gv); /* v762: cartas (gol anulado, gol vale 2, embalo) */ if (this.stack) this.stack[team] = 0; // v562 (Mickey): no X1 o gol vale mais com stacks de estilo (zera ao marcar)
       if (gv > 1) this.fx.push({ kind: "text", x: this.goalX(team) - this.dir(team) * 120, y: H / 2 - 60, text: `GOL x${gv}!`, t: 1.6, color: "#ffd23f" });
       (this.goalLog || (this.goalLog = [])).push({ team, p: this.ball.shot && this.ball.shot.shooter ? this.ball.shot.shooter.p : null }); // v525: quem marcou (contratos do Olheiro e de Parceria)
       if (this.score[0] < this.score[1]) this.behind0 = true; // v525: o time 0 já esteve perdendo (Contrato de Virada)
@@ -3007,6 +3011,7 @@ window.BL = window.BL || {};
         p *= (1 + (A.dribK || 0)) * (1 + (A.chain || 0) * Math.min(A.chainMax || 0, this.dribChainN(c))) * (1 - (D.shadow || 0)) * this.captK(c.team); // Sangue Frio, Ritmo, Sombra, Capitão
         p = U.clamp(1 - (1 - p) * (1 + (D.tackle || 0) + ((this.tfx[e.team] || {}).tackle || 0)) * this.captK(e.team), 0.02, 0.98); } // Teimosa, Capitão // v312: na Street o bote erra mais · v488: dribles seguidos ficam mais difíceis
       p = this.skDribP(c, p); // v623: Drible do Monstro
+      if (this.crd) p = this.crdDuelP(c, e, p); // v762: cartas da Torre (duelo, desarme)
       c.duelCd = e.duelCd = 0.9 * ((this.sdyn() || {}).duelCd || 1); this.fol(c, C.X1 ? C.X1.fol.drib : 0); /* v703 */ // v561: driblar gasta fôlego (X1)
       this.drain(c, C.ENERGY_DRAIN_ACTION); this.drain(e, C.ENERGY_DRAIN_ACTION + C.ENERGY_DRAIN_TACKLE); // v225: bote com custo
       if (this.noAtk[e.team] && (C.BLOCK.duelGap === false || this.blockOk()) && Math.random() >= p && Math.random() < 0.6) {
@@ -3021,6 +3026,7 @@ window.BL = window.BL || {};
       { const DM = C.DICE && C.DICE.mom, w = won ? c : e, l = won ? e : c; w.momN = (w.momN || 0) + 1; l.momN = 0; // v559: embalo
  } // v560 (Mickey): sem texto de embalo
       this.skDribWon(c, won);
+      if (this.crd && !won && this.crdDuelWon(c, e, won)) { e.stun = Math.max(e.stun, 0.35); c.duelCd = e.duelCd = 0.9; return; } // v762: Esquiva, Escudo de Energia (fica com a bola)
       if (won && D.lastLine && e.energy > D.lastLine && e.llHalf !== this.half) { // v524: Caneleira Última Linha: o 1º duelo perdido no tempo vira empate
         e.llHalf = this.half; c.stun = 0.35;
         this.fx.push({ kind: "text", x: e.x, y: e.y - 30, text: "ÚLTIMA LINHA!", t: 0.8, color: "#ffd23f" });
@@ -3030,7 +3036,7 @@ window.BL = window.BL || {};
         if (D.thorn && !this.training && !this.scrimmage) c.energy = Math.max(0, c.energy - D.thorn); // v524: Caneleira Espinho
         c.dribN = this.dribChainN(c) + 1; c.burst = 0.7; if (C.DRIB_SLOW) c.dribSlow = true; e.stun = (C.TACKLE_MISS_STUN + this.st4()) * ((this.sdyn() || {}).stun || 1); c.dribT = this.time; c.duelCd = C.DRIB_GRACE; // v443 (Mickey): os outros marcadores já podem dar o bote logo depois do drible // v204: giro do sprite no drible
         e.stun *= (1 + (this.ifx(c).dribStun || 0)) * (1 - (D.glue || 0)); // v524: Chuteira Afiada / Caneleira Gruda
-        this.drain(e, C.TACKLE_MISS_DRAIN); c.think = Math.min(c.think, 0.3 - 0.25 * Math.min(1, this.q(c, "drible")) ** 2); // v225: bote errado cansa e deixa no chão; Drible alto já decide o próximo lance
+        if (this.crd) this.crdDribStun(c, e); /* v762: Drible Elástico */ this.drain(e, C.TACKLE_MISS_DRAIN); c.think = Math.min(c.think, 0.3 - 0.25 * Math.min(1, this.q(c, "drible")) ** 2); // v225: bote errado cansa e deixa no chão; Drible alto já decide o próximo lance
         const ang = Math.atan2(e.y - c.y, e.x - c.x);
         e.vx = Math.cos(ang) * 120; e.vy = Math.sin(ang) * 120;
         c.tx = U.clamp(c.x + this.dir(c.team) * 160, 30, W - 30);
@@ -3059,7 +3065,7 @@ window.BL = window.BL || {};
         if (this.duelMode) this.fx.push({ kind: "impact", x: (c.x + e.x) / 2, y: (c.y + e.y) / 2, t: 0.35 });
         this.shake(7, 0.3);
         this.steals[e.team]++;
-        this.chemEv(e, "steal"); this.onEvent("tackle", { team: e.team, name: e.p.short, vs: c.p.short });
+        if (this.crd) this.crdEv("tackle", e); /* v762 */ this.chemEv(e, "steal"); this.onEvent("tackle", { team: e.team, name: e.p.short, vs: c.p.short });
       }
     }
 
@@ -3097,7 +3103,7 @@ window.BL = window.BL || {};
         this.steals[e.team]++;
         this.fx.push({ kind: "text", x: e.x, y: e.y - 30, text: "CARRINHO!", t: 0.9, color: "#c0081c" });
         this.shake(9, 0.35);
-        this.chemEv(e, "steal"); this.onEvent("tackle", { team: e.team, name: e.p.short, vs: c.p.short });
+        if (this.crd) this.crdEv("tackle", e); /* v762 */ this.chemEv(e, "steal"); this.onEvent("tackle", { team: e.team, name: e.p.short, vs: c.p.short });
       } else {
         // pulou o carrinho: segue em velocidade e quem tentou fica no chão
         e.stun = 0.9 + this.st4(); e.vx *= 0.3; e.vy *= 0.3; c.burst = 0.6; if (C.DRIB_SLOW) c.dribSlow = true; c.dribN = this.dribChainN(c) + 1; c.dribT = this.time; c.duelCd = C.DRIB_GRACE; // v443
