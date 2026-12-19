@@ -529,9 +529,10 @@ window.BL = window.BL || {};
         arena: boss ? this.arenaNow() : null, // v558: Mini Boss do Prólogo com buff menor
         pitch: boss ? (!this.enemies[0].mini && (C.BOSS_HOME || {})[this.enemies[0].charId]) || "estadio" : this.pitchId(), // v312: o Boss joga na arena dele · v693: no campo da casa dele (C.BOSS_HOME)
         speed: boss ? C.BOSS_SPEED : C.GAME_SPEED,
+        cards: this.towerFight ? this.towerCards() : null, // v762 (Mickey): cartas da Torre
         onEvent: (type, data) => this.onMatchEvent(type, data),
       });
-      if (this.towerFight) { const t = this.tower(); if (t.run > 1) this.match.field(0).forEach((e) => { const v = (t.en || {})[e.p.uid]; if (v != null) e.energy = Math.min(100, v + C.TOWER.rest); }); this.pushLog(`TORRE SEMANAL: andar ${t.run}${t.run > 1 ? " (energia não volta toda entre os andares)" : ""}`, "steal"); } // v751: a energia segue de um andar para o outro
+      if (this.towerFight) { const t = this.tower(); if (t.run > 1) this.match.field(0).forEach((e) => { const v = (t.en || {})[e.p.uid]; if (v != null) e.energy = Math.min(100, v + C.TOWER.rest + this.towerSum("rest")); }); this.pushLog(`TORRE SEMANAL: andar ${t.run}${t.run > 1 ? " (energia não volta toda entre os andares)" : ""}`, "steal"); } // v751: a energia segue de um andar para o outro
       this.pushLog(boss ? `BOSS: ${this.enemy.name} na ${this.map.boss.arena.name}${size > 1 ? ` com ${this.enemies.slice(1).map((e) => e.short).join(", ")}` : ""}` : `Fase ${this.stageLabel()}: ${mine.map((p) => p.short).join(", ")} contra ${this.enemies.map((e) => e.short).join(", ")}`, "sys");
       if (size === 4) {
         this.pushLog(`Sua formação: ${this.myTactic.name} · Técnico: ${this.enemyTeam} ${this.enemyHint}`, "sys"); // v137: a formação deles só aparece no fim
@@ -695,18 +696,59 @@ window.BL = window.BL || {};
     // v264 · dificuldades (C.DIFFICULTIES): a Normal usa a chave antiga do "cleared" (só o número do mapa)
     diff() { return this.state.progress.diff || 0; },
     towerWeek(t) { const d = new Date((t || Date.now()) - 3 * 3600e3), u = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dn = (u.getUTCDay() + 6) % 7; u.setUTCDate(u.getUTCDate() - dn + 3); const y = u.getUTCFullYear(), w1 = new Date(Date.UTC(y, 0, 4)); const w = 1 + Math.round(((u - w1) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7); return `${y}-${String(w).padStart(2, "0")}`; }, // v751: semana ISO no horário de Brasília (igual ao rk_semana do servidor)
-    tower() { const s = this.state, wk = this.towerWeek(); const t = s.torre || (s.torre = { wk, best: 0, run: 0, en: {} }); if (t.wk !== wk) { t.wk = wk; t.best = 0; } return t; }, // v751 (Mickey): Torre semanal
+    tower() { const s = this.state, wk = this.towerWeek(); const t = s.torre || (s.torre = { wk, best: 0, run: 0, en: {} }); if (t.wk !== wk) { t.wk = wk; t.best = 0; t.heir = null; } if (!t.my) t.my = []; if (!t.foe) t.foe = []; return t; }, // v751 (Mickey): Torre semanal · v762: cartas (t.my, t.foe)
+    towerEnt() { const t = this.tower(), d = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); if (!t.ent || t.ent.d !== d) t.ent = { d, n: 0 }; return t.ent; }, // v762 (Mickey): 3 entradas grátis por dia (Brasília)
+    towerFree() { return Math.max(0, C.TOWER.free - this.towerEnt().n); },
+    towerLv(id, deck) { const c = (deck || this.tower().my).find((x) => x.id === id); return c ? c.lv : 0; },
+    towerVal(id, key, deck) { const lv = this.towerLv(id, deck), d = BL.TCARD && BL.TCARD[id]; if (!lv || !d || !d.fx) return 0; const v = d.fx[key]; return Array.isArray(v) ? v[Math.min(v.length, lv) - 1] : v || 0; },
+    towerSum(key, deck) { let n = 0; (deck || this.tower().my).forEach((c) => (n += this.towerVal(c.id, key, deck))); return n; },
+    towerSlots() { return C.TOWER.slots + this.towerSum("slots"); },
+    towerOdds(fl) { const T = C.TOWER, k = Math.min(1, Math.max(0, (fl - 1) / Math.max(1, T.oddsTo - 1))), o = {}; for (const x in T.odds) o[x] = T.odds[x][0] + (T.odds[x][1] - T.odds[x][0]) * k; return o; },
+    towerTier(fl) { const o = this.towerOdds(fl); let tot = 0; for (const x in o) tot += o[x]; let r = Math.random() * tot; for (const x in o) { r -= o[x]; if (r < 0) return x; } return "prata"; },
+    towerPool(deck, foe, slots, tier) { const has = {}; deck.forEach((c) => (has[c.id] = c.lv)); const full = deck.length >= slots; return (C.TCARDS || []).filter((c) => !c.soon && (!foe || !c.me) && (!tier || c.t === tier) && (has[c.id] ? has[c.id] < C.TOWER.lvMax : !full)); },
+    towerAdd(deck, id, lv) { const c = deck.find((x) => x.id === id); if (c) c.lv = Math.min(C.TOWER.lvMax, c.lv + 1); else deck.push({ id, lv: lv || 1 }); return deck.find((x) => x.id === id); },
+    towerFoeDraw(fl, tier) { const T = C.TOWER, t = this.tower(); let pool = this.towerPool(t.foe, true, T.slots, tier || this.towerTier(fl)); if (!pool.length) pool = this.towerPool(t.foe, true, T.slots); if (pool.length) { const id = U.pick(pool).id; this.towerAdd(t.foe, id, 1); (t.foeNew || (t.foeNew = [])).push(id); } },
+    towerOfferMake() { const T = C.TOWER, t = this.tower(), sl = this.towerSlots(), out = []; // v762: 3 cartas para escolher (só as que você já tem quando os espaços enchem)
+      for (let i = 0; i < T.offer; i++) { let pool = this.towerPool(t.my, false, sl, t.luck > 0 && i === 0 ? "lenda" : this.towerTier(t.run)).filter((c) => !out.includes(c.id)); if (!pool.length) pool = this.towerPool(t.my, false, sl).filter((c) => !out.includes(c.id)); if (!pool.length) break; out.push(U.pick(pool).id); }
+      if (t.luck > 0) t.luck--; return out; },
+    towerAsk() { const T = C.TOWER, t = this.tower(); clearTimeout(this.twPickT); clearTimeout(this.nextT); this.twPickAt = Date.now() + T.pickSec * 1000; this.twPickT = setTimeout(() => this.towerPick(-1), T.pickSec * 1000); this.emit("towerOffer", { offer: t.offer, floor: t.run }); },
+    towerPick(i) { const t = this.tower(); if (!t.offer || !t.offer.length) return; const ord = ["prata", "ouro", "prisma", "lenda"], B = BL.TCARD || {};
+      let id = t.offer[i]; if (id == null) id = t.offer.slice().sort((a, b) => ord.indexOf((B[b] || {}).t) - ord.indexOf((B[a] || {}).t))[0]; // sem escolha em 20 s: pega a mais rara
+      clearTimeout(this.twPickT); t.offer = null; const c = this.towerAdd(t.my, id, 1); if (id === "sorte-grande") t.luck = (t.luck || 0) + 1;
+      this.pushLog(`Torre: carta ${(B[id] || {}).n || id} (Nv ${c.lv})`, "steal"); this.save(); this.emit("towerPick", { id, lv: c.lv });
+      if (!this.towerFight) return; clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 900); },
+    towerCards() { const t = this.tower(), my = t.my.map((c) => ({ id: c.id, lv: c.lv })); let foe = t.foe.map((c) => ({ id: c.id, lv: c.lv })); // v762: cartas que entram na partida
+      const ml = this.towerLv("espelho"); if (ml && foe.length) my.push({ id: U.pick(foe).id, lv: ml });
+      for (let i = 0; i < (t.foeOff || 0) && foe.length; i++) foe.splice(Math.floor(Math.random() * foe.length), 1); t.foeOff = 0;
+      const all = (t.imp || 0) + (t.fome || 0); if (all > 0 && BL.TCARD) { BL.TCARD._run = { id: "_run", t: "run", n: "Embalo da subida", fx: { st: [["all", all]] } }; my.push({ id: "_run", lv: 1 }); }
+      return [my, foe]; },
     towerCan() { const s = this.state; if (!s || s.training) return "Saia do Treino para subir a Torre."; if (this.gymFight || this.clanFight || this.pvpFight) return "Termine o desafio atual primeiro."; if (this.isBoss && this.isBoss()) return "Termine a partida do Boss primeiro."; if (!this.activePlayers().length) return "Escale seu time."; return ""; },
-    towerStart() { const why = this.towerCan(); if (why) return { ok: false, msg: why }; const t = this.tower(); t.run = 1; t.en = {}; this.towerFight = true; clearTimeout(this.nextT); clearTimeout(this.pmT); this.startMatch(); return { ok: true, msg: "Subida da Torre começou: andar 1!" }; },
-    towerStop() { const t = this.tower(); if (this.towerFight && this.match && this.match.state !== "ended") { t.quit = true; return { ok: true, msg: "A subida acaba no fim deste andar." }; } t.run = 0; t.en = {}; t.quit = false; this.towerFight = false; this.save(); this.emit("resources"); return { ok: true, msg: "Você saiu da Torre." }; },
-    towerEnd(r) { const T = C.TOWER, t = this.tower(), fl = t.run; t.en = {}; if (this.match) this.match.field(0).forEach((e) => { if (e.p && e.p.uid) t.en[e.p.uid] = Math.round(e.energy); });
-      let note, gold = 0;
-      if (r.win) { gold = T.gold * fl; this.state.gold += gold; t.best = Math.min(T.cap, Math.max(t.best || 0, fl)); t.run = Math.min(T.cap, fl + 1); note = `Torre: andar ${fl} vencido! Próximo: andar ${t.run}.`; if (fl >= T.cap || t.quit) { t.run = 0; t.en = {}; this.towerFight = false; note = fl >= T.cap ? `Torre: você chegou ao topo (${fl})!` : `Torre: você parou no andar ${fl}. Melhor da semana: andar ${t.best}.`; } t.quit = false; }
-      else { t.run = 0; t.en = {}; t.quit = false; this.towerFight = false; note = `Torre: a subida acabou no andar ${fl}. Melhor da semana: andar ${t.best || 0}.`; }
+    towerStart(pay) { const why = this.towerCan(); if (why) return { ok: false, msg: why }; const T = C.TOWER, t = this.tower(), s = this.state; if (this.towerFight) return { ok: false, msg: "Você já está na Torre." };
+      clearTimeout(this.nextT); clearTimeout(this.pmT);
+      if (t.run > 0) { this.towerFight = true; if (t.offer && t.offer.length) { this.towerAsk(); return { ok: true, msg: "Escolha sua carta para seguir." }; } this.startMatch(); return { ok: true, msg: `A subida continua: andar ${t.run}!` }; }
+      const en = this.towerEnt(); let paid = false;
+      if (en.n >= T.free) { if (!pay) return { ok: false, need: true, msg: `Suas ${T.free} entradas grátis de hoje acabaram. Outra entrada custa ${T.entryDia} ◆.` }; if ((s.diamonds || 0) < T.entryDia) return { ok: false, msg: `Diamantes insuficientes: a entrada custa ${T.entryDia} ◆.` }; s.diamonds -= T.entryDia; paid = true; }
+      en.n++; t.run = 1; t.en = {}; t.my = t.heir ? [{ id: t.heir.id, lv: t.heir.lv }] : []; t.heir = null; t.foe = []; t.offer = null; t.luck = 0; t.imp = 0; t.fome = 0; t.retry = 0; t.foeOff = 0; t.quit = false;
+      this.towerFight = true; this.save(); this.emit("gold"); this.startMatch(); return { ok: true, msg: `Subida da Torre começou: andar 1!${paid ? ` (−${T.entryDia} ◆)` : ""}` }; },
+    towerOver(t) { const h = this.towerLv("heranca"), ord = ["prata", "ouro", "prisma", "lenda"], B = BL.TCARD || {}; t.heir = null; // v762: fim da subida (Herança guarda 1 carta para a próxima da semana)
+      if (h) { const best = t.my.filter((c) => c.id !== "heranca" && B[c.id]).sort((a, b) => ord.indexOf(B[b.id].t) - ord.indexOf(B[a.id].t) || b.lv - a.lv)[0]; if (best) t.heir = { id: best.id, lv: h }; }
+      t.run = 0; t.en = {}; t.quit = false; t.offer = null; t.my = []; t.foe = []; t.imp = 0; t.fome = 0; t.luck = 0; t.retry = 0; clearTimeout(this.twPickT); this.towerFight = false; },
+    towerStop() { const t = this.tower(); if (this.towerFight && this.match && this.match.state !== "ended" && !t.offer) { t.quit = true; return { ok: true, msg: "A subida acaba no fim deste andar." }; } const wasF = this.towerFight; this.towerOver(t); this.save(); this.emit("resources"); this.emit("tower", null); if (wasF) { clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 1500); } return { ok: true, msg: "Você saiu da Torre." }; },
+    towerEnd(r) { const T = C.TOWER, t = this.tower(), fl = t.run, me = t.my; t.en = {}; if (this.match) this.match.field(0).forEach((e) => { if (e.p && e.p.uid) t.en[e.p.uid] = Math.round(e.energy); });
+      let note, gold = 0, ask = false, extra = []; t.foeNew = [];
+      if (r.win) { gold = Math.round(T.gold * fl * (1 + this.towerSum("gold")) * (1 + this.towerSum("goldX")) * (1 + this.towerSum("juros") * (fl - 1))); this.state.gold += gold; t.best = Math.min(T.cap, Math.max(t.best || 0, fl)); t.run = Math.min(T.cap, fl + 1);
+        if (r.score[1] === 0) t.imp = (t.imp || 0) + this.towerSum("imp"); t.fome = (t.fome || 0) + this.towerSum("fome"); // Ímpeto, Fome Insaciável
+        const ab = this.towerSum("absorb"); if (ab && Math.random() < ab) { const p = this.towerPool(me, false, this.towerSlots(), "prata"); if (p.length) { const c = this.towerAdd(me, U.pick(p).id, 1); extra.push(`Absorção: +${BL.TCARD[c.id].n}`); } }
+        const sl = this.towerLv("ladrao-de-cartas"); if (sl && t.foe.length) { const own = this.towerPool(me, false, this.towerSlots()).map((c) => c.id), ok = t.foe.filter((c) => own.includes(c.id)); if (ok.length) { const c = U.pick(ok); t.foe.splice(t.foe.indexOf(c), 1); const m = me.find((x) => x.id === c.id); if (m) m.lv = Math.min(T.lvMax, m.lv + 1); else me.push({ id: c.id, lv: sl }); extra.push(`Ladrão de Cartas: pegou ${BL.TCARD[c.id].n}`); } }
+        note = `Torre: andar ${fl} vencido! Próximo: andar ${t.run}.`;
+        if (fl >= T.cap || t.quit) { note = fl >= T.cap ? `Torre: você chegou ao topo (${fl})!` : `Torre: você parou no andar ${fl}. Melhor da semana: andar ${t.best}.`; this.towerOver(t); }
+        else { if (t.run >= T.foeFrom) this.towerFoeDraw(t.run); if (T.guard && t.run % T.guard === 0) this.towerFoeDraw(t.run, "lenda"); t.foeOff = this.towerSum("nemesis"); t.offer = this.towerOfferMake(); ask = t.offer.length > 0; } t.quit = false; }
+      else if (this.towerLv("segunda-chance") && !t.retry && !t.quit) { t.retry = 1; const v = this.towerVal("segunda-chance", "retry"); this.match.field(0).forEach((e) => { if (e.p && e.p.uid) t.en[e.p.uid] = Math.max(0, v - T.rest); }); note = `Torre: Segunda Chance! Você joga o andar ${fl} de novo com ${v}% de energia.`; }
+      else { note = `Torre: a subida acabou no andar ${fl}. Melhor da semana: andar ${t.best || 0}.`; this.towerOver(t); }
       const res = { ...r, xp: 0, gold, ev: 0, stolen: null, chance: 0, roll: 0, target: -1, ups: [], note, boss: false, enemy: this.enemy, stage: this.state.progress.stage, tower: { floor: fl, best: t.best, win: r.win } };
-      this.pushLog(`Torre andar ${fl}: ${r.win ? "Vitória" : "Derrota"} ${r.score[0]} × ${r.score[1]}${gold ? ` · +${gold} Gold` : ""}`, r.win ? "goal" : "goal-against"); this.pushLog(note, r.win ? "steal" : "sys");
+      this.pushLog(`Torre andar ${fl}: ${r.win ? "Vitória" : "Derrota"} ${r.score[0]} × ${r.score[1]}${gold ? ` · +${gold} Gold` : ""}`, r.win ? "goal" : "goal-against"); this.pushLog(note, r.win ? "steal" : "sys"); extra.forEach((x) => this.pushLog(`Torre: ${x}`, "steal"));
       this.save(); this.recEnd(res); this.emit("matchEnd", res); this.emit("tower", res);
-      clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 3000); },
+      clearTimeout(this.nextT); if (ask) setTimeout(() => this.towerFight && this.towerAsk(), 2200); else this.nextT = setTimeout(() => this.startMatch(), 3000); },
     towerPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("supermagico"); const msg = `TORRE SEMANAL: você ficou em ${x.pos}º na semana ${x.semana}! Baú Super Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v751: o servidor manda quando você fica no top 3
     wkEvent() { const W = C.WEEKEND; if (!W) return null; const d = new Date(Date.now() - 3 * 36e5), on = W.days.includes(d.getUTCDay()); // v761: fim de semana em Brasília
       const sat = new Date(d.getTime() - ((d.getUTCDay() + 1) % 7) * 864e5), key = sat.toISOString().slice(0, 10), s = this.state, e = s.wkEv && s.wkEv.wk === key ? s.wkEv : { wk: key, got: 0 };
