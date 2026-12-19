@@ -66,6 +66,7 @@ window.BL = window.BL || {};
         this._svFly = false;
         if (r.ok) {
           this.rev = r.rev; this.diaBase = r.diamonds; if (r.torre && r.torre.length) setTimeout(() => this.towerPrize(r.torre), 0); // v751: prêmio da Torre semanal
+          if (r.rank && r.rank.length) setTimeout(() => this.rankPrize(r.rank), 0); // v760: 1º do ranking semanal
           if (this.state === s) { const extra = Math.max(0, sent - s.diamonds); s.diamonds = Math.max(0, r.diamonds - extra); } // gasto feito enquanto salvava entra no próximo save; saldo inventado volta ao do servidor
           this.emit("resources");
         } else if (r.status === 409) { this.emit("cloudConflict"); return; }
@@ -707,6 +708,7 @@ window.BL = window.BL || {};
       this.save(); this.recEnd(res); this.emit("matchEnd", res); this.emit("tower", res);
       clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 3000); },
     towerPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("supermagico"); const msg = `TORRE SEMANAL: você ficou em ${x.pos}º na semana ${x.semana}! Baú Super Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v751: o servidor manda quando você fica no top 3
+    rankPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("magico"); const msg = `RANKING SEMANAL: você foi o 1º na semana ${x.semana}! Baú Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v760 (Mickey): só o 1º da semana ganha, sem título
     huntToday() { const HU = C.HUNT, s = this.state; if (!HU || !s) return null; const d = this.dayKey(); if (s.hunt && s.hunt.day === d) return s.hunt; // v751 (Mickey): sorteia a caça do dia para o Ato atual
       const bossIds = C.MAPS.map((m) => m.boss && m.boss.charId).filter(Boolean), pool = BL.CHARACTERS.filter((c) => !bossIds.includes(c.id)); if (!pool.length) return null;
       s.hunt = { day: d, id: U.pick(pool).id, map: s.progress.map || 0, done: false }; return s.hunt; },

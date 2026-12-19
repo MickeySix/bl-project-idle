@@ -4653,7 +4653,7 @@
   // v732 (Mickey 2026-12-15) · Ranking REAL do servidor (força dos 4 titulares, BL.teamPower): Semana (quanto a força cresceu desde segunda 00h),
   // Temporada (no mês, igual ao Game Pass) e Geral (maior força já alcançada). Funções ranking_lista / ranking_pos (migração 008).
   const rkFace = (n) => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const o = {}; C.FACE_PARTS.forEach((f, i) => { const k = (h >>> (i * 5)) % f.items.length; o[f.id] = f.id === "extra" && k % 3 ? 0 : k; }); return o; };
-  const RK_TABS = [["semana", "Semana", "Quem mais cresceu em força desde segunda"], ["temporada", "Temporada", "Quem mais cresceu em força neste mês"], ["geral", "Geral", "A maior força já alcançada"], ["torre", "Torre", "Melhor andar da semana na Torre. Top 3 ganham o Baú Super Mágico"]]; // v751
+  const RK_TABS = [["semana", "Semana", "Quem mais cresceu em força desde segunda. O 1º da semana ganha um Baú Mágico"], ["temporada", "Temporada", "Quem mais cresceu em força neste mês"], ["geral", "Geral", "A maior força já alcançada"], ["torre", "Torre", "Melhor andar da semana na Torre. Top 3 ganham o Baú Super Mágico"]]; // v751
   const rkUi = { tipo: "semana", cache: {} };
   async function rkRpc(fn, body) { const O = C.ONLINE; if (!O || !O.on || !O.url || !O.key) return null;
     try { const r = await fetch(`${O.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: O.key, Authorization: `Bearer ${O.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
