@@ -1598,6 +1598,19 @@ window.BL = window.BL || {};
     },
     mkSync() { const m = this.mkRead(); if (this.mkSettle(m)) this.mkWrite(m); return m; },
     mkBusy(uid) { const s = this.state; return [s.active, s.bench, s.wildcard && s.wildcard.slots, s.exped && s.exped.cur, s.bossRun].some((x) => x && JSON.stringify(x).includes(`"${uid}"`)); },
+    // v759 (Mickey): repetido (outro igual no elenco) pode ser vendido por Gold. IV nunca muda.
+    dupCan(uid) { const s = this.state, p = s.roster.find((x) => x.uid === uid); if (!p) return { ok: false };
+      const val = C.SELL_DUP[p.rarity] || C.SELL_DUP.comum, twin = s.roster.some((x) => x !== p && x.charId === p.charId);
+      if (!twin) return { ok: false, val, msg: "Só dá para vender quando você tem outro igual." };
+      if (this.mkBusy(p.uid)) return { ok: false, val, msg: `${p.name} está em uso (time, reservas, Wildcard, Expedição ou Boss).` };
+      if (s.roster.length <= 4) return { ok: false, val, msg: "Você precisa ficar com pelo menos 4 jogadores." };
+      return { ok: true, val }; },
+    dupSell(uid) { const s = this.state, p = s.roster.find((x) => x.uid === uid), c = this.dupCan(uid); if (!c.ok) return { ok: false, msg: c.msg || "Não dá." };
+      s.roster = s.roster.filter((x) => x !== p); (s.teamSets || []).forEach((t, i) => { if (Array.isArray(t)) s.teamSets[i] = t.filter((u) => u !== p.uid); });
+      if (Array.isArray(s.bossTeam)) s.bossTeam = s.bossTeam.filter((u) => u !== p.uid); if (s.trainSides) ["a", "b"].forEach((k) => { if (Array.isArray(s.trainSides[k])) s.trainSides[k] = s.trainSides[k].filter((u) => u !== p.uid); });
+      Object.values(p.items || {}).forEach((id) => { if (typeof id === "string") s.inventory.push(id); }); // itens voltam para a Mochila
+      s.gold += c.val; this.save(); this.emit("roster"); this.emit("gold");
+      return { ok: true, msg: `${p.name} vendido por ${c.val} Gold.` }; },
     mkGoods() { // o que dá para anunciar: jogadores fora de uso e itens da Mochila (os que a Loja deixa vender)
       const s = this.state, c = this.cons(), inv = {}; s.inventory.forEach((id) => { inv[id] = (inv[id] || 0) + 1; });
       const items = [];

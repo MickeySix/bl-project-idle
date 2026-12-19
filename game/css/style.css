@@ -6046,3 +6046,7 @@ body { background: #0a1022 !important; }
 .bo-desafios:empty { display: none; }
 .bo-desafios .mp-hunt, .bo-desafios .mp-tower { margin: 0; padding: 10px 14px; border-radius: 12px; }
 .bo-desafios .mp-hunt b, .bo-desafios .mp-tower b { font-size: 14px; }
+/* v759: fragmentos no menu de clique direito */
+.cx-menu .cx-sep { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: 5px 4px; }
+.cx-menu .cx-info { padding: 4px 10px 6px; font: 600 12px var(--f-body, sans-serif); color: #ffd23f; }
+.cx-menu button:disabled { opacity: .4; cursor: default; background: none !important; }
