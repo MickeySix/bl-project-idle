@@ -6050,3 +6050,7 @@ body { background: #0a1022 !important; }
 .cx-menu .cx-sep { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: 5px 4px; }
 .cx-menu .cx-info { padding: 4px 10px 6px; font: 600 12px var(--f-body, sans-serif); color: #ffd23f; }
 .cx-menu button:disabled { opacity: .4; cursor: default; background: none !important; }
+/* v761 · evento de fim de semana (Chefes e Raids) */
+.bo-desafios .mp-wkev { border-color: rgba(255,77,109,.45); background: linear-gradient(135deg, rgba(255,77,109,.14), rgba(15,23,46,.6)); }
+.bo-desafios .mp-wkev small { color: #ff8da1; }
+.bo-desafios .mp-wkev.on b { color: #ff4d6d; }

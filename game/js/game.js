@@ -708,6 +708,9 @@ window.BL = window.BL || {};
       this.save(); this.recEnd(res); this.emit("matchEnd", res); this.emit("tower", res);
       clearTimeout(this.nextT); this.nextT = setTimeout(() => this.startMatch(), 3000); },
     towerPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("supermagico"); const msg = `TORRE SEMANAL: você ficou em ${x.pos}º na semana ${x.semana}! Baú Super Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v751: o servidor manda quando você fica no top 3
+    wkEvent() { const W = C.WEEKEND; if (!W) return null; const d = new Date(Date.now() - 3 * 36e5), on = W.days.includes(d.getUTCDay()); // v761: fim de semana em Brasília
+      const sat = new Date(d.getTime() - ((d.getUTCDay() + 1) % 7) * 864e5), key = sat.toISOString().slice(0, 10), s = this.state, e = s.wkEv && s.wkEv.wk === key ? s.wkEv : { wk: key, got: 0 };
+      return { on, key, got: e.got, max: W.max, e }; },
     rankPrize(list) { if (!Array.isArray(list) || !list.length) return; list.forEach((x) => { this.addChest("magico"); const msg = `RANKING SEMANAL: você foi o 1º na semana ${x.semana}! Baú Mágico no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🏆 ${msg}`); }); this.save(); }, // v760 (Mickey): só o 1º da semana ganha, sem título
     huntToday() { const HU = C.HUNT, s = this.state; if (!HU || !s) return null; const d = this.dayKey(); if (s.hunt && s.hunt.day === d) return s.hunt; // v751 (Mickey): sorteia a caça do dia para o Ato atual
       const bossIds = C.MAPS.map((m) => m.boss && m.boss.charId).filter(Boolean), pool = BL.CHARACTERS.filter((c) => !bossIds.includes(c.id)); if (!pool.length) return null;
@@ -987,6 +990,7 @@ window.BL = window.BL || {};
       if (r.win && boss && Math.random() < C.COFRE_BOSS) { s.inventory.push("tr-cofre-pres"); this.pushLog("Cofre do Presidente! Foi para a Mochila", "steal"); } // v527
       if (r.win && this.online && BL.Online) BL.Online.drop().then((d) => { if (!d || !d.ok || !d.got || !this.state) return; this.diaBase += d.got; this.state.diamonds = (this.state.diamonds || 0) + d.got; this.pushLog(`DIAMANTE! Caiu ${d.got} Diamante na vitória`, "steal"); this.emit("toast", `◆ Caiu ${d.got} Diamante na vitória!`); this.emit("resources"); }); // v712: conta online, sorteio no servidor
       else if (r.win && C.DIAMOND_DROP && Math.random() < C.DIAMOND_DROP.win) { s.diamonds = (s.diamonds || 0) + C.DIAMOND_DROP.n; this.pushLog(`DIAMANTE! Caiu ${C.DIAMOND_DROP.n} Diamante na vitória`, "steal"); this.emit("toast", `◆ Caiu ${C.DIAMOND_DROP.n} Diamante na vitória!`); } // v680
+      if (r.win && !this.state.training && C.WEEKEND) { const we = this.wkEvent(); if (we.on && we.got < we.max && Math.random() < C.WEEKEND.chance) { this.state.wkEv = { wk: we.key, got: we.got + 1 }; this.addChest(C.WEEKEND.chest); const msg = `EVENTO DE FIM DE SEMANA: caiu o ${C.CHEST_KINDS[C.WEEKEND.chest].name}! Está no Espólios.`; this.pushLog(msg, "steal"); this.emit("toast", `🎉 ${msg}`); } } // v761
       this.rivalEnd(r, boss); // v750 (Mickey): Rival
       if (r.win && Math.random() < C.CHEST_ON_WIN) this.addChest("azul"); // v265: baú azul só na vitória
       if (r.win && Math.random() < C.CHEST_EPIC_ON_WIN) this.addChest("epico"); // v380
@@ -1422,7 +1426,7 @@ window.BL = window.BL || {};
     // v267 · todos os baús vão para state.chests (janela Espólios): "padrao" = comum, "azul" = raro; limite por tipo
     blueChests: [],
     addChest(kind) {
-      const s = this.state, CP = C.CHEST_PITY; if (CP && CP.lendario && !(C.CHEST_KINDS[kind] || {}).buy) { /* v741: baú comprado não conta */ if (kind === "lendario") s.chestPity = 0; else if ((s.chestPity = (s.chestPity || 0) + 1) >= CP.lendario) { kind = "lendario"; s.chestPity = 0; this.pushLog("Sorte do baú cheia: este baú virou Lendário!", "steal"); } } // v708 (Mickey): sorte garantida do Baú Lendário
+      const s = this.state, CP = C.CHEST_PITY; if (CP && CP.lendario && !(C.CHEST_KINDS[kind] || {}).buy && !(C.CHEST_KINDS[kind] || {}).ev) { /* v741: baú comprado não conta */ if (kind === "lendario") s.chestPity = 0; else if ((s.chestPity = (s.chestPity || 0) + 1) >= CP.lendario) { kind = "lendario"; s.chestPity = 0; this.pushLog("Sorte do baú cheia: este baú virou Lendário!", "steal"); } } // v708 (Mickey): sorte garantida do Baú Lendário
       const ch = { id: Math.random().toString(36).slice(2, 9), kind };
       s.chests.push(ch); this.save();
       this.emit("chest", ch);
@@ -1619,6 +1623,7 @@ window.BL = window.BL || {};
       Object.entries(inv).forEach(([id, n]) => { const it = BL.anyItem(id); if (it) items.push({ key: "q:" + id, id, n, name: it.name, rarity: it.rarity }); });
       Object.entries(C.CONSUMABLES).forEach(([id, q]) => { if (c[id] > 0) items.push({ key: "c:" + id, id, n: c[id], name: q.name, rarity: "comum" }); });
       Object.entries(C.SUPPLIES).forEach(([id, q]) => { if (c[id] > 0 && !q.dia && !q.wc) items.push({ key: "s:" + id, id, n: c[id], name: q.name, rarity: q.rarity || "comum" }); });
+      Object.entries(C.CHEST_KINDS).forEach(([k, q]) => { const n = q.trade ? s.chests.filter((c) => c.kind === k).length : 0; if (n) items.push({ key: "b:" + k, id: k, n, name: q.name, rarity: "lendario" }); }); // v761: baú de evento é negociável
       return { players: s.roster.map((p) => ({ p, busy: this.mkBusy(p.uid) })), items };
     },
     mkPost(o) { // o = { kind: "player"|"item", ref (uid ou key), qty, mode: "fixo"|"leilao", price, cur: "gold"|"dia", hours }
@@ -1634,7 +1639,7 @@ window.BL = window.BL || {};
         if (Array.isArray(s.bossTeam)) s.bossTeam = s.bossTeam.filter((u) => u !== p.uid); if (s.trainSides) ["a", "b"].forEach((k) => { if (Array.isArray(s.trainSides[k])) s.trainSides[k] = s.trainSides[k].filter((u) => u !== p.uid); });
         data = JSON.parse(JSON.stringify(p)); name = p.name; key = "p:" + p.charId;
       } else { const g = this.mkGoods().items.find((x) => x.key === o.ref); qty = Math.floor(+o.qty || 1); if (!g || !(qty >= 1) || qty > g.n) return { ok: false, msg: "Você não tem essa quantidade." };
-        const [k, id] = o.ref.split(":"); if (k === "q") for (let i = 0; i < qty; i++) s.inventory.splice(s.inventory.indexOf(id), 1); else { const c = this.cons(); c[id] -= qty; if (s.stealArm === id && !c[id]) s.stealArm = null; }
+        const [k, id] = o.ref.split(":"); if (k === "b") for (let i = 0; i < qty; i++) { const j = s.chests.findIndex((c) => c.kind === id); if (j >= 0) s.chests.splice(j, 1); } else if (k === "q") for (let i = 0; i < qty; i++) s.inventory.splice(s.inventory.indexOf(id), 1); else { const c = this.cons(); c[id] -= qty; if (s.stealArm === id && !c[id]) s.stealArm = null; }
         item = o.ref; name = g.name; key = o.ref; }
       const now = Date.now(), l = { id: "L" + ++m.seq, seller: me, sellerName: this.mkName(), kind: o.kind, key, item, data, qty, name, mode: o.mode === "leilao" ? "leilao" : "fixo", price, cur, start: now, end: now + hours * 36e5, end0: now + hours * 36e5, bids: [], status: "open" };
       m.list.push(l); this.mkLog(m, me, `Anunciou ${qty > 1 ? qty + "× " : ""}${name} (${l.mode === "leilao" ? "leilão" : "preço fixo"}, ${price} ${cur === "dia" ? "◆" : "Gold"})`); this.mkWrite(m);
@@ -1686,7 +1691,7 @@ window.BL = window.BL || {};
       m.inbox[me] = box.filter((r) => { if (only && r.id !== only) return true; n++;
         if (r.kind === "cash") { if (r.cur === "dia") s.diamonds = (s.diamonds || 0) + r.amt; else s.gold += r.amt; }
         else if (r.kind === "player" && r.data) { const p = JSON.parse(JSON.stringify(r.data)); if (s.roster.some((x) => x.uid === p.uid)) p.uid = "mk" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); s.roster.push(p); }
-        else if (r.item) { const [k, id] = r.item.split(":"); if (k === "q") for (let i = 0; i < (r.qty || 1); i++) s.inventory.push(id); else c[id] = (c[id] || 0) + (r.qty || 1); }
+        else if (r.item) { const [k, id] = r.item.split(":"); if (k === "b") for (let i = 0; i < (r.qty || 1); i++) this.addChest(id); else if (k === "q") for (let i = 0; i < (r.qty || 1); i++) s.inventory.push(id); else c[id] = (c[id] || 0) + (r.qty || 1); }
         return false; });
       if (n) { this.mkWrite(m); this.save(); this.emit("resources"); this.emit("cons"); }
       return n;

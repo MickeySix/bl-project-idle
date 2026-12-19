@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "760";
+BL.BUILD = "761";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1223,6 +1223,7 @@ BL.CONFIG = {
     // Sem Master Contract, Treino Particular, livro, habilidade ou bebida; não contam para a Sorte do Baú Lendário. n = itens por baú; sub = insumos da Fazenda (quantidade e peso por raridade). Números são proposta do Claude.
     gigante: { name: "Baú Gigante", gold: [200, 450], n: 15, /* v742 (Mickey: é pago, tem que valer a pena): 8 → 15 itens, insumos 4-6 → 8-12, Gold maior; chances iguais */ weights: { comum: 60, incomum: 30, raro: 9.5, epico: 0.5, lendario: 0 }, sub: { n: [8, 12], w: { comum: 70, incomum: 30 } }, buy: { dia: 40, month: 10 } },
     supermagico: { name: "Baú Super Mágico", gold: [1000, 2000], n: 5, /* v751 (Mickey): prêmio do top 3 da Torre semanal (só o servidor entrega) */ weights: { comum: 0, incomum: 0, raro: 30, epico: 50, lendario: 20 } },
+    evento: { name: "Baú do Fim de Semana", gold: [500, 1000], n: 4, /* v761 (Mickey): exclusivo do evento de fim de semana, bem raro; dá para vender no Leilão e no RMT */ weights: { comum: 0, incomum: 0, raro: 40, epico: 45, lendario: 15 }, ev: true, trade: true },
     magico: { name: "Baú Mágico", gold: [200, 400], n: 3, /* v742: 2 → 3 itens */ weights: { comum: 0, incomum: 15, raro: 50, epico: 30, lendario: 5 }, buy: { dia: 80, month: 5 } },
   },
   CHEST_EPIC_ON_WIN: 0.06,   // v380: chance de baú épico ao vencer (fora do treino)
@@ -1274,6 +1275,8 @@ BL.CONFIG = {
   // v750 (Mickey): 20 títulos de jogador pelo estilo e pelo que ele fez no seu time (p.rec). k = chave do registro, n = quanto precisa; tier maior aparece no card.
   // chaves: m partidas, w vitórias, g gols, a assistências, d dribles, p passes, st roubadas, mvp craque, h jogos com 3+ gols, cs jogos sem sofrer gol, bw Boss vencidos, rw rivais vencidos, duo vitórias com o mesmo companheiro, conv % de gols por chute (com 100+ chutes), sh chutes
   // v759 (Mickey): repetido pode ser vendido por Gold (clique direito no PC). IV nunca muda (Mickey).
+  // v761 (Mickey): evento de fim de semana (sábado e domingo, horário de Brasília): cada vitória tem chance de dar o Baú do Fim de Semana, no máximo max por fim de semana
+  WEEKEND: { days: [6, 0], chance: 0.003, max: 1, chest: "evento" },
   SELL_DUP: { comum: 40, incomum: 80, raro: 200, epico: 500, lendario: 1200, despertado: 2500 },
   // v751 (Mickey): Caça do dia. Todo dia um personagem (fora dos Boss) é sorteado para o Ato em que você está; em partida normal desse Ato ele aparece como adversário com chance p.
   // Vem no máximo na raridade rarity (Mickey: não pode ser "roubado", forte demais) e a chance base de roubar ele é × steal. Roubou, a caça do dia acaba.

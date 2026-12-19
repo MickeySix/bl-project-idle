@@ -40,11 +40,11 @@ window.BL = window.BL || {};
       if (Array.isArray(s.bossTeam)) s.bossTeam = s.bossTeam.filter((u) => u !== p.uid); if (s.trainSides) ["a", "b"].forEach((k) => { if (Array.isArray(s.trainSides[k])) s.trainSides[k] = s.trainSides[k].filter((u) => u !== p.uid); });
       return { data: JSON.parse(JSON.stringify(p)), name: p.name, key: "p:" + p.charId, qty: 1 }; }
     const g = G.mkGoods().items.find((x) => x.key === o.ref), qty = Math.floor(+o.qty || 1); if (!g || !(qty >= 1) || qty > g.n) return { err: "Você não tem essa quantidade." };
-    const [k, id] = o.ref.split(":"); if (k === "q") for (let i = 0; i < qty; i++) s.inventory.splice(s.inventory.indexOf(id), 1); else { const c = G.cons(); c[id] -= qty; if (s.stealArm === id && !c[id]) s.stealArm = null; }
+    const [k, id] = o.ref.split(":"); if (k === "b") for (let i = 0; i < qty; i++) { const j = s.chests.findIndex((c) => c.kind === id); if (j >= 0) s.chests.splice(j, 1); } else if (k === "q") for (let i = 0; i < qty; i++) s.inventory.splice(s.inventory.indexOf(id), 1); else { const c = G.cons(); c[id] -= qty; if (s.stealArm === id && !c[id]) s.stealArm = null; }
     return { item: o.ref, name: g.name, key: o.ref, qty, rarity: g.rarity }; }
   function give(r) { const s = G.state, c = G.cons();
     if (r.kind === "player" && r.data) { const p = JSON.parse(JSON.stringify(r.data)); if (s.roster.some((x) => x.uid === p.uid)) p.uid = "rm" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); s.roster.push(p); }
-    else if (r.item) { const [k, id] = r.item.split(":"); if (k === "q") for (let i = 0; i < (r.qty || 1); i++) s.inventory.push(id); else c[id] = (c[id] || 0) + (r.qty || 1); } }
+    else if (r.item) { const [k, id] = r.item.split(":"); if (k === "b") for (let i = 0; i < (r.qty || 1); i++) G.addChest(id); else if (k === "q") for (let i = 0; i < (r.qty || 1); i++) s.inventory.push(id); else c[id] = (c[id] || 0) + (r.qty || 1); } }
   function post(o) { const m = sync(), k = me(), price = Math.round((+String(o.price || "").replace(",", ".") || 0) * 100) / 100;
     if (m.list.filter((l) => l.seller === k && (l.status === "open" || l.status === "reserved")).length >= R().maxListings) return { ok: false, msg: `Você já tem ${R().maxListings} anúncios ativos.` };
     if (!(price >= R().min && price <= R().max)) return { ok: false, msg: `O preço precisa ficar entre ${brl(R().min)} e ${brl(R().max)}.` };
@@ -87,6 +87,7 @@ window.BL = window.BL || {};
   const ui = { tab: "mercado", cat: "player", q: "", pmin: "", pmax: "", lmin: "", lmax: "", rar: "", shiny: "", pos: "", sort: "novos", scat: "player", sq: "", sheet: "", price: {}, qty: {}, pix: "", saq: "" };
   const TABS = [["mercado", "Mercado"], ["vender", "Vender"], ["meus", "Meus anúncios"], ["compras", "Compras e entregas"], ["carteira", "Carteira"]];
   function itemArt(ref) { const [k, id] = String(ref || "").split(":"), it = k === "q" ? BL.anyItem(id) : C.CONSUMABLES[id] || C.SUPPLIES[id];
+    if (k === "b") return `<img class="rm-px" src="img/baus/bau-${id}.png?v=${BL.BUILD}" alt="">`; // v761: baú de evento
     if (BL.IT2 && BL.IT2[id] != null) return BL.it2Art(id); if (BL.WC_SPR && BL.WC_SPR[id] != null && BL.wcArt) return BL.wcArt(id);
     if (k !== "q") return `<img class="rm-px" src="img/loja/${id}.png?v=${BL.BUILD}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'rm-emo',textContent:'${(it && it.icon) || "📦"}'}))">`;
     return BL.itemSvg(it) || `<span class="rm-emo">🎁</span>`; }
@@ -94,7 +95,7 @@ window.BL = window.BL || {};
   const posOf = (p) => C.POSITIONS.find((x) => x.id === p.position) || { short: "", name: "" };
   function stats3(l) { if (l.kind === "player" && l.data) { const p = l.data, r = BL.rarity(p.rarity); return `<div class="rm-st"><span><small>IV total</small><b>${ivTot(p)}<em>/${ivMax()}</em></b></span><span><small>Nature</small><b>${esc(p.nature)}</b></span><span><small>Raridade</small><b style="color:${r.color}">${esc(r.name)}</b></span></div>`; }
     const [k, id] = String(l.item || l.key).split(":"), it = (k === "q" ? BL.anyItem(id) : C.CONSUMABLES[id] || C.SUPPLIES[id]) || {}, r = BL.rarity(it.rarity || l.rarity || "comum");
-    return `<div class="rm-st"><span><small>Quantidade</small><b>${l.qty || 1}</b></span><span><small>Tipo</small><b>${k === "q" ? "Equipamento" : "Consumível"}</b></span><span><small>Raridade</small><b style="color:${r.color}">${esc(r.name)}</b></span></div>`; }
+    return `<div class="rm-st"><span><small>Quantidade</small><b>${l.qty || 1}</b></span><span><small>Tipo</small><b>${k === "q" ? "Equipamento" : k === "b" ? "Baú" : "Consumível"}</b></span><span><small>Raridade</small><b style="color:${r.color}">${esc(r.name)}</b></span></div>`; }
   function card(l, foot) { const p = l.kind === "player" && l.data; return `<div class="rm-card ${p && p.shiny ? "shiny" : ""}">${p && p.shiny ? `<em class="rm-shy">✦ Shiny</em>` : ""}<div class="rm-art">${art(l)}</div>
       <div class="rm-nm"><b>${l.qty > 1 ? l.qty + "× " : ""}${esc(l.name)}</b>${p ? `<small>NV. ${p.level}</small>` : ""}</div>${p ? `<div class="rm-tags"><span>${esc(posOf(p).name)}</span>${p.shiny ? "<span class='gold'>Shiny</span>" : ""}</div>` : ""}${stats3(l)}${foot}</div>`; }
   function marketHtml(m) { const k = me(), open = m.list.filter((l) => l.status === "open" || (l.status === "reserved")), sold = m.list.filter((l) => l.status === "sold");
