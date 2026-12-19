@@ -2774,13 +2774,19 @@
     const cm = document.createElement("div"); cm.className = "cx-menu"; cm.hidden = true; document.body.appendChild(cm);
     const close = () => { cm.hidden = true; };
     document.addEventListener("contextmenu", (e) => {
-      const el = e.target.closest && e.target.closest("[data-ev], [data-bench-uid]"); if (!el || !G.state) return;
-      const uid = el.dataset.ev || el.dataset.benchUid, mine = G.state.roster.find((p) => p.uid === uid);
+      const el = e.target.closest && e.target.closest("[data-ev], [data-bench-uid], [data-pc-pick], [data-pc-drag]"); if (!el || !G.state) return;
+      const uid = el.dataset.ev || el.dataset.benchUid || el.dataset.pcPick || el.dataset.pcDrag, mine = G.state.roster.find((p) => p.uid === uid);
       const p = mine || (G.player && G.player(uid)) || (G.enemyBench || []).find((x) => x.uid === uid); if (!p && !mine) return;
       e.preventDefault();
       const opts = [["Ver status e EV", () => MODALS.ev(uid)]];
       if (mine) { opts.push(["Ver no PC", () => document.querySelector('.dock-menu [data-open="players"]')?.click()]); opts.push(["Equipar itens (Mochila)", () => document.querySelector('.rail [data-float="mochila"]')?.click()]); }
-      cm.innerHTML = `<div class="cx-h">${esc((p || mine).name)}</div>` + opts.map(([t], i) => `<button type="button" data-cx="${i}">${t}</button>`).join("");
+      if (mine && C.SELL_DUP) { // v759 (Mickey): repetido pode ser vendido por Gold; IV nunca muda
+        const dc = G.dupCan(uid), ivT = (q) => C.STATS.reduce((a, k) => a + (q.stats[k] || 0), 0), twins = G.state.roster.filter((x) => x !== mine && x.charId === mine.charId);
+        opts.push(["sep", null]);
+        if (twins.length) opts.push(["info", `IVs deste: ${ivT(mine)}/186 · melhor outro igual: ${Math.max(...twins.map(ivT))}/186`]);
+        opts.push([`Vender repetido (+${dc.val || 0} Gold)`, () => { const r = G.dupSell(uid); toast(r.msg, r.ok ? "gold" : ""); if (r.ok && pcUi.sel === uid) pcUi.sel = null; if (currentModal === "PC do treinador") MODALS.players(); }, !dc.ok, dc.ok ? "Some do elenco; os itens dele voltam para a Mochila" : dc.msg]);
+      }
+      cm.innerHTML = `<div class="cx-h">${esc((p || mine).name)}</div>` + opts.map(([t, f, off, tip], i) => t === "sep" ? `<hr class="cx-sep">` : t === "info" ? `<div class="cx-info">${f}</div>` : `<button type="button" data-cx="${i}"${off ? " disabled" : ""}${tip ? ` title="${esc(tip)}"` : ""}>${t}</button>`).join("");
       cm._opts = opts; cm.hidden = false;
       const w = cm.offsetWidth, h = cm.offsetHeight; cm.style.left = Math.min(e.clientX, innerWidth - w - 8) + "px"; cm.style.top = Math.min(e.clientY, innerHeight - h - 8) + "px";
     });

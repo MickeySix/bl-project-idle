@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "758";
+BL.BUILD = "759";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1273,6 +1273,8 @@ BL.CONFIG = {
   // Vencer dá o baú chest[n] (n = vezes que você venceu, o último se repete) e ele volta mais forte depois; perder mantém o desafio. Nomes e times inventados (sem marca de clube real).
   // v750 (Mickey): 20 títulos de jogador pelo estilo e pelo que ele fez no seu time (p.rec). k = chave do registro, n = quanto precisa; tier maior aparece no card.
   // chaves: m partidas, w vitórias, g gols, a assistências, d dribles, p passes, st roubadas, mvp craque, h jogos com 3+ gols, cs jogos sem sofrer gol, bw Boss vencidos, rw rivais vencidos, duo vitórias com o mesmo companheiro, conv % de gols por chute (com 100+ chutes), sh chutes
+  // v759 (Mickey): repetido pode ser vendido por Gold (clique direito no PC). IV nunca muda (Mickey).
+  SELL_DUP: { comum: 40, incomum: 80, raro: 200, epico: 500, lendario: 1200, despertado: 2500 },
   // v751 (Mickey): Caça do dia. Todo dia um personagem (fora dos Boss) é sorteado para o Ato em que você está; em partida normal desse Ato ele aparece como adversário com chance p.
   // Vem no máximo na raridade rarity (Mickey: não pode ser "roubado", forte demais) e a chance base de roubar ele é × steal. Roubou, a caça do dia acaba.
   // v751 (Mickey): Torre semanal. Partidas seguidas no modo do Ato atual, cada andar com adversários lv0 + (andar - 1) × lv níveis acima da média do seu time; a energia NÃO volta entre os andares (só +rest).
