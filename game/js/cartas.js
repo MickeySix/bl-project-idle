@@ -3,7 +3,11 @@
 // Os efeitos vêm de C.TCARDS[].fx (config.js). Ganchos no engine.js: cmul, drain, chute, duelo, desarme, gol, intervalo, passo.
 window.BL = window.BL || {};
 (function () {
-  const C = BL.CONFIG, BY = {}; (C.TCARDS || []).forEach((c) => (BY[c.id] = c)); BL.TCARD = BY;
+  const C = BL.CONFIG, BY = {};
+  // v765 (Mickey): na Torre as habilidades viram cartas (rara = Ouro, épica = Prismática, lendária = Lendária); Nv 1/2/3 da carta = Nv 1/5/10 da habilidade. Os dois times podem pegar
+  if (C.SKILL_DEF && C.TCARDS && !C.TCARDS.some((c) => c.skill)) { const TT = { raro: "ouro", epico: "prisma", lendario: "lenda" };
+    Object.keys(C.SKILL_DEF).forEach((id) => { const d = C.SKILL_DEF[id]; C.TCARDS.push({ id: "sk-" + id, t: TT[d.rar] || "ouro", n: d.name, d: `Habilidade do time (Nv X): ${d.desc || ""}`, v: (C.TOWER.skLv || [1, 5, 10]).map(String), skill: id, fx: {} }); }); }
+  (C.TCARDS || []).forEach((c) => (BY[c.id] = c)); BL.TCARD = BY;
   const NOSCALE = new Set(["shield", "cancel", "law", "blackout", "slots", "luck", "nemesis", "retry", "noDrainLast", "share"]);
   const val = (a, lv) => (Array.isArray(a) ? a[Math.max(0, Math.min(a.length - 1, lv - 1))] : a);
   const M = {

@@ -6117,3 +6117,14 @@ body.tw-on #goalBar { display: none !important; }
 .twl-r em { font: 800 11px var(--f-body); font-style: normal; color: #0a1022; background: var(--twc); padding: 1px 6px; border-radius: 6px; }
 .twl-r p { grid-column: 1 / -1; margin: 0; font: 600 12px/1.35 var(--f-body); color: #c9d6f5; }
 .twl-r p b { font: 800 12px var(--f-body); color: var(--twc); }
+/* v765 (Mickey): na Torre a tela mostra só o jogo, o placar, as informações da partida, o radar, os jogadores, Ver cartas e SAIR */
+body.tw-on .topbar, body.tw-on .dock, body.tw-on .rail, body.tw-on #floats, body.tw-on #myBenchPanel, body.tw-on #enemyBenchPanel, body.tw-on #tsPanel, body.tw-on #demoBar, body.tw-on .panel-fase { display: none !important; }
+.tw-badge { cursor: default; }
+.tw-badge:hover { scale: 1; }
+.tw-badge button { font: 800 11px var(--f-body); font-style: normal; color: #fff; padding: 3px 10px; border-radius: 999px; border: 0; cursor: pointer; transition: scale .18s cubic-bezier(.2,1.4,.4,1), background .15s !important; }
+.tw-badge button:hover { scale: 1.06; }
+.tw-badge button:active { scale: .95; }
+.tw-see { background: #e8233f; }
+.tw-quit { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.tw-quit:hover { background: rgba(255,255,255,.22); }
+body.tw-on .app { grid-template-rows: 1fr !important; align-content: center; }
