@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "765";
+BL.BUILD = "766";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1282,7 +1282,7 @@ BL.CONFIG = {
   // Vem no máximo na raridade rarity (Mickey: não pode ser "roubado", forte demais) e a chance base de roubar ele é × steal. Roubou, a caça do dia acaba.
   // v751 (Mickey): Torre semanal. Partidas seguidas no modo do Ato atual, cada andar com adversários lv0 + (andar - 1) × lv níveis acima da média do seu time; a energia NÃO volta entre os andares (só +rest).
   // Perdeu, a subida acaba. Cada andar vencido dá gold × andar de Gold (sem XP, EV nem roubo). Vale o melhor andar da semana (segunda 00h de Brasília) no ranking; os top 3 da semana ganham o Baú Super Mágico (servidor, migração 009).
-  TOWER: { lvPct: 0.5, lvStep: 0.1, rest: 100, skLv: [1, 5, 10], /* v765: carta de habilidade Nv 1/2/3 = habilidade Nv 1/5/10 */ /* v764 (Mickey): o oponente começa com 50% do nível do seu time e ganha +10% do seu nível a cada andar (seu 100: 50, 60, 70...; no 6º andar empata, depois passa) */ gold: 40, cap: 300,
+  TOWER: { lvPct: 0.5, lvStep: 0.1, myStep: 0.08, lives: 5, swap: 0.3, /* v766 (Mickey): seu time +8% por andar; média de 15 a 20 andares. No 4×4 até o time bem mais forte perde ~1 em 7, então a subida tem 5 vidas (simulação: média ~15, 10% passam do 22º; escolhendo as cartas pela raridade, sem montar build). swap = chance de 2 jogadores trocarem de vaga */ rest: 100, skLv: [1, 5, 10], /* v765: carta de habilidade Nv 1/2/3 = habilidade Nv 1/5/10 */ /* v764 (Mickey): o oponente começa com 50% do nível do seu time e ganha +10% do seu nível a cada andar (seu 100: 50, 60, 70...; no 6º andar empata, depois passa) */ gold: 40, cap: 300,
     // v762 (Mickey): 3 entradas grátis a cada 24 h (dia de Brasília), depois cada entrada custa entryDia (~R$2). Cartas: escolhe 1 de offer a cada andar vencido, até slots diferentes, Nv máx lvMax.
     free: 3, entryDia: 20, slots: 10, lvMax: 3, offer: 3, pickSec: 20,
     odds: { prata: [62, 48], ouro: [28, 34], prisma: [9, 12], lenda: [1, 6] }, oddsTo: 100, // chance no andar 1 → no andar oddsTo (linear)
