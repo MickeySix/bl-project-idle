@@ -1597,10 +1597,11 @@ window.BL = window.BL || {};
         if (e.alaDef && dp(e.x) > dp(b.owner.x) - OD.ahead) sp *= OD.sprint; }
       // v455 (Mickey): com o jogo calmo, meu time tende para as posições do Meu time (com a bola / sem a bola)
       const msh = this.myShapes && this.myShapes[t];
-      if (msh && !this.training && e.slot != null && this.time - this.hotT > C.CALM_T && b.owner && !b.owner.gk && b.owner !== e && !(b.pass && b.pass.to === e) && !["press", "box", "close", "chase", "runTo", "slide", "double", "go", "watch", "diag", "last", "fixoDuel", "alaFixo"].includes(e.mode)) {
+      const SS = C.SMART_SHAPE && this.smartOn(t) ? C.SMART_SHAPE : null, calm = this.time - this.hotT > C.CALM_T; // v769 (Mickey): forma da formação também no lance quente, andando com a bola
+      if (msh && !this.training && e.slot != null && (calm || SS) && b.owner && !b.owner.gk && b.owner !== e && !(b.pass && b.pass.to === e) && !["press", "box", "close", "chase", "runTo", "slide", "double", "go", "watch", "diag", "last", "fixoDuel", "alaFixo"].includes(e.mode)) {
         const RQ = b.owner.team === t && this.ps(t), ph = RQ && RQ.rot ? Math.floor(this.time / RQ.rot) % 3 : 0, sl = RQ && RQ.triRot ? (this.triPerm && this.triPerm[t] ? this.triPerm[t][e.slot] : e.slot) : RQ && RQ.shuffle && RQ.rot ? this.shufSlot(t, e.slot, Math.floor(this.time / RQ.rot)) : ph === 1 ? [0, 1, 3, 2][e.slot] : ph === 2 ? [0, 2, 1, 3][e.slot] : e.slot; // v597 (Mickey): Equilíbrio = rotação entre as posições
         const sh = b.owner.team === t ? msh.com : msh.sem, q = sh && sh[b.owner.team === t ? sl : e.slot]; // v493: o inimigo também tem o Com a bola (padrão) · v458
-        if (q) { const k = C.SHAPE_PULL * (b.owner.team === t ? ((this.ps(t) || {}).free ?? 1) : 1), /* v599: ataque livre */ ax = this.ownGoalX(t) + d * q[0] * W, ay = q[1] * H; tx += (ax - tx) * k; ty += (ay - ty) * k; }
+        if (q) { const k = C.SHAPE_PULL * (b.owner.team === t ? ((this.ps(t) || {}).free ?? 1) : 1), /* v599: ataque livre */ ax = U.clamp(this.ownGoalX(t) + d * q[0] * W + (SS ? (b.x - W / 2) * SS.sx : 0), 40, W - 40), ay = U.clamp(q[1] * H + (SS ? (b.y - H / 2) * SS.sy : 0), 40, H - 40), kk = calm ? k : k * SS.hotK; tx += (ax - tx) * kk; ty += (ay - ty) * kk; }
       }
       // v632 (Mickey, livro de futsal): bola no pé = losango do 3x1 que anda com a bola; quem ocupa cada vaga muda a cada passe pelo rodízio da posse (fsTurn)
       const FS = (this.ps(t) || {}).futsal;
@@ -1789,6 +1790,8 @@ window.BL = window.BL || {};
       this.field(t).forEach((m) => { if (m !== e && m.stun <= 0) opts.push({ v: { pass: m }, w: (m === vis ? 1 + this.ifx(e).freePass : 1) * pz * (0.7 + passe / 25) * ((m.x - e.x) * d > 0 ? 1.5 : attackHalf ? 0.2 : 0.6) * (this.openness(m) > 70 ? 1.2 : 0.5) * (!this.isAtk(e) && this.isAtk(m) ? 1.6 : 1) * (this.laneBlocked(e, m) ? 0.2 : 1) }); });
       if (clear) opts.forEach((op) => { if (op.v.pass) op.w *= (op.v.pass.x - e.x) * d > 80 ? 0.15 : 0.02; });
       { const SG = this.smartOn(t) && C.SMART_TEAM.gg, r = e.tabTo; if (SG && r && this.time - (e.tabT ?? -9) < SG.t && r.stun <= 0 && (r.x - e.x) * d > 20 && !this.laneBlocked(e, r) && this.openness(r) > SG.open) opts.forEach((op) => { if (op.v && op.v.pass === r) op.w *= SG.back; }); } // v749 (Mickey): tabela de verdade, devolve para quem tocou e correu
+      { const SC = this.smartOn(t) && C.SMART_SHAPE; if (SC) { const og = this.goalX(t), gd = (m) => hyp(og - m.x, H / 2 - m.y), mine = gd(e), open = this.x1Lane(e); // v769 (Mickey): chuta com o caminho livre, toca para quem está melhor para chutar
+        opts.forEach((op) => { if (op.v === "shoot") op.w *= open ? SC.shotOpen : SC.shotBlock; else if (op.v && op.v.pass) { const m = op.v.pass; if (!m.gk && gd(m) < mine - 40 && gd(m) < 360 && this.x1Lane(m) && !this.laneBlocked(e, m)) op.w *= SC.passShot; } }); } }
       if (wingGoing) opts.forEach((op) => { if (op.v && op.v.pass) op.w *= SD.wing.passK; }); // livre: só toca se for para alguém bem à frente
       if (!this.training && blocked && !clear && distGoal > 420 && distO < 90 && !this.gkLock[t]) opts.push({ v: "back", w: 0.45 + passe / 40 }); // v603: goleiro que já soltou a bola não recebe de novo
       // Oblivion: lançamento longo para quem está esperando lá na frente (o jeito de um time todo defensivo chegar ao gol)
@@ -2874,6 +2877,9 @@ window.BL = window.BL || {};
         const dup = mates.find((m) => !busy.includes(m.mode) && m.goalTx != null && hyp(m.goalTx - tx, m.goalTy - ty) < M.dup);
         if (dup) { const gx = og, free = opp.filter((o) => o !== own && Math.abs(o.x - gx) < W * M.half && hyp(tx - o.x, ty - o.y) > M.r && !mates.some((m) => m.goalTx != null && hyp(m.goalTx - o.x, m.goalTy - o.y) < M.r)).sort((p1, p2) => Math.abs(p1.x - gx) - Math.abs(p2.x - gx))[0];
           if (free && hyp(free.x - e.x, free.y - e.y) <= hyp(free.x - dup.x, free.y - dup.y)) { const a = Math.atan2(H / 2 - free.y, gx - free.x); tx = free.x + Math.cos(a) * 30; ty = free.y + Math.sin(a) * 30; e.mode = "switch"; return { x: tx, y: ty }; } } }
+      const LN = C.SMART_SHAPE && C.SMART_SHAPE.lane; // v769 (Mickey): quem não vai no bote fecha a linha de passe do portador para o homem dele
+      if (LN && e.mode !== "outlet") { const man = opp.filter((o) => o !== own).sort((p1, p2) => hyp(p1.x - tx, p1.y - ty) - hyp(p2.x - tx, p2.y - ty))[0];
+        if (man && hyp(man.x - tx, man.y - ty) < LN.r) { const lx = own.x + (man.x - own.x) * LN.u, ly = own.y + (man.y - own.y) * LN.u; tx += (lx - tx) * LN.k; ty += (ly - ty) * LN.k; } }
       if (S.block && e.mode !== "outlet" && dep(tx) - dep(b.x) > W * S.block.gap) tx = b.x + d * W * S.block.gap; // bloco recua junto
       return { x: tx, y: ty };
     }
