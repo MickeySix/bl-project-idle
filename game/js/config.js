@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "771";
+BL.BUILD = "772";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1457,9 +1457,11 @@ BL.CONFIG = {
     patience: { shotW: 0.3, side: 1.4, carry: 0.8 }, // Bola no pé: girar a bola
     weak: { k: 1.3 }, // Equilibrado: atacar o lado fraco
     box: { x: 280, y: 110, near: 60, post: 45, edge: 230, k: 0.6 }, // ocupar a área: 1º pau, 2º pau, entrada da área
+    contain: { gap: 85 }, // v772: no bloco baixo (1-3-1 sem pressão no campo deles) o mais perto acompanha o portador a 85 px
+    guard: { zone: 0.45, lane: 70, k: 0.4 }, // v772 (Mickey: marcação): bola perto da área sem ninguém no caminho do gol = o defensor livre mais perto fecha (ponto a 40% do portador para o gol)
     form: { trap: { wall: 120, r: 220, gap: 34 }, slide: 0.3 }, // 2-2 armadilha na ala · 3-1 linha que escorrega
   },
-  SMART_SHAPE: { sx: 0.25, sy: 0.3, hotK: 0.45, lane: { r: 140, u: 0.55, k: 0.35 }, shotOpen: 1.35, shotBlock: 0.7, passShot: 1.5 }, // v769 (Mickey: bonecos mais espertos, com base nas formações com e sem bola; 2×2 ao 4×4, os dois times, goleiro igual): sx/sy = quanto a forma anda com a bola; hotK = puxada para a forma no lance quente (× SHAPE_PULL); lane = fecha a linha de passe; shotOpen/shotBlock = chute com caminho livre/fechado; passShot = passe para quem está melhor para chutar
+  SMART_SHAPE: { defFar: 0.6, markModes: ["cover", "boxCover", "fixoZone", "fixo2x1", "fixoMark", "alaMark2", "double", "switch", "trap", "hold", "mark", "track", "sweep"], /* v772 (Mickey: marcação sem sentido): no lance quente a forma Sem a bola só puxa com a bola a mais de 60% do campo do nosso gol */ sx: 0.25, sy: 0.3, hotK: 0.45, lane: { r: 140, u: 0.55, k: 0.35 }, shotOpen: 1.35, shotBlock: 0.7, passShot: 1.5 }, // v769 (Mickey: bonecos mais espertos, com base nas formações com e sem bola; 2×2 ao 4×4, os dois times, goleiro igual): sx/sy = quanto a forma anda com a bola; hotK = puxada para a forma no lance quente (× SHAPE_PULL); lane = fecha a linha de passe; shotOpen/shotBlock = chute com caminho livre/fechado; passShot = passe para quem está melhor para chutar
   SMART_TEAM: { space: { every: 0.35, r: 75, crowd: 120, cap: 170, lane: 70, pull: 0.25, fwd: 0.15 }, gg: { p: 0.35, t: 1.6, run: 150, back: 6, open: 80 }, mark: { r: 90, dup: 60, half: 0.6 }, block: { gap: 0.42, safe: 60 } },
   X1: { mercy: true, /* v693 (Mickey): 4 gols de vantagem também encerram o 1×1 */ fol: { run: 1.2, runR: 0.8, drib: 4, shot: 8, push: 4, blade: 7, rec: 10, low: 30, lowPen: 3, lowRun: 0.85 },
     speed: 1.31, // v688 (Mickey: 1×1 monótono, +0,25 na velocidade; era 1,06) // v565 (Mickey): 8% mais lento que a v563 (1,15 × 0,92) · v563: X1 15% mais rápido (o relógio compensa, a duração não muda)

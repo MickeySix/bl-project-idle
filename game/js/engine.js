@@ -1350,7 +1350,7 @@ window.BL = window.BL || {};
         const CVY = !this.training && C.COVER && C.COVER.fixoYield;
         if (CVY && presser && presser.fixo) { const fd = hyp(presser.x - c.x, presser.y - c.y), alt = mates.filter((m) => m !== presser && !m.pivo && hyp(m.x - c.x, m.y - c.y) < fd + CVY).sort((p, q) => hyp(p.x - c.x, p.y - c.y) - hyp(q.x - c.x, q.y - c.y))[0]; if (alt) presser = alt; }
         // Muralha (bloco baixo): ninguém sai para pressionar enquanto a bola está no campo deles
-        if (this.styles[t] && this.styles[t].press === 0 && Math.abs(c.x - gx) > W * 0.55 && !(presser && presser.pivo && mk && mk.pivoR && hyp(c.x - presser.x, c.y - presser.y) < mk.pivoR)) presser = null; // v458: o Pivô do 3-1 defensivo incomoda perto do meio
+        if (this.styles[t] && this.styles[t].press === 0 && Math.abs(c.x - gx) > W * 0.55 && !(presser && presser.pivo && mk && mk.pivoR && hyp(c.x - presser.x, c.y - presser.y) < mk.pivoR)) { if (presser && C.BRAIN && C.BRAIN.contain && this.brainOn(t)) presser.lowT = this.time; else presser = null; } // v772 (Mickey: o portador andava livre): no bloco baixo o mais perto acompanha de longe, sem bote · v458: o Pivô do 3-1 defensivo incomoda perto do meio
         if (presser === e) {
           // marcar: ficar entre o portador e o próprio gol, colar e dar o bote
           let ang = Math.atan2(H / 2 - c.y, gx - c.x);
@@ -1598,8 +1598,9 @@ window.BL = window.BL || {};
         if (e.alaDef && dp(e.x) > dp(b.owner.x) - OD.ahead) sp *= OD.sprint; }
       // v455 (Mickey): com o jogo calmo, meu time tende para as posições do Meu time (com a bola / sem a bola)
       const msh = this.myShapes && this.myShapes[t];
-      const SS = C.SMART_SHAPE && this.smartOn(t) ? C.SMART_SHAPE : null, calm = this.time - this.hotT > C.CALM_T; // v769 (Mickey): forma da formação também no lance quente, andando com a bola
-      if (msh && !this.training && e.slot != null && (calm || SS) && b.owner && !b.owner.gk && b.owner !== e && !(b.pass && b.pass.to === e) && !["press", "box", "close", "chase", "runTo", "slide", "double", "go", "watch", "diag", "last", "fixoDuel", "alaFixo"].includes(e.mode)) {
+      const calm = this.time - this.hotT > C.CALM_T, SS = C.SMART_SHAPE && this.smartOn(t) && (calm || (b.owner && b.owner.team === t) || (b.owner && Math.abs(b.x - this.ownGoalX(t)) > W * (C.SMART_SHAPE.defFar || 0))) ? C.SMART_SHAPE : null; // v772: defendendo perto do gol, a forma não puxa quem está marcando // v769 (Mickey): forma da formação também no lance quente, andando com a bola
+      const markNear = C.SMART_SHAPE && this.smartOn(t) && b.owner && b.owner.team !== t && Math.abs(b.x - this.ownGoalX(t)) < W * (C.SMART_SHAPE.defFar || 0) && (C.SMART_SHAPE.markModes || []).includes(e.mode); // v772: perto do nosso gol, quem está marcando não sai da marcação para voltar à forma
+      if (msh && !markNear && !this.training && e.slot != null && (calm || SS) && b.owner && !b.owner.gk && b.owner !== e && !(b.pass && b.pass.to === e) && !["press", "box", "close", "chase", "runTo", "slide", "double", "go", "watch", "diag", "last", "fixoDuel", "alaFixo"].includes(e.mode)) {
         const RQ = b.owner.team === t && this.ps(t), ph = RQ && RQ.rot ? Math.floor(this.time / RQ.rot) % 3 : 0, sl = RQ && RQ.triRot ? (this.triPerm && this.triPerm[t] ? this.triPerm[t][e.slot] : e.slot) : RQ && RQ.shuffle && RQ.rot ? this.shufSlot(t, e.slot, Math.floor(this.time / RQ.rot)) : ph === 1 ? [0, 1, 3, 2][e.slot] : ph === 2 ? [0, 2, 1, 3][e.slot] : e.slot; // v597 (Mickey): Equilíbrio = rotação entre as posições
         const sh = b.owner.team === t ? msh.com : msh.sem, q = sh && sh[b.owner.team === t ? sl : e.slot]; // v493: o inimigo também tem o Com a bola (padrão) · v458
         if (q) { const k = C.SHAPE_PULL * (b.owner.team === t ? ((this.ps(t) || {}).free ?? 1) : 1), /* v599: ataque livre */ ax = U.clamp(this.ownGoalX(t) + d * q[0] * W + (SS ? (b.x - W / 2) * SS.sx : 0), 40, W - 40), ay = U.clamp(q[1] * H + (SS ? (b.y - H / 2) * SS.sy : 0), 40, H - 40), kk = calm ? k : k * SS.hotK; tx += (ax - tx) * kk; ty += (ay - ty) * kk; }
@@ -2883,7 +2884,7 @@ window.BL = window.BL || {};
           if (free && hyp(free.x - e.x, free.y - e.y) <= hyp(free.x - dup.x, free.y - dup.y)) { const a = Math.atan2(H / 2 - free.y, gx - free.x); tx = free.x + Math.cos(a) * 30; ty = free.y + Math.sin(a) * 30; e.mode = "switch"; return { x: tx, y: ty }; } } }
       { const q = this.brainDef && this.brainDef(e, tx, ty, own); if (q) { if (q.ret) return { x: U.clamp(q.x, 40, W - 40), y: U.clamp(q.y, 40, H - 40) }; tx = q.x; ty = q.y; } } // v770: defesa por formação (cerebro.js)
       const LN = C.SMART_SHAPE && C.SMART_SHAPE.lane; // v769 (Mickey): quem não vai no bote fecha a linha de passe do portador para o homem dele
-      if (LN && e.mode !== "outlet") { const man = opp.filter((o) => o !== own).sort((p1, p2) => hyp(p1.x - tx, p1.y - ty) - hyp(p2.x - tx, p2.y - ty))[0];
+      if (LN && e.mode !== "outlet" && Math.abs(b.x - og) > W * (C.SMART_SHAPE.defFar || 0) && !(this.lastMen && this.lastMen[t] && this.lastMen[t].e === e)) { /* v772: perto do gol não sai do lado do gol para fechar passe */ const man = opp.filter((o) => o !== own).sort((p1, p2) => hyp(p1.x - tx, p1.y - ty) - hyp(p2.x - tx, p2.y - ty))[0];
         if (man && hyp(man.x - tx, man.y - ty) < LN.r) { const lx = own.x + (man.x - own.x) * LN.u, ly = own.y + (man.y - own.y) * LN.u; tx += (lx - tx) * LN.k; ty += (ly - ty) * LN.k; } }
       if (S.block && e.mode !== "outlet" && dep(tx) - dep(b.x) > W * S.block.gap) tx = b.x + d * W * S.block.gap; // bloco recua junto
       return { x: tx, y: ty };

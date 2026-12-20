@@ -70,6 +70,7 @@ window.BL = window.BL || {};
       const cd = Math.hypot(og - c.x, H / 2 - c.y), back = (c.vx || 0) * this.dir(c.team) < -J.backV, wall = Math.min(c.y, H - c.y) < J.wall;
       const trig = this.time - (c.recvT ?? -9) < J.recv || back || wall || cd < J.goal || e.bjT > e.bjMax || (c.energy ?? 100) < J.tired;
       let o2 = trig ? off : Math.max(off, J.gap), sp = 1;
+      if (e.lowT === this.time && B.contain) o2 = Math.max(off, B.contain.gap); // bloco baixo: acompanha a uns passos, fechando o caminho, sem dar o bote
       if (sk === "blitz" && trig && (c.x - og) * d > BL.FIELD.W * 0.5) sp = J.blitzSp; // A2: gatilho = pressão forte no campo deles
       let x = c.x + Math.cos(ang) * o2, y = c.y + Math.sin(ang) * o2;
       if (sk === "toque" && J.inside) y += Math.sign(H / 2 - c.y || 1) * J.inside; // Q1: fecha o meio, empurra para a lateral
@@ -78,7 +79,8 @@ window.BL = window.BL || {};
     // defesa sem a bola por formação (chamado em smartPos, defendendo)
     brainDef(e, tx, ty, own) {
       const B = C.BRAIN, F = B && B.form, t = e.team; if (!F || !this.brainOn(t)) return null;
-      const H = BL.FIELD.H, sk = this.styleKey[t];
+      const H = BL.FIELD.H, W = BL.FIELD.W, sk = this.styleKey[t];
+      const GD = B.guard; if (GD) { const g = this.brainGuard(t, own); if (g && g.e === e) { e.mode = "guard"; return { ret: true, x: g.x, y: g.y }; } } // ninguém fecha o caminho do gol: o mais perto livre fecha
       if (sk === "toque" && F.trap && Math.min(own.y, H - own.y) < F.trap.wall) { // Q2: armadilha na ala (2 contra 1)
         const mates = this.field(t).filter((m) => !m.gk && m.stun <= 0 && m.mode !== "press");
         const me = mates.filter((m) => m.mode !== "outlet").sort((a, b) => Math.hypot(a.x - own.x, a.y - own.y) - Math.hypot(b.x - own.x, b.y - own.y))[0];
@@ -95,6 +97,15 @@ window.BL = window.BL || {};
       const runners = this.field(t).filter((m) => m !== own && !m.gk && m.role !== "def" && m.stun <= 0).sort((a, b) => Math.abs(gx - a.x) - Math.abs(gx - b.x));
       const i = runners.indexOf(e); if (i < 0 || i >= spots.length) return null;
       return { x: U.clamp(tx + (spots[i][0] - tx) * A.k, 40, W - 40), y: U.clamp(ty + (spots[i][1] - ty) * A.k, 40, H - 40) };
+    },
+    brainGuard(t, own) { // um por quadro por time
+      const GD = C.BRAIN.guard, G = (this.bGuard ||= [{}, {}])[t]; if (G.T === this.time) return G.r; G.T = this.time; G.r = null;
+      const W = BL.FIELD.W, H = BL.FIELD.H, gx = this.ownGoalX(t), dc = Math.abs(gx - own.x); if (dc > W * GD.zone) return null;
+      const D = this.field(t).filter((m) => !m.gk && m.stun <= 0), onLine = (m) => Math.abs(gx - m.x) < dc && Math.abs(m.y - (own.y + (H / 2 - own.y) * (Math.abs(own.x - m.x) / Math.max(1, dc)))) < GD.lane;
+      if (D.some(onLine)) return null;
+      const px = own.x + (gx - own.x) * GD.k, py = own.y + (H / 2 - own.y) * GD.k;
+      const busy = ["press", "close", "chase", "runTo", "slide", "double", "go", "diag", "tri", "combo", "last", "fixoDuel", "alaFixo", "recov", "box", "boxCover", "carry", "cort", "parede", "outlet"], c = D.filter((m) => !busy.includes(m.mode)).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
+      if (c) G.r = { e: c, x: px, y: py }; return G.r;
     },
     brainDribFail(e, o) { if (!e || !o || !C.BRAIN || !C.BRAIN.learn) return; const k = o.p.uid || o.p.id; e.dribFail = e.dribFail || {}; e.dribFail[k] = (e.dribFail[k] || 0) + 1; },
   };
