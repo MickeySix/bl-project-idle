@@ -496,7 +496,7 @@ window.BL = window.BL || {};
       if (this.gymFight && this.gymFight.name) this.enemyTeam = this.gymFight.name;
       if (this.clanFight && this.clanFight.name) this.enemyTeam = this.clanFight.name; // v624
       if (this.pvpFight && this.pvpFight.name) this.enemyTeam = this.pvpFight.name; // v630
-      if (this.towerFight) { const T = C.TOWER, t = this.tower(), base = Math.max(this.towerBase(), 1 - T.lv0), lv = Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, Math.round(base + T.lv0 + (t.run - 1) * T.lv))); // v751 (Mickey): Torre semanal
+      if (this.towerFight) { const T = C.TOWER, t = this.tower(), base = this.towerBase(), lv = Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, Math.round(base * (T.lvPct + T.lvStep * (t.run - 1))))); // v751 (Mickey): Torre semanal
         this.goldTeam = false; const sq = this.towerSquads(base, lv); mine = sq[0]; this.enemies = sq[1]; this.enemyBench = sq[2]; this.enemy = this.enemies[0]; } // v762 (Mickey): 4×4 com jogadores sorteados, fora da posição às vezes
       { const HU = C.HUNT, h = !this.towerFight && this.huntToday(); this.huntFight = false; // v751 (Mickey): Caça do dia
         if (HU && h && !h.done && h.map === s.progress.map && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue() && !this.enemies.some((e) => e.charId === h.id) && Math.random() < HU.p) {
