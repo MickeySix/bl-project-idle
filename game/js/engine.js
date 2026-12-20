@@ -2587,6 +2587,7 @@ window.BL = window.BL || {};
       const own = this.tri3V(t, i), pressed = distO < TC.pressed;
       const wait = (e.heldT || 0) < TC.hold || (!pressed && (e.heldT || 0) < TC.holdMax && hyp(r.x - this.tri3V(t, S.mem.indexOf(r)).x, r.y - this.tri3V(t, S.mem.indexOf(r)).y) > TC.ready);
       if (wait) { e.mode = "carry"; e.tx = own.x; e.ty = own.y; e.think = 0.08; return true; }
+      if (TC.brk && S.k >= TC.brk.from && (distO < TC.brk.near || (bl(r) && bl(S.mem[pv]) && Math.random() < TC.brk.shut) || Math.random() < TC.brk.p)) { T3.st = null; return false; } // v771 (Mickey: "forçada demais"): a triangulação quebra sozinha (linhas fechadas, marcador em cima ou do nada depois de 2 passes) e o jogo segue normal
       if (flip) S.dir = -S.dir; S.cx += d * TC.adv; S.ang += S.dir * TC.spin; this.tri3C(S, t);
       const v0 = this.tri3V(t, S.mem.indexOf(r)), v = { x: r.x + (v0.x - r.x) * TC.lead, y: r.y + (v0.y - r.y) * TC.lead }, lob = bl(r); S.k++; T3.p++; // passe no caminho de quem recebe até a ponta nova; linha fechada: toque por cima do marcador
       this.kickTo(e, v.x, v.y, TC.sp, TC.err, { kind: "pass", to: r, lob });
