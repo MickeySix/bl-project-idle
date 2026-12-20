@@ -1374,6 +1374,7 @@ window.BL = window.BL || {};
             e.jkT += dt; const cg = hyp(this.goalX(c.team) - c.x, H / 2 - c.y);
             if (!(e.jkT > e.jkMax || this.folLow(c) || (this.x1ShotOk(c, cg) && this.x1Lane(c)))) { jk = true; off = Math.max(off, JK.gap); } }
           if (!hold) { tx = c.x + Math.cos(ang) * off; ty = c.y + Math.sin(ang) * off; }
+          if (!jk && this.brainPress) { const q = this.brainPress(e, c, ang, off, hold, dt); if (q) { tx = q.x; ty = q.y; sp *= q.sp; } } // v770 (Mickey): bote na hora certa
           if ((e.x - c.x) * d > 40) sp *= 1.12; // ficou para trás na jogada: volta correndo de verdade
           e.mode = "press";
           // v188 · 1×1: correndo atrás de quem roubou, chega perto e se joga no carrinho (arriscado: se errar, fica no chão)
@@ -1962,6 +1963,7 @@ window.BL = window.BL || {};
       { const Q = this.ps(t); if (Q && (Q.drib || Q.wall || Q.trick || Q.shot)) opts.forEach((op) => { op.w *= op.v === "shoot" ? Q.shot || 1 : op.v === "carry" ? Q.drib || 1 : op.v === "wall" ? Q.wall || 1 : op.v === "chapeu4" || op.v === "vaca4" ? Q.trick || 1 : op.v === "back" ? Q.gkBack ?? 1 : op.v && op.v.hax ? Q.hax || 1 : op.v && op.v.pass && !op.v.long ? Q.pass || 1 : 1; if (Q.fixoPivo && e.fixo && op.v && op.v.pass && op.v.pass.pivo) op.w *= Q.fixoPivo; if (Q.streak && op.v === "shoot" && this.pStreak && this.pStreak[t] >= Q.streak.min) op.w *= Q.streak.shotW; /* v619 (Mickey): plays setadas quase não ligam direto do Fixo para o Pivô */ }); }
       { const Q = this.ps(t), HS = Q && Q.haxSelf, wy = Math.min(e.y, H - e.y); if (HS && !X1 && this.rplays && this.rplays[t] && !e.gk && o && wy < HS.wall && distO < HS.near && (o.x - e.x) * d > -20 && Math.abs(this.goalX(t) - e.x) > HS.goal) opts.push({ v: "haxSelf", w: HS.w }); } { const BQ = this.ps(t), BS = BQ && BQ.backSelf, SB = C.HAXBALL && C.HAXBALL.selfBack, dgB = Math.abs(this.goalX(t) - e.x); if (BS && SB && !X1 && this.rplays && this.rplays[t] && (e.pivo || e.alaOf) && dgB < SB.maxX && dgB > SB.spot[0] + 20) opts.push({ v: "backSelf", w: BS }); } /* v632 (Mickey): bola no pé faz mais backboard para ele mesmo */ /* v619 (Mickey): bola no pé joga pelas alas com haxball para ele mesmo */ /* v603: bola no pé troca mais passes, mais haxball, quase não recua */ // v596 (Mickey): 3-1 ofensivo = jogo no chão, dribles, jogadas rápidas
       if (e.koFirst && this.time - e.koFirst < 3) { opts.forEach((op) => { if (op.v === "chapeu4" || op.v === "vaca4" || op.v === "wall" || op.v === "haxSelf") op.w = 0; }); if (!opts.some((op) => op.w > 0)) opts.length = 0; } // v632 (Mickey): o primeiro toque da saída de bola não é drible nem bola no espaço
+      if (this.brainDecide) this.brainDecide(e, opts, o, distO, distGoal); // v770 (Mickey): cérebro do portador (cerebro.js)
       if (!opts.length) opts.push({ v: "carry", w: 1 });
       const act = U.weighted(opts);
       if (act === "shoot") { if ((e.pivo || (e.alaOf && C.BOX_PLAY && Math.random() < C.BOX_PLAY.ofBack)) && this.selfBack(e)) return; /* v597: Ala Of também faz back de perto */ return this.shoot(e, distGoal, distO); } // v499: Pivô às vezes faz a backboard para ele mesmo
@@ -2869,6 +2871,7 @@ window.BL = window.BL || {};
               for (let k = -1; k < 8; k++) { const x = U.clamp(tx + (k < 0 ? 0 : Math.cos(k * Math.PI / 4) * SP.r), 40, W - 40), y = U.clamp(ty + (k < 0 ? 0 : Math.sin(k * Math.PI / 4) * SP.r), 40, H - 40);
                 const sc = Math.min(SP.cap, near(x, y)) - (lane(x, y) ? SP.lane : 0) - hyp(x - tx, y - ty) * SP.pull + (x - tx) * d * SP.fwd; if (sc > best) { best = sc; e.spDx = x - tx; e.spDy = y - ty; } } } }
           tx = U.clamp(tx + (e.spDx || 0), 40, W - 40); ty = U.clamp(ty + (e.spDy || 0), 40, H - 40); }
+        { const q = this.brainAtk && this.brainAtk(e, tx, ty, own); if (q) { tx = q.x; ty = q.y; } } // v770: ocupar a área (cerebro.js)
         return { x: tx, y: ty };
       }
       // defendendo
@@ -2877,6 +2880,7 @@ window.BL = window.BL || {};
         const dup = mates.find((m) => !busy.includes(m.mode) && m.goalTx != null && hyp(m.goalTx - tx, m.goalTy - ty) < M.dup);
         if (dup) { const gx = og, free = opp.filter((o) => o !== own && Math.abs(o.x - gx) < W * M.half && hyp(tx - o.x, ty - o.y) > M.r && !mates.some((m) => m.goalTx != null && hyp(m.goalTx - o.x, m.goalTy - o.y) < M.r)).sort((p1, p2) => Math.abs(p1.x - gx) - Math.abs(p2.x - gx))[0];
           if (free && hyp(free.x - e.x, free.y - e.y) <= hyp(free.x - dup.x, free.y - dup.y)) { const a = Math.atan2(H / 2 - free.y, gx - free.x); tx = free.x + Math.cos(a) * 30; ty = free.y + Math.sin(a) * 30; e.mode = "switch"; return { x: tx, y: ty }; } } }
+      { const q = this.brainDef && this.brainDef(e, tx, ty, own); if (q) { if (q.ret) return { x: U.clamp(q.x, 40, W - 40), y: U.clamp(q.y, 40, H - 40) }; tx = q.x; ty = q.y; } } // v770: defesa por formação (cerebro.js)
       const LN = C.SMART_SHAPE && C.SMART_SHAPE.lane; // v769 (Mickey): quem não vai no bote fecha a linha de passe do portador para o homem dele
       if (LN && e.mode !== "outlet") { const man = opp.filter((o) => o !== own).sort((p1, p2) => hyp(p1.x - tx, p1.y - ty) - hyp(p2.x - tx, p2.y - ty))[0];
         if (man && hyp(man.x - tx, man.y - ty) < LN.r) { const lx = own.x + (man.x - own.x) * LN.u, ly = own.y + (man.y - own.y) * LN.u; tx += (lx - tx) * LN.k; ty += (ly - ty) * LN.k; } }
@@ -3032,6 +3036,7 @@ window.BL = window.BL || {};
       { const DM = C.DICE && C.DICE.mom, w = won ? c : e, l = won ? e : c; w.momN = (w.momN || 0) + 1; l.momN = 0; // v559: embalo
  } // v560 (Mickey): sem texto de embalo
       this.skDribWon(c, won);
+      if (!won && this.brainDribFail) this.brainDribFail(c, e); // v770: aprende na partida
       if (this.crd && !won && this.crdDuelWon(c, e, won)) { e.stun = Math.max(e.stun, 0.35); c.duelCd = e.duelCd = 0.9; return; } // v762: Esquiva, Escudo de Energia (fica com a bola)
       if (won && D.lastLine && e.energy > D.lastLine && e.llHalf !== this.half) { // v524: Caneleira Última Linha: o 1º duelo perdido no tempo vira empate
         e.llHalf = this.half; c.stun = 0.35;
