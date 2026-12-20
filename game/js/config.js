@@ -3,7 +3,7 @@
 window.BL = window.BL || {};
 
 // Versão do jogo: sobe a cada publicação. O index.html usa o mesmo número (?v=) para o navegador não usar arquivos velhos.
-BL.BUILD = "768";
+BL.BUILD = "769";
 // v336 · link do Discord oficial (aba Comunidade). Vazio = botão avisa "em breve"
 BL.DISCORD_URL = "https://discord.gg/4uZCr7ewfh"; // v715 (Mickey 2026-11-20)
 
@@ -1440,6 +1440,7 @@ BL.CONFIG = {
     win: ["{n}: \"Tá bom, tá bom... semana que vem eu volto.\"", "{n}: \"Foi sorte! Na próxima não tem pra ninguém.\"", "{n}: \"Respeito. Mas a revanche vem aí.\""],
     lose: ["{n}: \"Falei que ia ser chocolate.\"", "{n}: \"Volta quando aprender a driblar.\"", "{n}: \"Pode tentar de novo, eu tô aqui.\""] },
   MATCH_STARS: { diff: 2, poss: 0.55, per: [0, 0.02, 0.04, 0.07, 0.1, 0.15], mapK: 0.15, diffK: 0.25, over: 40 },
+  SMART_SHAPE: { sx: 0.25, sy: 0.3, hotK: 0.45, lane: { r: 140, u: 0.55, k: 0.35 }, shotOpen: 1.35, shotBlock: 0.7, passShot: 1.5 }, // v769 (Mickey: bonecos mais espertos, com base nas formações com e sem bola; 2×2 ao 4×4, os dois times, goleiro igual): sx/sy = quanto a forma anda com a bola; hotK = puxada para a forma no lance quente (× SHAPE_PULL); lane = fecha a linha de passe; shotOpen/shotBlock = chute com caminho livre/fechado; passShot = passe para quem está melhor para chutar
   SMART_TEAM: { space: { every: 0.35, r: 75, crowd: 120, cap: 170, lane: 70, pull: 0.25, fwd: 0.15 }, gg: { p: 0.35, t: 1.6, run: 150, back: 6, open: 80 }, mark: { r: 90, dup: 60, half: 0.6 }, block: { gap: 0.42, safe: 60 } },
   X1: { mercy: true, /* v693 (Mickey): 4 gols de vantagem também encerram o 1×1 */ fol: { run: 1.2, runR: 0.8, drib: 4, shot: 8, push: 4, blade: 7, rec: 10, low: 30, lowPen: 3, lowRun: 0.85 },
     speed: 1.31, // v688 (Mickey: 1×1 monótono, +0,25 na velocidade; era 1,06) // v565 (Mickey): 8% mais lento que a v563 (1,15 × 0,92) · v563: X1 15% mais rápido (o relógio compensa, a duração não muda)
