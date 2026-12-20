@@ -6091,3 +6091,17 @@ body { background: #0a1022 !important; }
 .bo-desafios .mp-wkev { border-color: rgba(255,77,109,.45); background: linear-gradient(135deg, rgba(255,77,109,.14), rgba(15,23,46,.6)); }
 .bo-desafios .mp-wkev small { color: #ff8da1; }
 .bo-desafios .mp-wkev.on b { color: #ff4d6d; }
+/* v762 (Mickey): partida da Torre bem clara: campo avermelhado, faixa "Torre semanal · Andar N", ícone na barra de cima */
+.topbar .tb-torre { position: relative; border-color: #ff5a6e; }
+.topbar .tb-torre:hover { border-color: #ff9aa6; box-shadow: 0 0 10px rgba(255,90,110,.55); }
+.tb-twn { position: absolute; right: -5px; top: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font: 900 10px/16px var(--f-body); font-style: normal; color: #fff; background: #e8233f; box-shadow: 0 0 0 2px #0a1022; }
+.tb-twn.off { background: #4a5578; }
+body.tw-on .tb-torre { box-shadow: 0 0 12px rgba(255,60,80,.7); }
+body.tw-on #pitch { filter: sepia(.6) saturate(1.4) hue-rotate(-58deg) brightness(.9); }
+body.tw-on .steal-row { visibility: hidden; } /* na Torre não tem roubo */
+body.tw-on .pitch-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at center, rgba(220,30,50,.10) 40%, rgba(150,5,25,.45) 100%); box-shadow: inset 0 0 0 2px rgba(255,70,90,.6), inset 0 0 60px rgba(200,0,30,.35); border-radius: inherit; }
+.tw-badge { position: absolute; left: 14px; top: 12px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border-radius: 999px; background: rgba(40,4,14,.82); border: 1px solid rgba(255,90,110,.7); box-shadow: 0 6px 20px rgba(150,0,20,.45); pointer-events: none; white-space: nowrap; }
+.tw-badge svg { width: 18px; height: 18px; }
+.tw-badge b { font: italic 900 14px var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: #ff8a98; }
+.tw-badge span { font: italic 900 16px var(--f-display); color: #fff; }
+.tw-badge em { font: 700 11px var(--f-body); font-style: normal; color: #d9a3ab; }

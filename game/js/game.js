@@ -119,7 +119,7 @@ window.BL = window.BL || {};
       this.save(); this.emit("teamName");
       return { ok: true, msg: cost ? `Time atualizado por ${cost} Diamantes.` : "Nome e Tag do time salvos." };
     },
-    get map() { return C.MAPS[this.state.progress.map]; },
+    get map() { const m = C.MAPS[this.state.progress.map]; if (!this.towerFight) return m; if (!this.twMap || this.twMap.base !== m) this.twMap = { ...m, base: m, size: 4, boss: null, tower: true }; return this.twMap; }, // v762 (Mickey): a Torre é sempre 4×4, sem Boss
     // Time em campo: os escalados, completando com o elenco. No modo dev, completa com jogadores de teste.
     activePlayers() {
       const s = this.state, size = this.map.size, ros = s.roster.filter((p) => !this.isAway(p.uid)); // v158: quem está em expedição fica fora (v181: e quem está no Boss)
@@ -496,8 +496,8 @@ window.BL = window.BL || {};
       if (this.gymFight && this.gymFight.name) this.enemyTeam = this.gymFight.name;
       if (this.clanFight && this.clanFight.name) this.enemyTeam = this.clanFight.name; // v624
       if (this.pvpFight && this.pvpFight.name) this.enemyTeam = this.pvpFight.name; // v630
-      if (this.towerFight) { const T = C.TOWER, t = this.tower(), avg = mine.reduce((a, p) => a + p.level, 0) / Math.max(1, mine.length), lv = Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, Math.round(avg + T.lv0 + (t.run - 1) * T.lv))); // v751 (Mickey): Torre semanal
-        this.goldTeam = false; this.enemies.concat(this.enemyBench).forEach((e) => (e.level = lv)); }
+      if (this.towerFight) { const T = C.TOWER, t = this.tower(), base = Math.max(this.towerBase(), 1 - T.lv0), lv = Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, Math.round(base + T.lv0 + (t.run - 1) * T.lv))); // v751 (Mickey): Torre semanal
+        this.goldTeam = false; const sq = this.towerSquads(base, lv); mine = sq[0]; this.enemies = sq[1]; this.enemyBench = sq[2]; this.enemy = this.enemies[0]; } // v762 (Mickey): 4×4 com jogadores sorteados, fora da posição às vezes
       { const HU = C.HUNT, h = !this.towerFight && this.huntToday(); this.huntFight = false; // v751 (Mickey): Caça do dia
         if (HU && h && !h.done && h.map === s.progress.map && !this.isBoss() && !s.training && !this.gymFight && !this.clanFight && !this.pvpFight && !this.goldTeam && !this.prologue() && !this.enemies.some((e) => e.charId === h.id) && Math.random() < HU.p) {
           const e0 = this.enemies[0], ord = C.RARITIES.map((r) => r.id), EZ = C.EASY_MODES && C.EASY_MODES[this.map.size]; let rar = BL.rollRarity(e0.level); if (ord.indexOf(rar) > ord.indexOf(HU.rarity)) rar = HU.rarity; if (EZ && ord.indexOf(rar) > ord.indexOf(EZ.maxRarity)) rar = EZ.maxRarity;
@@ -722,7 +722,12 @@ window.BL = window.BL || {};
       for (let i = 0; i < (t.foeOff || 0) && foe.length; i++) foe.splice(Math.floor(Math.random() * foe.length), 1); t.foeOff = 0;
       const all = (t.imp || 0) + (t.fome || 0); if (all > 0 && BL.TCARD) { BL.TCARD._run = { id: "_run", t: "run", n: "Embalo da subida", fx: { st: [["all", all]] } }; my.push({ id: "_run", lv: 1 }); }
       return [my, foe]; },
-    towerCan() { const s = this.state; if (!s || s.training) return "Saia do Treino para subir a Torre."; if (this.gymFight || this.clanFight || this.pvpFight) return "Termine o desafio atual primeiro."; if (this.isBoss && this.isBoss()) return "Termine a partida do Boss primeiro."; if (!this.activePlayers().length) return "Escale seu time."; return ""; },
+    towerBase() { const r = this.state.roster.filter((p) => !p.temp).map((p) => p.level).sort((a, b) => b - a).slice(0, 4); return Math.max(1, Math.round(r.reduce((a, b) => a + b, 0) / Math.max(1, r.length))); }, // v762: nível do seu time na Torre = média dos 4 mais fortes do elenco
+    towerSquads(base, lv) { const bossIds = C.MAPS.map((m) => m.boss && !m.boss.keepPool && m.boss.charId).filter(Boolean), ids = BL.CHARACTERS.filter((c) => !bossIds.includes(c.id)).map((c) => c.id).sort(() => Math.random() - 0.5); // v762 (Mickey): cada andar, os dois times são sorteados do mesmo jeito
+      const mk = (k, l, foe) => { const id = ids[k % ids.length], q = BL.makePlayer(id, { level: l, rarity: BL.rollRarity(base) }); q.temp = true; q.uid = (foe ? "twe" : "tw") + (k % 5); if (foe) { const SM = C.TOWER.sMul || [1, 0, 1], k = Math.min(SM[2], SM[0] + SM[1] * (this.tower().run - 1)); for (const x in q.stats) q.stats[x] = Math.max(1, Math.round(q.stats[x] * k)); if (BL.enemySkills) BL.enemySkills(q, 4, false); } return q; };
+      const shuf = (a) => a.sort(() => Math.random() - 0.5); // a posição de cada um é sorteada: às vezes o atacante joga de fixo
+      return [shuf([0, 1, 2, 3].map((k) => mk(k, base))), shuf([4, 5, 6, 7].map((k) => mk(k, lv, 1))), [8, 9].map((k) => mk(k, lv, 1))]; },
+    towerCan() { const s = this.state; if (!s || s.training) return "Saia do Treino para subir a Torre."; if (this.gymFight || this.clanFight || this.pvpFight) return "Termine o desafio atual primeiro."; return ""; },
     towerStart(pay) { const why = this.towerCan(); if (why) return { ok: false, msg: why }; const T = C.TOWER, t = this.tower(), s = this.state; if (this.towerFight) return { ok: false, msg: "Você já está na Torre." };
       clearTimeout(this.nextT); clearTimeout(this.pmT);
       if (t.run > 0) { this.towerFight = true; if (t.offer && t.offer.length) { this.towerAsk(); return { ok: true, msg: "Escolha sua carta para seguir." }; } this.startMatch(); return { ok: true, msg: `A subida continua: andar ${t.run}!` }; }

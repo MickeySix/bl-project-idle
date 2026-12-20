@@ -1,11 +1,11 @@
 <title>BL PROJECT IDLE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Manrope:wght@400;500;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700;800&family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=762">
-<link rel="stylesheet" href="css/clan.css?v=762">
-<link rel="stylesheet" href="css/rmt.css?v=762">
-<link rel="stylesheet" href="css/gamepass.css?v=762">
-<link rel="stylesheet" href="css/pvp.css?v=762">
+<link rel="stylesheet" href="css/style.css?v=763">
+<link rel="stylesheet" href="css/clan.css?v=763">
+<link rel="stylesheet" href="css/rmt.css?v=763">
+<link rel="stylesheet" href="css/gamepass.css?v=763">
+<link rel="stylesheet" href="css/pvp.css?v=763">
 
 <div class="app" id="app">
   <header class="topbar">
@@ -21,6 +21,7 @@
       <div class="cur" title="Gold"><span class="coin" aria-hidden="true"></span><b id="resGold">0</b><span class="sr">Gold</span></div>
       <div class="cur" title="Diamantes"><svg class="gem" viewBox="0 0 24 18" aria-hidden="true"><path d="M0 7 6 1h12l6 6-12 10.5z" fill="#1a7cff"/><path d="M6 1h12l-2 3.5H8z" fill="#e6fbff"/><path d="M0 7 6 1l2 3.5z" fill="#7fe0ff"/><path d="M24 7 18 1l-2 3.5z" fill="#3fb4ff"/><path d="M0 7 8 4.5h8L24 7z" fill="#b4f1ff"/><path d="M8 4.5h8L12 7z" fill="#e9fdff"/><path d="M0 7h6l6 10.5z" fill="#0c49c4"/><path d="M6 7h4l2 10.5z" fill="#1f8dff"/><path d="M10 7h4l-2 10.5z" fill="#3fd0ff"/><path d="M14 7h4l-6 10.5z" fill="#1876f2"/><path d="M18 7h6L12 17.5z" fill="#0a3594"/><path d="M2 7h20" stroke="#f2feff" stroke-width=".9"/><path d="M0 7 6 1h12l6 6-12 10.5z" fill="none" stroke="#03185a" stroke-width=".6" stroke-linejoin="round"/></svg><b id="resDiamonds">0</b><span class="sr">Diamantes</span></div>
       <button type="button" class="btn btn-hot btn-gem" data-open="buyDiamonds" title="Adicionar Diamantes"><svg class="gem-i" viewBox="0 0 24 18" aria-hidden="true"><path d="M0 7 6 1h12l6 6-12 10.5z" fill="#7fe0ff"/><path d="M6 1h12l-2 3.5H8z" fill="#fff"/><path d="M0 7h24L12 17.5z" fill="#3fb4ff"/><path d="M8 4.5h8L12 17.5z" fill="#c9f6ff"/></svg><span class="gem-t">Adicionar</span><span class="gem-plus" aria-hidden="true">+</span></button>
+      <button type="button" class="tb-ico tb-torre" data-open="torre" title="Torre semanal" aria-label="Torre semanal"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h3v3h3V4h4v3h3V4h3v7l-2 2v13h3v3H7v-3h3V13l-2-2z" fill="#3a0d1c" stroke="#ff5a6e" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 26v-5a2.5 2.5 0 0 1 5 0v5" fill="#ff5a6e"/><rect x="14.6" y="14" width="2.8" height="4" rx="1" fill="#ffd0d6"/></svg><i class="tb-twn" id="tbTwN">3</i></button>
       <button type="button" class="tb-ico tb-search" id="tbSearch" title="Buscar (Ctrl+K)" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       <button type="button" class="tb-ico tb-help" data-open="ajuda" title="Ajuda: objetivos e tutorial" aria-label="Ajuda">?</button>
       <button type="button" class="tb-ico tb-inmenu" hidden data-open="ranking" title="Ranking" aria-label="Ranking"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5h14v6a7 7 0 0 1-14 0z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 8H5a4 4 0 0 0 4 5M23 8h4a4 4 0 0 1-4 5M16 18v5M11 27h10M13 23h6v4h-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -536,16 +537,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/config.js?v=762"></script>
-<script src="js/accounts.js?v=762"></script>
-<script src="js/online.js?v=762"></script>
-<script src="js/database.js?v=762"></script>
-<script src="js/players.js?v=762"></script>
-<script src="js/engine.js?v=762"></script>
-<script src="js/cartas.js?v=762"></script>
-<script src="js/game.js?v=762"></script>
-<script src="js/ui.js?v=762"></script>
-<script src="js/clan.js?v=762"></script>
-<script src="js/rmt.js?v=762"></script>
-<script src="js/gamepass.js?v=762"></script>
-<script src="js/pvp.js?v=762"></script>
+<script src="js/config.js?v=763"></script>
+<script src="js/accounts.js?v=763"></script>
+<script src="js/online.js?v=763"></script>
+<script src="js/database.js?v=763"></script>
+<script src="js/players.js?v=763"></script>
+<script src="js/engine.js?v=763"></script>
+<script src="js/cartas.js?v=763"></script>
+<script src="js/game.js?v=763"></script>
+<script src="js/ui.js?v=763"></script>
+<script src="js/clan.js?v=763"></script>
+<script src="js/rmt.js?v=763"></script>
+<script src="js/gamepass.js?v=763"></script>
+<script src="js/pvp.js?v=763"></script>
