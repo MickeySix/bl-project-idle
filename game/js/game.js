@@ -697,7 +697,7 @@ window.BL = window.BL || {};
     // v264 · dificuldades (C.DIFFICULTIES): a Normal usa a chave antiga do "cleared" (só o número do mapa)
     diff() { return this.state.progress.diff || 0; },
     towerWeek(t) { const d = new Date((t || Date.now()) - 3 * 3600e3), u = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dn = (u.getUTCDay() + 6) % 7; u.setUTCDate(u.getUTCDate() - dn + 3); const y = u.getUTCFullYear(), w1 = new Date(Date.UTC(y, 0, 4)); const w = 1 + Math.round(((u - w1) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7); return `${y}-${String(w).padStart(2, "0")}`; }, // v751: semana ISO no horário de Brasília (igual ao rk_semana do servidor)
-    tower() { const s = this.state, wk = this.towerWeek(); const t = s.torre || (s.torre = { wk, best: 0, run: 0, en: {} }); if (t.wk !== wk) { t.wk = wk; t.best = 0; t.heir = null; } if (!t.my) t.my = []; if (!t.foe) t.foe = []; return t; }, // v751 (Mickey): Torre semanal · v762: cartas (t.my, t.foe)
+    tower() { const s = this.state, wk = this.towerWeek(); const t = s.torre || (s.torre = { wk, best: 0, run: 0, en: {} }); if (t.wk !== wk) { t.wk = wk; t.best = 0; t.heir = null; } if (!t.my) t.my = []; if (!t.foe) t.foe = []; if (t.run > 0 && !this.towerFight && !this.twAlive) { this.twAlive = true; this.towerOver(t); } return t; }, // v767 (Mickey): F5 ou sair do jogo no meio da subida gasta a entrada e zera a subida // v751 (Mickey): Torre semanal · v762: cartas (t.my, t.foe)
     towerEnt() { const t = this.tower(), d = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); if (!t.ent || t.ent.d !== d) t.ent = { d, n: 0 }; return t.ent; }, // v762 (Mickey): 3 entradas grátis por dia (Brasília)
     towerFree() { return Math.max(0, C.TOWER.free - this.towerEnt().n); },
     towerLv(id, deck) { const c = (deck || this.tower().my).find((x) => x.id === id); return c ? c.lv : 0; },
@@ -734,10 +734,10 @@ window.BL = window.BL || {};
     towerCan() { const s = this.state; if (!s || s.training) return "Saia do Treino para subir a Torre."; if (this.gymFight || this.clanFight || this.pvpFight) return "Termine o desafio atual primeiro."; return ""; },
     towerStart(pay) { const why = this.towerCan(); if (why) return { ok: false, msg: why }; const T = C.TOWER, t = this.tower(), s = this.state; if (this.towerFight) return { ok: false, msg: "Você já está na Torre." };
       clearTimeout(this.nextT); clearTimeout(this.pmT);
-      if (t.run > 0) { this.towerFight = true; if (t.offer && t.offer.length) { this.towerAsk(); return { ok: true, msg: "Escolha sua carta para seguir." }; } this.startMatch(); return { ok: true, msg: `A subida continua: andar ${t.run}!` }; }
+      if (t.run > 0) this.towerOver(t);
       const en = this.towerEnt(); let paid = false;
       if (en.n >= T.free) { if (!pay) return { ok: false, need: true, msg: `Suas ${T.free} entradas grátis de hoje acabaram. Outra entrada custa ${T.entryDia} ◆.` }; if ((s.diamonds || 0) < T.entryDia) return { ok: false, msg: `Diamantes insuficientes: a entrada custa ${T.entryDia} ◆.` }; s.diamonds -= T.entryDia; paid = true; }
-      en.n++; t.run = 1; t.en = {}; t.lives = C.TOWER.lives || 1; t.my = t.heir ? [{ id: t.heir.id, lv: t.heir.lv }] : []; t.heir = null; t.foe = []; t.offer = null; t.luck = 0; t.imp = 0; t.fome = 0; t.retry = 0; t.foeOff = 0; t.quit = false;
+      en.n++; this.twAlive = true; t.run = 1; t.en = {}; t.lives = C.TOWER.lives || 1; t.my = t.heir ? [{ id: t.heir.id, lv: t.heir.lv }] : []; t.heir = null; t.foe = []; t.offer = null; t.luck = 0; t.imp = 0; t.fome = 0; t.retry = 0; t.foeOff = 0; t.quit = false;
       this.towerFight = true; this.save(); this.emit("gold"); this.startMatch(); return { ok: true, msg: `Subida da Torre começou: andar 1!${paid ? ` (−${T.entryDia} ◆)` : ""}` }; },
     towerOver(t) { const h = this.towerLv("heranca"), ord = ["prata", "ouro", "prisma", "lenda"], B = BL.TCARD || {}; t.heir = null; // v762: fim da subida (Herança guarda 1 carta para a próxima da semana)
       if (h) { const best = t.my.filter((c) => c.id !== "heranca" && B[c.id]).sort((a, b) => ord.indexOf(B[b.id].t) - ord.indexOf(B[a.id].t) || b.lv - a.lv)[0]; if (best) t.heir = { id: best.id, lv: h }; }
