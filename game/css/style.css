@@ -6105,3 +6105,15 @@ body.tw-on .pitch-wrap::after { content: ""; position: absolute; inset: 0; point
 .tw-badge b { font: italic 900 14px var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: #ff8a98; }
 .tw-badge span { font: italic 900 16px var(--f-display); color: #fff; }
 .tw-badge em { font: 700 11px var(--f-body); font-style: normal; color: #d9a3ab; }
+/* v764 (Mickey): sem missões na tela durante a Torre; faixa da Torre vira botão "Ver cartas" */
+body.tw-on #goalBar { display: none !important; }
+.tw-badge { pointer-events: auto; cursor: pointer; font: inherit; color: inherit; transition: scale .18s cubic-bezier(.2,1.4,.4,1) !important; }
+.tw-badge:hover { scale: 1.04; border-color: #ff9aa6; }
+.tw-see { font: 800 11px var(--f-body); font-style: normal; color: #fff; padding: 2px 8px; border-radius: 999px; background: #e8233f; }
+.twl { display: grid; gap: 6px; }
+.twl-r { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 2px 8px; padding: 8px 10px; border-radius: 10px; background: #0a1022; border: 1px solid color-mix(in srgb, var(--twc) 55%, transparent); }
+.twl-t { font: italic 900 10px var(--f-display); text-transform: uppercase; letter-spacing: .08em; color: var(--twc); }
+.twl-r b { font: italic 900 15px var(--f-display); color: #fff; }
+.twl-r em { font: 800 11px var(--f-body); font-style: normal; color: #0a1022; background: var(--twc); padding: 1px 6px; border-radius: 6px; }
+.twl-r p { grid-column: 1 / -1; margin: 0; font: 600 12px/1.35 var(--f-body); color: #c9d6f5; }
+.twl-r p b { font: 800 12px var(--f-body); color: var(--twc); }
