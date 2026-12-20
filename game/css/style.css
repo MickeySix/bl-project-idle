@@ -6128,3 +6128,4 @@ body.tw-on .topbar, body.tw-on .dock, body.tw-on .rail, body.tw-on #floats, body
 .tw-quit { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .tw-quit:hover { background: rgba(255,255,255,.22); }
 body.tw-on .app { grid-template-rows: 1fr !important; align-content: center; }
+.tw-lives { font-style: normal; font-size: 13px; letter-spacing: 1px; color: #ff4d6d; text-shadow: 0 0 6px rgba(255,60,90,.6); }
