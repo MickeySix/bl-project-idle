@@ -20,12 +20,15 @@ index.html
      database.js  → BL.CHARACTERS, BL.CHAR_BY_ID, BL.ITEMS, BL.ITEM_BY_ID, BL.ITEM_SLOTS, BL.ITEM_RARITY_WEIGHT, BL.SKILLS
      players.js   → BL.util, BL.rarity…, BL.NATURES, BL.makePlayer/Starter/Enemy, BL.baseStat, BL.ev, BL.levelMult, BL.power, BL.teamPower, BL.goalkeeperFor, BL.goalChance, BL.stealChance
      engine.js    → BL.Match (classe), BL.FIELD, BL.spriteImg, BL.fieldSprite
+     cartas.js    → cartas da Torre (métodos crd* em BL.Match.prototype, v762)
+     cerebro.js   → cérebro dos jogadores (métodos brain* em BL.Match.prototype, v770)
      game.js      → BL.Game (objeto G: estado, partida, progressão, save)
      ui.js        → tudo da tela; exporta BL.UI = { renderAll, toast } e BL.sfx
      clan.js      → v624: BL.Clan (Guilda: dados, partidas de Raide/Guerra e a própria tela #clOv)
      rmt.js       → v626: BL.RMT (mercado em reais/Pix entre treinadores e a própria tela #rmOv)
      gamepass.js  → v628: BL.GamePass (passe de temporada: XP, trilhas, missões diárias, auras e a tela #gpOv)
      pvp.js       → v630: BL.PvP (Arena PvP: Ranqueada, Copas do dia, Multi 2x2, histórico e a tela #pvOv; partidas via G.pvpFight)
+     aovivo.js    → v775: BL.Live (PvP ao vivo: convite, canal Realtime, anfitrião simula e convidado desenha espelhado)
 ```
 
 A ordem importa: cada arquivo usa o que os anteriores criaram (`players.js` lê `BL.CONFIG` e `BL.CHAR_BY_ID`; `engine.js` usa `BL.util`, `BL.baseStat` e `BL.levelMult`; `game.js` cria `BL.Match`; `ui.js` amarra tudo).

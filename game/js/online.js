@@ -59,6 +59,12 @@ window.BL = window.BL || {};
         return { ...d, status: r.status, ok: r.ok && d.ok !== false };
       } catch (e) { return { ok: false, status: 0, msg: "Sem conexão com o servidor." }; }
     },
+    // v775: função SQL do banco (convites do PvP ao vivo)
+    async rpc(fn, body) {
+      const t = await O.token(); if (!t) return null;
+      const r = await withTimeout(fetch(`${URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${t}`, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }), 10000);
+      return r.ok ? r.json().catch(() => null) : null;
+    },
     // lê o save da conta (só o próprio, pela regra do banco)
     async load() {
       const t = await O.token(); if (!t) return null;
