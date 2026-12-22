@@ -64,18 +64,25 @@ window.BL = window.BL || {};
 
   // ---------- v726 (Mickey): Amistoso contra o time salvo de outro jogador (servidor, função amistoso). Sem prêmio e sem efeito.
   let amiBusy = false;
-  async function amistoso() { const s = G.state; if (!s) return; if (amiBusy) return; if (s.training) return toast("Saia do treino e vá para um mapa.", "bad");
+  async function amistoso(user) { const s = G.state; if (!s) return; if (amiBusy) return; if (s.training) return toast("Saia do treino e vá para um mapa.", "bad");
     const n = G.map ? G.map.size : 0; if (!n || G.activePlayers().length < n) return toast(`Escale ${n} jogador${n > 1 ? "es" : ""}.`, "bad");
     if (G.gymFight || G.clanFight || G.pvpFight) return toast("Você já está num desafio.", "bad");
     if (!BL.Online || !BL.Online.on || !BL.Online.user()) return toast("O Amistoso precisa de conta online.", "bad");
-    amiBusy = true; render(); const d = await BL.Online.call("amistoso", { size: n }).catch(() => ({ ok: false })); amiBusy = false; render();
+    amiBusy = true; render(); const d = await BL.Online.call("amistoso", user ? { size: n, user } : { size: n }).catch(() => ({ ok: false })); amiBusy = false; render();
     if (!d || !d.ok) return toast((d && d.msg) || "Não achei adversário agora. Tente de novo.", "bad");
     const team = (d.team || []).filter((p) => p && BL.CHAR_BY_ID[p.charId] && p.stats).map((p) => ({ xp: 0, skills: [], ...p, items: { chuteira: null, caneleira: null, camisa: null, ...(p.items || {}) }, rarity: p.rarity || "comum", level: Math.max(1, Math.min(C.PLAYER_MAX_LEVEL, p.level | 0 || 1)) })).slice(0, n);
     if (team.length < n) return toast("O time encontrado está incompleto. Tente de novo.", "bad");
+    if (user) { const p = st(); p.fr = [user].concat((p.fr || []).filter((x) => x !== user)).slice(0, 6); } // v774: últimos amigos desafiados
     const foe = String(d.name || "Treinador").slice(0, 24) + (d.fd ? ` 🏅#${String(d.fd).padStart(3, "0")}` : ""); /* v730: selo Fundador */ go({ kind: "amistoso", size: n, name: `Amistoso · ${foe}`, foe, team }); }
+  // v774 (Mickey: "eu quero jogar contra meu amigo"): desafia um usuário escolhido, com o último time salvo dele
+  function amigo(u) { u = String(u || "").trim().toLowerCase().replace(/^@/, ""); ui.fr = u; if (!/^[a-z0-9_.]{3,16}$/.test(u)) return toast("Digite o nome de usuário do seu amigo.", "bad");
+    if (BL.Online && BL.Online.user() === u) return toast("Esse é você. Digite o usuário do seu amigo.", "bad"); amistoso(u); }
   function amiTab(p) { const n = G.map ? G.map.size : 1, on = BL.Online && BL.Online.on && BL.Online.user();
     return `<section class="pv-card pv-elo"><div class="pv-ring" style="--p:100"><b>${n}×${n}</b><small>modo</small></div><div><h3>🤝 Amistoso</h3><small>Jogue contra o time salvo de outro treinador de verdade, no modo do mapa em que você está. O time dele joga pela IA. Não vale prêmio, XP, roubo nem ranking: é só para testar o seu time.</small></div>
-      <button type="button" class="pv-b go big" data-pv-ami ${on && !amiBusy ? "" : "disabled"}>${amiBusy ? "Procurando..." : "🤝 Procurar adversário"}</button></section>
+      <button type="button" class="pv-b go big" data-pv-ami ${on && !amiBusy ? "" : "disabled"}>${amiBusy ? "Procurando..." : "🎲 Adversário sorteado"}</button></section>
+      ${on ? `<section class="pv-card"><h3>⚔️ Desafiar amigo</h3><small>Digite o nome de usuário dele (o do login). Você joga contra o último time que ele salvou, mesmo se ele estiver offline.</small>
+        <div class="pv-fr"><input type="search" id="pvFr" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usuário do amigo" aria-label="Usuário do amigo" value="${esc(ui.fr || "")}"><button type="button" class="pv-b go" data-pv-fr ${amiBusy ? "disabled" : ""}>${amiBusy ? "Procurando..." : `Desafiar ${n}×${n}`}</button></div>
+        ${(p.fr || []).length ? `<div class="pv-fr">${p.fr.map((u) => `<button type="button" class="pv-b" data-pv-fru="${esc(u)}" ${amiBusy ? "disabled" : ""}>⚔️ ${esc(u)}</button>`).join("")}</div>` : ""}</section>` : ""}
       ${on ? "" : `<section class="pv-card"><p class="pv-mute">O Amistoso precisa de conta online (entre pelo site do jogo).</p></section>`}
       <section class="pv-card"><h3>📜 Últimos amistosos</h3>${p.hist.filter((x) => x.kind === "Amistoso").slice(0, 10).map((x) => `<div class="pv-li"><span class="pv-res ${x.win ? "w" : "l"}">${x.win ? "V" : "D"}</span><div><b>contra ${esc(x.foe)}</b><small>${esc(x.extra || "")}</small></div><span class="pv-sc">${x.sc}<small>${when(x.t)}</small></span></div>`).join("") || `<p class="pv-mute">Nenhum ainda.</p>`}</section>`; }
 
@@ -175,7 +182,7 @@ window.BL = window.BL || {};
     ["🎫", "A sua vez", "Quando chega a sua luta, aparece \"Entrar na partida\" em Ao vivo. A partida é 4×4 de verdade, com o seu time escalado, num mapa 4×4."],
     ["🛡️", "Sua equipe", "Cada copa tem regras (raridade máxima, nível máximo, Shiny). O time precisa seguir a regra na inscrição e em cada luta."],
     ["🎲", "Apostas", "Aposte Gold em quem vence as outras lutas da rodada. Paga conforme a chance de cada lado, e 5% fica com a casa."],
-    ["🎖️", "Ranqueada", "Fila separada das copas: vale ELO e aparece no ranking."], ["⚔️", "Multi 2x2", "Você leva 2 jogadores e a dupla completa com mais 2."], ["🤝", "Amistoso", "Contra o time salvo de outro jogador, no modo do seu mapa. Sem prêmio e sem efeito por enquanto."],
+    ["🎖️", "Ranqueada", "Fila separada das copas: vale ELO e aparece no ranking."], ["⚔️", "Multi 2x2", "Você leva 2 jogadores e a dupla completa com mais 2."], ["🤝", "Amistoso", "Desafie um amigo pelo nome de usuário ou jogue contra um time sorteado, no modo do seu mapa. Sem prêmio."],
     ["🌐", "Por enquanto", "Sem servidor ainda, os outros treinadores são da IA. Quando o jogo ficar online, as mesmas telas passam a ser contra pessoas."]];
   function render() { const ov = $("pvOv"); if (!ov || ov.hidden) return; const p = st(); if (!p) return; const s = G.state, sc = ov.querySelector(".pv-main") ? ov.querySelector(".pv-main").scrollTop : 0, live = p.cup && p.cup.phase !== "end" && myMatch(p.cup);
     const body = { vivo, torneios, chave, rank, multi: multiTab, ami: amiTab, hist, fmt: fmts }[ui.tab](p);
@@ -190,10 +197,11 @@ window.BL = window.BL || {};
   function bind(ov) {
     ov.addEventListener("click", (e) => { if (e.target === ov) return close(); const t = e.target.closest("button"); if (!t || t.disabled) return; const d = t.dataset;
       if ("pvClose" in d) close(); else if ("pvHow" in d) { ui.how = !ui.how; render(); } else if (d.pvTab) { ui.tab = d.pvTab; render(); ov.querySelector(".pv-main").scrollTop = 0; }
-      else if (d.pvJoin) join(d.pvJoin); else if ("pvPlay" in d) playCup(); else if ("pvAdv" in d) advance(); else if ("pvRank" in d) ranked(); else if ("pvMulti" in d) multi(); else if ("pvAmi" in d) amistoso();
+      else if (d.pvJoin) join(d.pvJoin); else if ("pvPlay" in d) playCup(); else if ("pvAdv" in d) advance(); else if ("pvRank" in d) ranked(); else if ("pvMulti" in d) multi(); else if ("pvAmi" in d) amistoso(); else if ("pvFr" in d) amigo($("pvFr").value); else if (d.pvFru) amigo(d.pvFru);
       else if (d.pvBet) { const [mid, sd, v] = d.pvBet.split("|"); bet(mid, sd, +v); }
       else if (d.pvPick) { const u = d.pvPick; ui.pick = ui.pick.includes(u) ? ui.pick.filter((x) => x !== u) : ui.pick.concat(u).slice(-2); render(); } });
-    ov.addEventListener("input", (e) => { if (e.target.id === "pvQ") { ui.q = e.target.value; ui.qf = 1; render(); ui.qf = 0; } });
+    ov.addEventListener("keydown", (e) => { if (e.target.id === "pvFr" && e.key === "Enter") { e.preventDefault(); if (!amiBusy) amigo(e.target.value); } }); // v774
+    ov.addEventListener("input", (e) => { if (e.target.id === "pvFr") ui.fr = e.target.value; if (e.target.id === "pvQ") { ui.q = e.target.value; ui.qf = 1; render(); ui.qf = 0; } });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !ov.hidden) { if (ui.how) { ui.how = false; render(); } else close(); } }); }
   document.addEventListener("click", (e) => { const t = e.target.closest("[data-pvp-open]"); if (!t) return; e.preventDefault(); e.stopPropagation(); open(t.dataset.pvpOpen || undefined); }, true);
   BL.PvP = { open, close, fightTeam, fightEnd, myTeam, join, ranked, multi, amistoso, advance, ranking, state: st, todayFmts, stand };

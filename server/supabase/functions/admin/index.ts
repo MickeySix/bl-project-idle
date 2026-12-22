@@ -39,7 +39,11 @@ Deno.serve(async (req) => {
     case "resumo": {
       const n = async (t: string, f?: (q: any) => any) => { let q = sb.from(t).select("*", { count: "exact", head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
       const dia = new Date(Date.now() - 864e5).toISOString();
-      return json({ ok: true, contas: await n("profiles"), banidos: await n("profiles", (q) => q.eq("banido", true)), ativos24h: await n("saves", (q) => q.gte("updated_at", dia)), alertas24h: await n("alertas", (q) => q.gte("em", dia)) });
+      const { data: pg } = await sb.from("pedidos").select("pago_centavos, centavos, pago_em").eq("status", "pago"); const P = pg || [];
+      const receita = P.reduce((a: number, x: J) => a + (x.pago_centavos ?? x.centavos), 0), receita24 = P.filter((x: J) => Date.parse(x.pago_em) >= Date.parse(dia)).reduce((a: number, x: J) => a + (x.pago_centavos ?? x.centavos), 0);
+      const { data: rc } = await sb.rpc("admin_recursos"); const R = rc || [];
+      const semOrigem = R.filter((r: J) => r.diamantes !== Number(r.log_soma)).length, circ = R.reduce((a: number, r: J) => a + r.diamantes, 0);
+      return json({ ok: true, receita, receita24, pagos: P.length, pendentes24h: await n("pedidos", (q) => q.eq("status", "pendente").gte("criado_em", dia)), semOrigem, circulacao: circ, contas: await n("profiles"), banidos: await n("profiles", (q) => q.eq("banido", true)), ativos24h: await n("saves", (q) => q.gte("updated_at", dia)), alertas24h: await n("alertas", (q) => q.gte("em", dia)) });
     }
     case "alertas": {
       const { data } = await sb.from("alertas").select("id, usuario, tipo, detalhe, bloqueado, em").order("em", { ascending: false }).limit(Math.min(200, Number(b.n) || 60));
@@ -52,9 +56,12 @@ Deno.serve(async (req) => {
       const roster = (Array.isArray(st.roster) ? st.roster : []).concat(Array.isArray(st.offRoster) ? st.offRoster : []);
       const { data: al } = await sb.from("alertas").select("tipo, em").eq("user_id", p.user_id).order("em", { ascending: false }).limit(10);
       return json({ ok: true, usuario: p.username, banido: !!p.banido, criado: p.created_at, visto: s?.updated_at || null, diamantes: s?.diamonds || 0,
-        nome: st.name || null, nivel: st.account?.level || 0, gold: st.gold || 0, vip: !!st.vip, jogadores: roster.length,
+        nome: st.name || null, nivel: st.account?.level || 0, gold: st.gold || 0, vip: !!st.vip, pvp: !!st.libPvp, jogadores: roster.length,
         melhores: roster.map((x: J) => ({ nome: x.name, raridade: x.rarity, shiny: !!x.shiny, nivel: x.level })).sort((a: J, c: J) => (c.nivel || 0) - (a.nivel || 0)).slice(0, 8),
-        alertas: al || [] });
+        alertas: al || [],
+        baus: Array.isArray(st.chests) ? st.chests.length : 0, consumiveis: st.cons || {}, vipAte: st.vipUntil || 0, modulo: !!st.healModule, boosts: st.boosts || {}, pacoteInicial: !!st.starterPack,
+        compras: (await sb.from("pedidos").select("nome, centavos, status, metodo, criado_em, pago_em, entregue").eq("user_id", p.user_id).order("criado_em", { ascending: false }).limit(20)).data || [],
+        movimentos: (await sb.from("diamond_log").select("delta, reason, at").eq("user_id", p.user_id).order("at", { ascending: false }).limit(30)).data || [] });
     }
     case "banir": case "desbanir": {
       const p = await findUser(b.usuario); if (!p) return json({ ok: false, msg: "Jogador não encontrado." });
@@ -81,6 +88,13 @@ Deno.serve(async (req) => {
       await log("gold", p.username, { antes: s?.state?.gold ?? null, agora: v, motivo: String(b.motivo || "").slice(0, 200) });
       return json({ ok: true, gold: v });
     }
+    case "pvp": { // v773 (Mickey 2026-12-21): libera o PvP antes do Boss do Ato 2 (state.libPvp, lido por G.dockLock)
+      const p = await findUser(b.usuario), on = b.liberar ? 1 : 0; if (!p) return json({ ok: false, msg: "Jogador não encontrado." });
+      const { data: ok } = await sb.rpc("admin_set_num", { p_uid: p.user_id, p_path: ["libPvp"], p_val: on });
+      if (!ok) return json({ ok: false, msg: "Esse jogador ainda não tem save." });
+      await log("pvp", p.username, { liberado: !!on });
+      return json({ ok: true, pvp: !!on });
+    }
     case "limites": {
       const { data } = await sb.from("limites").select("chave, valor, nota").order("chave");
       return json({ ok: true, lista: data || [] });
@@ -93,6 +107,41 @@ Deno.serve(async (req) => {
       await sb.from("limites").update({ valor: v }).eq("chave", k);
       await log("limite", k, { antes: old.valor, agora: v });
       return json({ ok: true });
+    }
+    // v718 (Mickey 2026-12-11): monitorar TUDO de recursos. Compras, movimentos de Diamante e conferência de saldo de todas as contas.
+    case "compras": {
+      let q = sb.from("pedidos").select("nsu, user_id, pacote, nome, centavos, diamantes, status, entregue, metodo, pago_centavos, recibo, criado_em, pago_em").order("criado_em", { ascending: false }).limit(Math.min(300, Number(b.n) || 150));
+      if (b.usuario) { const p = await findUser(b.usuario); if (!p) return json({ ok: false, msg: "Jogador não encontrado." }); q = q.eq("user_id", p.user_id); }
+      const { data } = await q; const L = data || [];
+      const ids = [...new Set(L.map((x: J) => x.user_id))]; const nomes: J = {};
+      if (ids.length) { const { data: pr } = await sb.from("profiles").select("user_id, username").in("user_id", ids); (pr || []).forEach((x: J) => (nomes[x.user_id] = x.username)); }
+      const { data: tot } = await sb.from("pedidos").select("pago_centavos, centavos, pago_em").eq("status", "pago");
+      const t = tot || [], sum = (f: (x: J) => boolean) => t.filter(f).reduce((a: number, x: J) => a + (x.pago_centavos ?? x.centavos), 0);
+      const d1 = Date.now() - 864e5, d7 = Date.now() - 7 * 864e5;
+      return json({ ok: true, total: sum(() => true), hoje: sum((x) => Date.parse(x.pago_em) >= d1), semana: sum((x) => Date.parse(x.pago_em) >= d7), pagos: t.length,
+        lista: L.map((x: J) => ({ ...x, usuario: nomes[x.user_id] || "?", user_id: undefined })) });
+    }
+    case "movimentos": {
+      let q = sb.from("diamond_log").select("user_id, delta, reason, at").order("at", { ascending: false }).limit(Math.min(400, Number(b.n) || 200));
+      if (b.usuario) { const p = await findUser(b.usuario); if (!p) return json({ ok: false, msg: "Jogador não encontrado." }); q = q.eq("user_id", p.user_id); }
+      const { data } = await q; const L = data || [];
+      const ids = [...new Set(L.map((x: J) => x.user_id))]; const nomes: J = {};
+      if (ids.length) { const { data: pr } = await sb.from("profiles").select("user_id, username").in("user_id", ids); (pr || []).forEach((x: J) => (nomes[x.user_id] = x.username)); }
+      return json({ ok: true, lista: L.map((x: J) => ({ usuario: nomes[x.user_id] || "?", delta: x.delta, motivo: x.reason, em: x.at })) });
+    }
+    case "recursos": {
+      const { data, error } = await sb.rpc("admin_recursos"); if (error) return json({ ok: false, msg: "Não deu para ler as contas." }, 500);
+      const L = (data || []).map((r: J) => {
+        const sus: string[] = [];
+        if (r.diamantes !== Number(r.log_soma)) sus.push(`Diamantes sem origem (${r.diamantes} no saldo, ${r.log_soma} no histórico)`);
+        if (Number(r.comprados) > 0 && Number(r.pago_centavos) === 0) sus.push("Diamante de compra sem pagamento");
+        if (r.vip && Number(r.gastos) === 0 && Number(r.comprados) === 0) sus.push("VIP sem gastar Diamante");
+        if (r.modulo && Number(r.gastos) < 250) sus.push("Módulo sem gastar 250 Diamantes");
+        if (Number(r.shiny) > 3 && Number(r.nivel) < 50) sus.push("Muitos Shiny para o nível");
+        return { ...r, suspeito: sus };
+      });
+      const tot = L.reduce((a: J, r: J) => ({ diamantes: a.diamantes + r.diamantes, gold: a.gold + Number(r.gold), pago: a.pago + Number(r.pago_centavos) }), { diamantes: 0, gold: 0, pago: 0 });
+      return json({ ok: true, lista: L, total: tot, suspeitos: L.filter((r: J) => r.suspeito.length).length });
     }
     case "log": {
       const { data } = await sb.from("admin_log").select("admin_nome, acao, alvo, detalhe, em").order("em", { ascending: false }).limit(100);

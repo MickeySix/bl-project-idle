@@ -338,6 +338,7 @@ Tudo em `js/clan.js` (`BL.Clan`) e `C.CLANS` (config.js). Estado em `localStorag
 ## Arena PvP (v630)
 
 - **Amistoso (v726, Mickey)**: aba "🤝 Amistoso". Busca pela Edge Function `amistoso` um time salvo de outro jogador real (os 60 saves mais recentes, sem banidos, com pelo menos N jogadores; escalação primeiro, depois por nível), no tamanho do mapa atual. Sem prêmio, XP, roubo, ELO ou efeito no progresso: só vai para o histórico da Arena ("Amistoso"). Precisa de conta online. Ligas/torneios contra times salvos ficam para depois.
+- **Desafiar amigo (v774, Mickey)**: na mesma aba, campo com o nome de usuário (`amigo()` em `pvp.js`). Joga contra o último time salvo daquela conta, no modo do mapa atual; se o amigo não tem jogadores para o modo, avisa. Os 6 últimos ficam em `state.pvp.fr` como botões. Sem prêmio.
 
 `js/pvp.js` (`BL.PvP`) e `C.PVP`. Dados por conta em `state.pvp = { elo, w, l, hist, cups: { "dia:formato": resultado }, cup, multi }`. Sem servidor: os adversários são treinadores da IA (`npcs`, ELO por nome com pequena variação diária).
 - **Partidas**: 4×4 de verdade num mapa 4×4. `G.pvpFight = { kind: rank|cup|multi, name, team, ... }`; `game.js` troca os inimigos por `fightTeam()` (no Multi também o seu time por `myTeam()`: seus 2 + 2 do parceiro nas posições que sobram) e chama `fightEnd(r)`, que não dá XP nem roubo (o Game Pass conta a partida).
