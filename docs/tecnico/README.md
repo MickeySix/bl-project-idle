@@ -1,6 +1,6 @@
 # BL PROJECT IDLE · Documentação técnica
 
-Versão documentada: **v774** (`BL.BUILD` em `game/js/config.js`). Jogo publicado em https://claude.ai/artifact/4LFiip85peJuMZmXMS2nSS.
+Versão documentada: **v775** (`BL.BUILD` em `game/js/config.js`). Jogo publicado em https://claude.ai/artifact/4LFiip85peJuMZmXMS2nSS.
 
 **Comece por aqui.** Esta pasta existe para dar contexto sem ler o projeto inteiro. Para uma tarefa, leia este README, abra só o arquivo da área da tarefa na tabela abaixo e, no código, ache o trecho com `grep` pelo nome de função ou constante citado no doc. Os arquivos grandes (`engine.js`, `ui.js`, `style.css`, com mais de 130 KB cada) nunca precisam ser lidos inteiros. Se o doc e o código discordarem, vale o código, e o doc deve ser corrigido na mesma tarefa.
 
@@ -42,4 +42,4 @@ Decisões do Mickey que valem para qualquer mudança:
 - Recusados na v226: proteção de 0,5 s ao receber a bola, "curva mais justa" de nível e disputa com 3 resultados. O medidor de Ego fica para o Mickey desenhar.
 - Sons feitos pelo Claude precisam da aprovação do Mickey como arquivo antes de entrar no jogo.
 - Monetização: VIP (e depois o Módulo de cura vendido à parte) dá a conveniência idle completa; quem não paga joga manualmente. Itens só pela Loja, com Gold.
-- A cada publicação: `BL.BUILD` +1 e os 16 `?v=` do `index.html` (v630: + pvp.css e pvp.js; v624: + clan.css e clan.js; v626: + rmt.css e rmt.js; v628: + gamepass.css e gamepass.js); resposta ao Mickey com o link do jogo.
+- A cada publicação: `BL.BUILD` +1 e os 20 `?v=` do `index.html` (v775: + aovivo.js; v630: + pvp.css e pvp.js; v624: + clan.css e clan.js; v626: + rmt.css e rmt.js; v628: + gamepass.css e gamepass.js); resposta ao Mickey com o link do jogo.

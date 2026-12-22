@@ -119,7 +119,7 @@ window.BL = window.BL || {};
       this.save(); this.emit("teamName");
       return { ok: true, msg: cost ? `Time atualizado por ${cost} Diamantes.` : "Nome e Tag do time salvos." };
     },
-    get map() { const m = C.MAPS[this.state.progress.map]; if (!this.towerFight) return m; if (!this.twMap || this.twMap.base !== m) this.twMap = { ...m, base: m, size: 4, boss: null, tower: true }; return this.twMap; }, // v762 (Mickey): a Torre é sempre 4×4, sem Boss
+    get map() { const m = C.MAPS[this.state.progress.map], LV = this.pvpFight && this.pvpFight.live && this.pvpFight.size; if (LV) { if (!this.lvMap || this.lvMap.base !== m || this.lvMap.size !== LV) this.lvMap = { ...m, base: m, size: LV, boss: null }; return this.lvMap; } /* v775: PvP ao vivo no modo do desafio, sem Boss */ if (!this.towerFight) return m; if (!this.twMap || this.twMap.base !== m) this.twMap = { ...m, base: m, size: 4, boss: null, tower: true }; return this.twMap; }, // v762 (Mickey): a Torre é sempre 4×4, sem Boss
     // Time em campo: os escalados, completando com o elenco. No modo dev, completa com jogadores de teste.
     activePlayers() {
       if (this.towerFight && this.twSquad) return this.twSquad; // v765 (Mickey): na Torre o Meu time mostra os jogadores sorteados
@@ -187,7 +187,7 @@ window.BL = window.BL || {};
     },
     // aplica uma formação/tática no time da casa com a partida já criada (pré-jogo ou pausa tática)
     applyLive(tac) {
-      const m = this.match, four = this.map.size === 4, en = this.enemyTactic;
+      const m = this.match, four = this.map.size === 4, en = this.enemyTactic; if (m.live) return this.setTactic(tac.id); // v775: ao vivo a troca só vale na próxima
       m.setTactic(0, { roles: this.rolesFor(m.field(0).map((e) => e.p), tac, true), shape: tac.shape || null, kickShape: four ? tac.kickShape || null : null, gkShape: four ? tac.gkShape || null : null, oppGkShape: four ? tac.oppGkShape || null : null, style: four ? tac.style || null : null });
       if (four && en) { m.mods = this.matchMods(this.formationMods(tac, en), tac); m.edge = this.atkEdge(tac, en); }
       if (four && m.myShapes && m.myShapes[0]) Object.assign(m.myShapes[0], this.markShape(tac)); // v458
@@ -205,7 +205,7 @@ window.BL = window.BL || {};
     // v136 · pausa tática: 1 por partida (não no treino nem no golden gol), troca a formação na hora
     pauseState() {
       const m = this.match;
-      if (!m || m.training || m.state === "ended" || this.tactics().length < 2) return "off";
+      if (!m || m.training || m.live || m.state === "ended" || this.tactics().length < 2) return "off"; // v775: ao vivo ninguém pausa
       if (m.pauseUsed) return "used";
       if (m.golden) return "golden";
       if (this.prematch || (m.half === 1 && m.clock === 0)) return "wait";
@@ -238,7 +238,7 @@ window.BL = window.BL || {};
     // v597 (Mickey) · pedra-papel-tesoura: a formação que countera o preset de ataque do adversário leva a vantagem (Bola no pé ← 3-1 defensivo, Plays setadas ← 2-2, Equilíbrio ← 3-1 ofensivo)
     prefAtk(team) { let h = 7; for (const ch of String(team)) h = (h * 37 + ch.charCodeAt(0)) >>> 0; return C.ATK_PRESETS[h % C.ATK_PRESETS.length].id; }, // v598
     atkShape(id) { const p = C.ATK_PRESETS.find((q) => q.id === id) || C.ATK_PRESETS[2]; return p.shape.map((q) => q.slice()); }, // v598: Com a bola vem do ataque escolhido
-    applyAtk(id) { this.setAtkPreset(id); const m = this.match; if (!m || this.map.size !== 4) return; m.atk[0] = this.myAtk(); if (m.myShapes && m.myShapes[0]) m.myShapes[0].com = this.atkShape(m.atk[0]); if (this.enemyTactic) { m.mods = this.matchMods(this.formationMods(this.myTactic, this.enemyTactic), this.myTactic); m.edge = this.atkEdge(this.myTactic, this.enemyTactic); } }, // v598: escolher o ataque no pré-jogo
+    applyAtk(id) { this.setAtkPreset(id); const m = this.match; if (!m || m.live || this.map.size !== 4) return; m.atk[0] = this.myAtk(); if (m.myShapes && m.myShapes[0]) m.myShapes[0].com = this.atkShape(m.atk[0]); if (this.enemyTactic) { m.mods = this.matchMods(this.formationMods(this.myTactic, this.enemyTactic), this.myTactic); m.edge = this.atkEdge(this.myTactic, this.enemyTactic); } }, // v598: escolher o ataque no pré-jogo
     myAtk() { const id = this.state && this.state.atkPreset; return C.ATK_PRESETS.some((p) => p.id === id) ? id : "rot"; },
     setAtkPreset(id) { if (!C.ATK_PRESETS.some((p) => p.id === id)) return; this.state.atkPreset = id; this.save(); this.emit("resources"); },
     atkEdgeN(mine, theirs) { const A = (id) => C.ATK_PRESETS.find((p) => p.id === id) || {}, ea = A(this.enemyAtk || "rot"), ma = A(this.myAtk()), mt = mine && mine.type, tt = theirs && theirs.type; return [(mt && mt === ea.beatenBy ? 1 : 0) + (tt && tt === ma.beats ? 1 : 0), (tt && tt === ma.beatenBy ? 1 : 0) + (mt && mt === ea.beats ? 1 : 0)]; }, // v635 (Mickey): forte/fraco/neutro: [vantagens minhas, vantagens deles]
@@ -365,7 +365,7 @@ window.BL = window.BL || {};
       const at = S.findIndex((x) => x && x.id === id);
       if (at >= 0 && (slot == null || slot === at)) S[at] = null; // clicou de novo: tira
       else { if (at >= 0) S[at] = null; const i = slot != null ? slot : S.findIndex((x) => !x); if (i < 0) return "full"; S[i] = id ? { id } : null; }
-      if (this.match && this.match.skTL) this.match.skTL[0] = null, this.match.opts.skills = [this.teamSkills(), (this.match.opts.skills || [])[1] || null];
+      if (this.match && this.match.skTL && !this.match.live) this.match.skTL[0] = null, this.match.opts.skills = [this.teamSkills(), (this.match.opts.skills || [])[1] || null];
       this.save(); this.emit("skills"); return true;
     },
     skOwner(id) { return this.state.roster.find((q) => (q.skills || []).some((x) => x && x.id === id)); },
@@ -413,11 +413,12 @@ window.BL = window.BL || {};
     setCoach(id) { const d = C.COACHES.find((c) => c.id === id); if (!d || !this.coachOwned(id)) return false; Object.assign(this.coach(), { id: d.id, nation: d.nation }); this.save(); this.emit("roster"); return true; },
     coachGold(n) { return Math.round(n * (1 + (this.coachFx().gold || 0))); }, // v417: Kōrai Goryeo, +10% de ouro em tudo
     // v417: passiva do técnico em campo: status do seu time (mods), do inimigo (foeMods) e o extra na formação ofensiva
-    matchMods(base, tac) {
+    matchMods(base, tac, LV) {
       const fx = this.coachFx(), m = [{ ...(base[0] || {}) }, { ...(base[1] || {}) }];
       const add = (o, mods, k = 1) => Object.entries(mods || {}).forEach(([s, v]) => { o[s] = (o[s] || 1) * (1 + (v - 1) * k); });
       add(m[0], fx.mods); add(m[1], fx.foeMods);
       if (fx.offense && tac && tac.style === "blitz") add(m[0], { chute: fx.offense, passe: fx.offense });
+      if (LV) { const fy = LV.their.cf; add(m[1], fy.mods); add(m[0], fy.foeMods); if (fy.offense && this.enemyTactic && this.enemyTactic.style === "blitz") add(m[1], { chute: fy.offense, passe: fy.offense }); } // v775: o técnico do amigo vale igual
       return m;
     },
     coachReadsClear() { return !!this.coachFx().read || this.state.account.level >= C.HINT_LV_CLEAR; },
@@ -464,6 +465,7 @@ window.BL = window.BL || {};
 
     // ---------- partida ----------
     startMatch() {
+      const LV = this.pvpFight && this.pvpFight.live ? this.pvpFight : null; if (LV) { if (LV.begun) return; LV.begun = true; } // v775: a partida ao vivo não recomeça
       this.x1Drib = 0; // v561
       this.legendXp = false; this.goldTeam = false; // v582
       clearTimeout(this.vestT); this.vest = null;
@@ -471,7 +473,7 @@ window.BL = window.BL || {};
       let mine = this.activePlayers();
       const size = this.map.size;
       if (s.training) return this.startTraining(mine);
-      { const F = C.XP_RULE && C.XP_RULE.fast; if (F && F.sync && s.progress.map < F.maps) { // v692 (Mickey): nos mapas rápidos ninguém entra abaixo do nível da fase (roubado chega no Nv 1 e acompanha o time); contra o Boss todos entram no nível dele
+      { const F = C.XP_RULE && C.XP_RULE.fast; if (F && F.sync && !LV && s.progress.map < F.maps) { // v692 (Mickey): nos mapas rápidos ninguém entra abaixo do nível da fase (roubado chega no Nv 1 e acompanha o time); contra o Boss todos entram no nível dele
         const mp = this.map, st = s.progress.stage, to = Math.min(C.PLAYER_MAX_LEVEL, st === C.STAGES_PER_MAP && mp.boss ? mp.levelMax : Math.round(mp.levelMin + (st - 1) * (mp.levelMax - mp.levelMin + 1) / C.STAGES_PER_MAP));
         mine.forEach((p) => { if (p && !p.temp && p.level < to && (s.progress.map === 0 || p.level >= mp.levelMin - 10)) { p.level = to; p.xp = 0; } }); } } // v693: do 2º Ato em diante só acompanha quem já veio do Ato anterior; o novato é escolhido na janela "Novo Ato" (actPick)
       this.enemies = [];
@@ -490,7 +492,8 @@ window.BL = window.BL || {};
       if (size === 4) { const left = this.enemies.slice(), slots = C.LINEUP_POS.map((pos) => { const k = left.findIndex((p) => p.position === pos); return k >= 0 ? left.splice(k, 1)[0] : null; }); this.enemies = slots.map((p) => p || left.shift()); }
       if (this.gymFight && size === 4) { const gm = this.gyRead().g[this.gymFight.id], gd = C.GYMS.list.find((x) => x.id === this.gymFight.id); this.goldTeam = false; this.enemies = (gm.team || []).slice(0, 4).map((p) => { const q = JSON.parse(JSON.stringify(p)); q.uid = "gy" + q.uid; q.temp = true; return q; }); this.gymFight.name = `${gd.name} · ${gm.leaderName}`; } // v622: desafio de ginásio contra o time do líder
       if (this.clanFight && size === 4 && BL.Clan) { this.goldTeam = false; this.enemies = BL.Clan.fightTeam(); } // v624: Guilda (Raide e Guerra), ver js/clan.js
-      if (this.pvpFight && this.pvpFight.kind === "amistoso" && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam().slice(0, size); if (size === 4) { const left = this.enemies.slice(); this.enemies = C.LINEUP_POS.map((pos) => { const k = left.findIndex((p) => p.position === pos); return k >= 0 ? left.splice(k, 1)[0] : null; }).map((p) => p || left.shift()); } } // v726: Amistoso em qualquer modo
+      if (LV) { this.goldTeam = false; mine = LV.my.team; this.enemies = LV.team; this.enemyBench = []; } // v775 (Mickey): PvP ao vivo, cada um com o seu time, nas vagas que escolheu
+      else if (this.pvpFight && this.pvpFight.kind === "amistoso" && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam().slice(0, size); if (size === 4) { const left = this.enemies.slice(); this.enemies = C.LINEUP_POS.map((pos) => { const k = left.findIndex((p) => p.position === pos); return k >= 0 ? left.splice(k, 1)[0] : null; }).map((p) => p || left.shift()); } } // v726: Amistoso em qualquer modo
       else if (this.pvpFight && size === 4 && BL.PvP) { this.goldTeam = false; this.enemies = BL.PvP.fightTeam(); if (this.pvpFight.mine) mine = BL.PvP.myTeam(); } // v630: Arena PvP, ver js/pvp.js
       this.enemy = this.enemies[0];
       this.enemyTeam = this.isBoss() ? this.map.boss.team || C.BOSS_TEAM_NAME : `${U.pick(C.TEAM_NAME_A)} ${U.pick(C.TEAM_NAME_B)}`;
@@ -511,15 +514,16 @@ window.BL = window.BL || {};
       this.myTactic = this.tactic();
       this.enemyTactic = (this.dev && this.tactics().find((t) => t.id === this.devEnemyTactic)) || this.pickEnemyTactic(this.enemyTeam);
       { const pa = this.prefAtk(this.enemyTeam); this.enemyAtk = Math.random() < C.ENEMY_PREF_CHANCE ? pa : C.ATK_PRESETS[Math.floor(Math.random() * C.ATK_PRESETS.length)].id; } // v598: ataque preferido do time 70% (v597: sorteado)
-      this.enemyHint = this.hintFor(this.enemyTeam, this.enemyTactic);
-      const gk = this.keeper();
+      if (LV) { this.enemyTactic = this.tactics().find((t) => t.id === LV.their.tac) || this.tactics()[0]; this.enemyAtk = LV.their.atk; } // v775: a formação que o amigo escolheu
+      this.enemyHint = LV ? "" : this.hintFor(this.enemyTeam, this.enemyTactic);
+      const gk = LV ? BL.goalkeeperFor(Math.max(LV.my.lv, LV.their.lv)) : this.keeper(); // v775: ao vivo o goleiro é igual para os dois
       const boss = this.isBoss();
       this.match = new BL.Match({
-        teams: [mine, this.enemies], skills: this.towerFight ? this.towerSkills() : [this.teamSkills(), null], /* v765 (Mickey): na Torre só as habilidades que vieram de carta */ // v638: habilidades do time
-        roles: [this.rolesFor(mine, this.myTactic, true), this.rolesFor(this.enemies, this.enemyTactic, size === 4)],
+        teams: [mine, this.enemies], skills: this.towerFight ? this.towerSkills() : LV ? [LV.my.sk, LV.their.sk] : [this.teamSkills(), null], /* v765 (Mickey): na Torre só as habilidades que vieram de carta */ // v638: habilidades do time
+        roles: [this.rolesFor(mine, this.myTactic, true), this.rolesFor(this.enemies, this.enemyTactic, size === 4 || !!LV)],
         halfSec: boss ? C.HALF_SECONDS : C.HALF_SECONDS_NORMAL, pace: boss ? 1 : C.PACE_NORMAL || 1, /* v614: ritmo · v613 (Mickey): só o Boss tem o tempo longo */
         pos4: size === 4, legendNow: size === 4 && this.devLegend ? (this.devLegend = false, true) : false, /* v582 */ myShapes: size === 4 ? [{ com: this.atkShape(this.myAtk()), ...this.markShape(this.myTactic) }, { com: this.atkShape(this.enemyAtk), ...this.markShape(this.enemyTactic) }] : null, /* v598: Com a bola = forma do ataque escolhido, nos dois times */ // v493 (Mickey): o inimigo também usa o Com a bola padrão (ataca pelas alas como o meu time) · v458: a marcação (Sem a bola) vem da formação, nos dois times // v455: posições do Meu time // v441: nos dois times a vaga decide a posição (0 Fixo, 1 Ala Def, 2 Ala Of, 3 Pivô) · v437/v438 eram só o meu time
-        mods: this.matchMods(size === 4 ? this.formationMods(this.myTactic, this.enemyTactic) : [{}, {}], this.myTactic), coachFx: [this.coachFx(), {}], mgrFx: [this.mgrFx(), {}], // v417: passiva do técnico; v527: itens do treinador
+        mods: this.matchMods(size === 4 ? this.formationMods(this.myTactic, this.enemyTactic) : [{}, {}], this.myTactic, LV), coachFx: LV ? [LV.my.cf, LV.their.cf] : [this.coachFx(), {}], mgrFx: LV ? [LV.my.mf, LV.their.mf] : [this.mgrFx(), {}], // v417: passiva do técnico; v527: itens do treinador
         shapes: [this.myTactic.shape || null, this.enemyTactic.shape || null], // v195: 3×3 também pode ter desenho (Ataque total e Retranca em "V")
         kickShapes: size === 4 ? [this.myTactic.kickShape || null, this.enemyTactic.kickShape || null] : [null, null],
         gkShapes: size === 4 ? [this.myTactic.gkShape || null, this.enemyTactic.gkShape || null] : [null, null],
@@ -528,18 +532,19 @@ window.BL = window.BL || {};
         edge: size === 4 ? this.atkEdge(this.myTactic, this.enemyTactic) : [false, false], atk: size === 4 ? [this.myAtk(), this.enemyAtk] : null, // v597
         gk: [gk, gk],
         arena: boss ? this.arenaNow() : null, // v558: Mini Boss do Prólogo com buff menor
-        pitch: boss ? (!this.enemies[0].mini && (C.BOSS_HOME || {})[this.enemies[0].charId]) || "estadio" : this.pitchId(), // v312: o Boss joga na arena dele · v693: no campo da casa dele (C.BOSS_HOME)
+        pitch: boss ? (!this.enemies[0].mini && (C.BOSS_HOME || {})[this.enemies[0].charId]) || "estadio" : LV ? LV.pitch : this.pitchId(), // v312: o Boss joga na arena dele · v693: no campo da casa dele (C.BOSS_HOME)
         speed: boss ? C.BOSS_SPEED : C.GAME_SPEED,
         cards: this.towerFight ? this.towerCards() : null, // v762 (Mickey): cartas da Torre
         onEvent: (type, data) => this.onMatchEvent(type, data),
       });
       if (this.towerFight) { const t = this.tower(); if (t.run > 1) this.match.field(0).forEach((e) => { const v = (t.en || {})[e.p.uid]; if (v != null) e.energy = Math.min(100, v + C.TOWER.rest + this.towerSum("rest")); }); this.pushLog(`TORRE SEMANAL: andar ${t.run}${t.run > 1 ? " (energia não volta toda entre os andares)" : ""}`, "steal"); } // v751: a energia segue de um andar para o outro
-      this.pushLog(boss ? `BOSS: ${this.enemy.name} na ${this.map.boss.arena.name}${size > 1 ? ` com ${this.enemies.slice(1).map((e) => e.short).join(", ")}` : ""}` : `Fase ${this.stageLabel()}: ${mine.map((p) => p.short).join(", ")} contra ${this.enemies.map((e) => e.short).join(", ")}`, "sys");
-      if (size === 4) {
+      this.pushLog(boss ? `BOSS: ${this.enemy.name} na ${this.map.boss.arena.name}${size > 1 ? ` com ${this.enemies.slice(1).map((e) => e.short).join(", ")}` : ""}` : `${LV ? `AO VIVO contra ${LV.foe}` : `Fase ${this.stageLabel()}`}: ${mine.map((p) => p.short).join(", ")} contra ${this.enemies.map((e) => e.short).join(", ")}`, "sys");
+      if (LV && BL.Live) BL.Live.bind(this.match);
+      if (size === 4 && !LV) {
         this.pushLog(`Sua formação: ${this.myTactic.name} · Técnico: ${this.enemyTeam} ${this.enemyHint}`, "sys"); // v137: a formação deles só aparece no fim
       }
       clearTimeout(this.pmT);
-      if (size > 1 && this.tactics().length > 1) {
+      if (size > 1 && this.tactics().length > 1 && !LV) {
         this.match.paused = true; this.prematch = { until: Date.now() + C.PREMATCH_SECONDS * 1000 };
         this.pmT = setTimeout(() => this.prematchPick(null), C.PREMATCH_SECONDS * 1000); // ninguém mexeu: começa com a última formação
       } else this.prematch = null;
@@ -599,7 +604,7 @@ window.BL = window.BL || {};
     // Cura automática (VIP; v509: o nome Módulo de cura passou para o item permanente): gasta os itens sozinho quando a energia cai; sem item, não cura
     autoHeal() {
       const s = this.state, m = this.match;
-      if (!s.vip || !s.settings.autoGatorade || !m || m.training || m.state !== "play") return;
+      if (!s.vip || !s.settings.autoGatorade || !m || m.training || m.live || m.state !== "play") return;
       for (const e of m.field(0)) {
         if (e.energy >= C.HEAL_AUTO_BELOW) continue;
         const id = this.healPick(); // v475: Isotônico · v522: bebidas de baú primeiro
@@ -821,16 +826,16 @@ window.BL = window.BL || {};
       switch (type) {
         case "goal": {
           this.pushLog(`GOL de ${d.name}! (${d.chance}% de chance) ${d.score[0]} × ${d.score[1]}`, d.team === 0 ? "goal" : "goal-against");
-          if (d.team === 0 && !this.state.training && Math.random() < C.CHEST_ON_GOAL) this.addChest("azul");
+          if (d.team === 0 && !this.state.training && !this.match.live && Math.random() < C.CHEST_ON_GOAL) this.addChest("azul");
           if (BL.sfx) BL.sfx(d.team === 0 ? "goal" : "goalAgainst");
           this.emit("score"); if (!this.state.training) this.emit("goalFx", d); // v723: replay
           break;
         }
         case "shot": this.pushLog(`${d.name} chutou (${d.chance}% de gol)`, d.team === 0 ? "me" : "them"); if (BL.sfx) BL.sfx("shot"); break; // v576: som do chute
-        case "mast": { const p = this.player(d.uid), v = p && ((C.MASTERY.pts[p.position] || {})[d.k] || 0); if (!v) break; // v583 (Mickey): Maestria pela posição
+        case "mast": { if (this.match && this.match.live) break; const p = this.player(d.uid), v = p && ((C.MASTERY.pts[p.position] || {})[d.k] || 0); if (!v) break; // v583 (Mickey): Maestria pela posição
           const l0 = this.mastLv(p); p.mast = (p.mast || 0) + v; const l1 = this.mastLv(p); if (l1 > l0) this.pushLog(`Maestria ${l1}! ${p.short} subiu na aba Marcos do PC`, "steal"); break; }
         case "legend": this.pushLog(`LANCE LENDÁRIO! ${d.who}: ${d.name}`, d.team === 0 ? "goal" : "them"); // v582
-          if (d.team === 0 && !this.state.training) { this.legendXp = true; const L = this.state.lances || (this.state.lances = {}), k = d.charId + ":" + d.kind, nw = !L[k]; L[k] = (L[k] || 0) + 1; if (nw) this.pushLog(`Novo lance na coleção: ${d.name}`, "steal"); } break;
+          if (d.team === 0 && !this.state.training && !this.match.live) { this.legendXp = true; const L = this.state.lances || (this.state.lances = {}), k = d.charId + ":" + d.kind, nw = !L[k]; L[k] = (L[k] || 0) + 1; if (nw) this.pushLog(`Novo lance na coleção: ${d.name}`, "steal"); } break;
         case "trickGo": if (BL.sfx) BL.sfx(d.team === 0 ? "dribble" : "dribbleEnemy"); break; // v576: caneta, vaca e puxada tocam o som do drible quando a bola sai do pé
         case "pass": if (BL.sfx) BL.sfx("pass"); break;
         case "save": if (BL.sfx) BL.sfx(d.parry ? "parry" : "save"); if (!d.parry) this.pushLog(`Goleiro ${d.team === 0 ? "do seu time" : "adversário"} segurou`, d.team === 0 ? "me" : "them"); break;
@@ -849,6 +854,7 @@ window.BL = window.BL || {};
     // reservas, troca de formação grátis e leitura do técnico. A partida fica congelada até voltar.
     halftime(match) {
       const s = this.state;
+      if (match.live) { if (match.live === "h") match.ents.forEach((e) => { e.drainK = 1; if (!e.gk) e.energy = Math.min(100, e.energy + C.HALFTIME_REST + (match.ifx(e).rest || 0)); }); this.pushLog(`Intervalo: descanso +${C.HALFTIME_REST} de energia para os dois times`, "sys"); return {}; } // v775: ao vivo sem Vestiário
       if (!match.training && (s.subQueue || []).length) this.flushSubs(true); // v361: trocas marcadas entram no 2º tempo
       match.ents.forEach((e) => { e.drainK = 1; if (!e.gk) e.energy = Math.min(100, e.energy + C.HALFTIME_REST + (match.ifx(e).rest || 0)); }); // v524: Camisa Reserva +20 // v522: efeito da Vitamina acaba no fim do tempo
       const notes = [`descanso +${C.HALFTIME_REST} de energia`];

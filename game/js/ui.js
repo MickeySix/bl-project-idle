@@ -945,12 +945,12 @@
     boss: '<path d="M4 17l2-9 4 4 2-6 2 6 4-4 2 9z" />', caca: '<circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" />', rival: '<path d="M5 19l7-14 7 14M8 13h8" /><path d="M3 5l4 2M21 5l-4 2" />', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />', amistoso: '<path d="M4 12l4-4 4 3 4-3 4 4-8 7z" />' };
   function rulesHtml() { // v745/v746 (Mickey): enxuto, com as fontes do jogo
     const size = (G.map && G.map.size) || 1, boss = G.isBoss && G.isBoss(), pvp = G.pvpFight, tr = G.state && G.state.training;
-    const mode = `${size}×${size}`, sub = pvp ? (pvp.kind === "amistoso" ? "Amistoso" : "Arena PvP") : tr ? "Treino" : boss ? "Boss" : (C.MAPS[G.state ? G.state.progress.map : 0] || {}).name || "";
+    const mode = `${size}×${size}`, sub = pvp ? (pvp.live ? "Ao vivo" : pvp.kind === "amistoso" ? "Amistoso" : "Arena PvP") : tr ? "Treino" : boss ? "Boss" : (C.MAPS[G.state ? G.state.progress.map : 0] || {}).name || "";
     const R = [];
     if (size === 1) R.push(["chute", "Chute", "Libera após 1 drible. Perdeu a bola, trava."]);
-    else if (size < 4) R.push(["tatica", "Tática", "Vem do estilo dos jogadores. 1 pausa tática."]);
-    else R.push(["formacao", "Formação", "Toque › Muralha › Blitz › Toque. 1 pausa tática."]);
-    R.push(["tempo", "Tempo", "2 tempos de 45 min, Vestiário no intervalo."], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
+    else if (size < 4) R.push(["tatica", "Tática", `Vem do estilo dos jogadores.${pvp && pvp.live ? "" : " 1 pausa tática."}`]);
+    else R.push(["formacao", "Formação", `Toque › Muralha › Blitz › Toque.${pvp && pvp.live ? "" : " 1 pausa tática."}`]);
+    R.push(["tempo", "Tempo", pvp && pvp.live ? "2 tempos de 45 min, sem pausa e sem Vestiário." : "2 tempos de 45 min, Vestiário no intervalo."], ["empate", "Empate", "Gol de ouro decide."], ["mercy", "Misericórdia", `${C.MERCY_DIFF} gols de diferença encerram.`], ["energia", "Energia", "Abaixo de 50% rende menos."]);
     if (G.huntFight) R.push(["caca", "Caça do dia", `Personagem da caça em campo. Chance de roubo ×${C.HUNT.steal}.`]); // v751
     if (G.rivalFight) R.push(["rival", "Rival", "Time do seu rival, mais forte. Vencer dá baú."]); // v750
     if (boss) R.push(["boss", "Boss", "Nível alto e buff em casa. Vencer libera o próximo Ato."]);
@@ -2969,7 +2969,7 @@
   // enquanto o Mickey fala, só o alvo (ou a área liberada do passo) e o balão recebem clique
   ["click", "pointerdown", "mousedown", "touchstart"].forEach((ev) => document.addEventListener(ev, (e) => {
     const c = TUT.cur; if (!c || $("tut").hidden) return; const st = tutStep(), a = st.allow ? st.allow() : null, el = st.at ? st.at(c.x) : null; // alvo lido na hora: janelas se redesenham
-    if (e.target.closest(".tut-bub,#demoBar") || (el && el.contains(e.target)) || (a && a.contains(e.target))) return;
+    if (e.target.closest(".tut-bub,#demoBar,#lvInv") /* v775: o convite de amigo responde mesmo com o tutorial aberto */ || (el && el.contains(e.target)) || (a && a.contains(e.target))) return;
     e.stopPropagation(); e.preventDefault();
   }, true));
   document.addEventListener("keydown", (e) => { if (TUT.cur && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); } }, true);

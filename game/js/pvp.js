@@ -56,7 +56,7 @@ window.BL = window.BL || {};
       note = `Multi 2x2: ${r.win ? "vitória" : "derrota"} ${sc} ao lado de ${f.mate}.`; addHist({ kind: "Multi 2x2", foe: f.foe, win: r.win, sc, extra: `com ${f.mate}` }); }
     else if (f.kind === "cup") { const c = p.cup; if (c && c.id === f.cup) { const m = c.matches.find((x) => x.id === f.mid); if (m && m.win == null) { const mi = m.a === myIdx(c); m.win = r.win === mi ? m.a : m.b; m.sc = mi ? [r.score[0], r.score[1]] : [r.score[1], r.score[0]]; }
         note = `${c.name}: ${r.win ? "vitória" : "derrota"} ${sc} contra ${f.foe}.`; addHist({ kind: c.name, foe: f.foe, win: r.win, sc, extra: stageName(m && m.st) }); finishRound(c); } }
-    else if (f.kind === "amistoso") { note = `Amistoso: ${r.win ? "vitória" : "derrota"} ${sc} contra ${f.foe} (sem prêmio).`; addHist({ kind: "Amistoso", foe: f.foe, win: r.win, sc, extra: `${f.size}×${f.size} · sem prêmio` }); } // v726
+    else if (f.kind === "amistoso") { note = `Amistoso: ${r.win ? "vitória" : "derrota"} ${sc} contra ${f.foe} (sem prêmio).`; addHist({ kind: "Amistoso", foe: f.foe, win: r.win, sc, extra: `${f.size}×${f.size} · ${f.live ? "ao vivo · " : ""}sem prêmio` }); } // v726
     if (gold) { s.gold += gold; note += ` +${fmt(gold)} Gold.`; }
     const res = { ...r, xp: 0, gold, ev: 0, stolen: null, chance: 0, roll: 0, target: -1, ups: [], note, boss: false, enemy: G.enemy, stage: s.progress.stage, pvp: f.kind };
     G.pushLog(`${f.name}: ${r.win ? "Vitória" : "Derrota"} ${sc}`, r.win ? "goal" : "goal-against"); if (note) G.pushLog(note, r.win ? "steal" : "sys");
@@ -77,12 +77,14 @@ window.BL = window.BL || {};
   // v774 (Mickey: "eu quero jogar contra meu amigo"): desafia um usuário escolhido, com o último time salvo dele
   function amigo(u) { u = String(u || "").trim().toLowerCase().replace(/^@/, ""); ui.fr = u; if (!/^[a-z0-9_.]{3,16}$/.test(u)) return toast("Digite o nome de usuário do seu amigo.", "bad");
     if (BL.Online && BL.Online.user() === u) return toast("Esse é você. Digite o usuário do seu amigo.", "bad"); amistoso(u); }
-  function amiTab(p) { const n = G.map ? G.map.size : 1, on = BL.Online && BL.Online.on && BL.Online.user();
+  function chamar(u) { u = String(u || "").trim().toLowerCase().replace(/^@/, ""); ui.fr = u; if (!/^[a-z0-9_.]{3,16}$/.test(u)) return toast("Digite o nome de usuário do seu amigo.", "bad"); BL.Live.challenge(u); } // v775 (Mickey): convite, o amigo aceita na conta dele
+  function friend(u) { const p = st(); if (p && u) p.fr = [u].concat((p.fr || []).filter((x) => x !== u)).slice(0, 6); }
+  function amiTab(p) { const LW = BL.Live && BL.Live.wait, LS = BL.Live && BL.Live.sending; const n = G.map ? G.map.size : 1, on = BL.Online && BL.Online.on && BL.Online.user();
     return `<section class="pv-card pv-elo"><div class="pv-ring" style="--p:100"><b>${n}×${n}</b><small>modo</small></div><div><h3>🤝 Amistoso</h3><small>Jogue contra o time salvo de outro treinador de verdade, no modo do mapa em que você está. O time dele joga pela IA. Não vale prêmio, XP, roubo nem ranking: é só para testar o seu time.</small></div>
       <button type="button" class="pv-b go big" data-pv-ami ${on && !amiBusy ? "" : "disabled"}>${amiBusy ? "Procurando..." : "🎲 Adversário sorteado"}</button></section>
-      ${on ? `<section class="pv-card"><h3>⚔️ Desafiar amigo</h3><small>Digite o nome de usuário dele (o do login). Você joga contra o último time que ele salvou, mesmo se ele estiver offline.</small>
-        <div class="pv-fr"><input type="search" id="pvFr" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usuário do amigo" aria-label="Usuário do amigo" value="${esc(ui.fr || "")}"><button type="button" class="pv-b go" data-pv-fr ${amiBusy ? "disabled" : ""}>${amiBusy ? "Procurando..." : `Desafiar ${n}×${n}`}</button></div>
-        ${(p.fr || []).length ? `<div class="pv-fr">${p.fr.map((u) => `<button type="button" class="pv-b" data-pv-fru="${esc(u)}" ${amiBusy ? "disabled" : ""}>⚔️ ${esc(u)}</button>`).join("")}</div>` : ""}</section>` : ""}
+      ${on ? `<section class="pv-card"><h3>⚔️ Desafiar amigo ao vivo</h3><small>Digite o nome de usuário dele (o do login). O convite aparece na tela dele e, quando ele aceitar, os dois jogam a mesma partida, cada um com o seu time. Os dois precisam estar com o jogo aberto.</small>
+        ${LW ? `<div class="pv-fr pv-wait"><i class="lv-dot"></i><b>Esperando ${esc(LW.nome)} aceitar o ${LW.size}×${LW.size}...</b><button type="button" class="pv-b" data-pv-lvx>Cancelar</button></div>` : `<div class="pv-fr"><input type="search" id="pvFr" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usuário do amigo" aria-label="Usuário do amigo" value="${esc(ui.fr || "")}"><button type="button" class="pv-b go" data-pv-lv ${LS ? "disabled" : ""}>${LS ? "Enviando..." : `Desafiar ao vivo ${n}×${n}`}</button><button type="button" class="pv-b" data-pv-fr title="Funciona mesmo com o amigo offline: o time dele joga pela IA" ${amiBusy ? "disabled" : ""}>${amiBusy ? "Procurando..." : "Contra o time salvo"}</button></div>
+        ${(p.fr || []).length ? `<div class="pv-fr">${p.fr.map((u) => `<button type="button" class="pv-b" data-pv-fru="${esc(u)}" ${LS ? "disabled" : ""}>⚔️ ${esc(u)}</button>`).join("")}</div>` : ""}`}</section>` : ""}
       ${on ? "" : `<section class="pv-card"><p class="pv-mute">O Amistoso precisa de conta online (entre pelo site do jogo).</p></section>`}
       <section class="pv-card"><h3>📜 Últimos amistosos</h3>${p.hist.filter((x) => x.kind === "Amistoso").slice(0, 10).map((x) => `<div class="pv-li"><span class="pv-res ${x.win ? "w" : "l"}">${x.win ? "V" : "D"}</span><div><b>contra ${esc(x.foe)}</b><small>${esc(x.extra || "")}</small></div><span class="pv-sc">${x.sc}<small>${when(x.t)}</small></span></div>`).join("") || `<p class="pv-mute">Nenhum ainda.</p>`}</section>`; }
 
@@ -197,12 +199,12 @@ window.BL = window.BL || {};
   function bind(ov) {
     ov.addEventListener("click", (e) => { if (e.target === ov) return close(); const t = e.target.closest("button"); if (!t || t.disabled) return; const d = t.dataset;
       if ("pvClose" in d) close(); else if ("pvHow" in d) { ui.how = !ui.how; render(); } else if (d.pvTab) { ui.tab = d.pvTab; render(); ov.querySelector(".pv-main").scrollTop = 0; }
-      else if (d.pvJoin) join(d.pvJoin); else if ("pvPlay" in d) playCup(); else if ("pvAdv" in d) advance(); else if ("pvRank" in d) ranked(); else if ("pvMulti" in d) multi(); else if ("pvAmi" in d) amistoso(); else if ("pvFr" in d) amigo($("pvFr").value); else if (d.pvFru) amigo(d.pvFru);
+      else if (d.pvJoin) join(d.pvJoin); else if ("pvPlay" in d) playCup(); else if ("pvAdv" in d) advance(); else if ("pvRank" in d) ranked(); else if ("pvMulti" in d) multi(); else if ("pvAmi" in d) amistoso(); else if ("pvFr" in d) amigo($("pvFr").value); else if (d.pvFru) chamar(d.pvFru); else if ("pvLv" in d) chamar($("pvFr").value); else if ("pvLvx" in d) BL.Live.cancelWait();
       else if (d.pvBet) { const [mid, sd, v] = d.pvBet.split("|"); bet(mid, sd, +v); }
       else if (d.pvPick) { const u = d.pvPick; ui.pick = ui.pick.includes(u) ? ui.pick.filter((x) => x !== u) : ui.pick.concat(u).slice(-2); render(); } });
-    ov.addEventListener("keydown", (e) => { if (e.target.id === "pvFr" && e.key === "Enter") { e.preventDefault(); if (!amiBusy) amigo(e.target.value); } }); // v774
+    ov.addEventListener("keydown", (e) => { if (e.target.id === "pvFr" && e.key === "Enter") { e.preventDefault(); chamar(e.target.value); } }); // v774 · v775: Enter = ao vivo
     ov.addEventListener("input", (e) => { if (e.target.id === "pvFr") ui.fr = e.target.value; if (e.target.id === "pvQ") { ui.q = e.target.value; ui.qf = 1; render(); ui.qf = 0; } });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !ov.hidden) { if (ui.how) { ui.how = false; render(); } else close(); } }); }
   document.addEventListener("click", (e) => { const t = e.target.closest("[data-pvp-open]"); if (!t) return; e.preventDefault(); e.stopPropagation(); open(t.dataset.pvpOpen || undefined); }, true);
-  BL.PvP = { open, close, fightTeam, fightEnd, myTeam, join, ranked, multi, amistoso, advance, ranking, state: st, todayFmts, stand };
+  BL.PvP = { friend, redraw: () => { const o = $("pvOv"); if (o && !o.hidden && ui.tab === "ami") render(); }, open, close, fightTeam, fightEnd, myTeam, join, ranked, multi, amistoso, advance, ranking, state: st, todayFmts, stand };
 })();
