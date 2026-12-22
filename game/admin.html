@@ -200,6 +200,7 @@ td code { font: 500 11px "JetBrains Mono", monospace; color: var(--mute); word-b
       <div class="acts">
         <div class="act"><h3>Diamantes</h3><p class="note">Some ou tire (use número negativo para tirar). Fica no registro.</p><div class="row"><label>Quantidade<input id="aDia" type="number" step="1"></label><label>Motivo<input id="aDiaM" placeholder="ex.: compra Pix"></label></div><button type="button" class="hot" data-do="diamantes">Aplicar</button></div>
         <div class="act"><h3>Gold</h3><p class="note">Troca o Gold do save. A aba aberta do jogador recarrega o save novo.</p><div class="row"><label>Novo Gold<input id="aGold" type="number" min="0" step="1" value="${esc(d.gold)}"></label><label>Motivo<input id="aGoldM"></label></div><button type="button" class="hot" data-do="gold">Aplicar</button></div>
+        <div class="act"><h3>PvP</h3><p class="note">${d.pvp ? "Liberado pelo painel." : "Segue a regra do jogo: abre ao vencer o Boss do Ato 2."} A aba aberta do jogador recarrega o save novo.</p><button type="button" class="${d.pvp ? "bad" : "hot"}" data-do="pvp" data-on="${d.pvp ? 0 : 1}">${d.pvp ? "Voltar à regra do jogo" : "Liberar PvP"}</button></div>
         <div class="act"><h3>${d.banido ? "Desbanir" : "Banir"}</h3><p class="note">${d.banido ? "Volta a salvar normalmente." : "A conta para de salvar progresso no servidor."}</p><label>Motivo<input id="aBanM"></label><button type="button" class="${d.banido ? "hot" : "bad"}" data-do="${d.banido ? "desbanir" : "banir"}" data-sure="0">${d.banido ? "Desbanir" : "Banir"}</button></div>
       </div></div>`;
   }
@@ -212,6 +213,7 @@ td code { font: 500 11px "JetBrains Mono", monospace; color: var(--mute); word-b
     t.disabled = true; let d;
     if (a === "diamantes") d = await call("diamantes", { usuario: S.found, delta: Number($("aDia").value), motivo: $("aDiaM").value });
     else if (a === "gold") d = await call("gold", { usuario: S.found, valor: Number($("aGold").value), motivo: $("aGoldM").value });
+    else if (a === "pvp") d = await call("pvp", { usuario: S.found, liberar: t.dataset.on === "1" });
     else d = await call(a, { usuario: S.found, motivo: $("aBanM").value });
     t.disabled = false; say(d.ok ? "Feito. Ficou no registro." : d.msg, !d.ok); if (d.ok) player(S.found);
   });
