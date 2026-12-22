@@ -145,3 +145,6 @@
   .pv-elo { flex-wrap: wrap; }
   .pv-elo .pv-b { width: 100%; }
 }
+/* v774: desafiar amigo */
+.pv-fr { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pv-fr input { flex: 1 1 180px; max-width: 320px; min-width: 0; }
